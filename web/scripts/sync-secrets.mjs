@@ -23,7 +23,10 @@ try {
 }
 
 const payload = {};
-for (const k of SYNCED) if (process.env[k]) payload[k] = process.env[k];
+for (const k of SYNCED) {
+  const v = process.env[k]?.trim(); // drop trailing newlines from pasted values
+  if (v) payload[k] = v;
+}
 for (const k of GENERATED) if (!payload[k] && !existing.has(k)) payload[k] = randomBytes(32).toString("base64url");
 
 const names = Object.keys(payload);

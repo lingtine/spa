@@ -4,18 +4,23 @@ import { secret, sessionKey } from "./secrets";
 
 const COOKIE = "spa_admin";
 
-export async function login(username: string, password: string) {
+export type LoginResult = "ok" | "invalid" | "not_configured";
+
+export async function login(username: string, password: string): Promise<LoginResult> {
   const user = secret("ADMIN_USER");
   const pass = secret("ADMIN_PASSWORD");
   const key = sessionKey();
   if (!user || !pass || !key) {
     console.error("Admin login disabled: ADMIN_PASSWORD or SESSION_SECRET is not set");
-    return false;
+    return "not_configured";
   }
-  if (username !== user || password !== pass) return false;
+  if (username.trim().toLowerCase() !== user.toLowerCase() || password.trim() !== pass) {
+    console.warn(`Admin login failed for user "${username.trim()}"`);
+    return "invalid";
+  }
   const token = await new SignJWT({ sub: username, role: "admin" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(key);
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 24 * 3600, secure: process.env.NODE_ENV === "production" });
-  return true;
+  return "ok";
 }
 
 export async function logout() {

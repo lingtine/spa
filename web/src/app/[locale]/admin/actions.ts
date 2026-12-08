@@ -14,8 +14,8 @@ function back(locale: string, path: string) {
 
 export async function loginAction(_: unknown, formData: FormData) {
   const locale = String(formData.get("locale") || "vi");
-  const ok = await login(String(formData.get("username") || ""), String(formData.get("password") || ""));
-  if (!ok) return { error: true };
+  const result = await login(String(formData.get("username") || ""), String(formData.get("password") || ""));
+  if (result !== "ok") return { error: result };
   redirect(`/${locale}/admin`);
 }
 

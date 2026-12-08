@@ -38,7 +38,13 @@
     "nail": "Nail",
     "combo": "Combo tiết kiệm"
   },
-  "nav": { "home": "Trang chủ", "services": "Dịch vụ", "booking": "Đặt lịch", "lookup": "Tra cứu", "admin": "Quản trị" },
+  "nav": {
+    "home": "Trang chủ",
+    "services": "Dịch vụ",
+    "booking": "Đặt lịch",
+    "lookup": "Tra cứu",
+    "admin": "Quản trị"
+  },
   "home": {
     "eyebrow": "Spa thư giãn tại Quận 1",
     "title": "Thư giãn trọn vẹn giữa lòng Sài Gòn",
@@ -132,9 +138,19 @@
     "upcoming": "Sắp tới (2 giờ)",
     "znsFailed": "ZNS lỗi hôm nay",
     "noBookings": "Không có lịch nào.",
-    "actions": { "confirm": "Xác nhận", "cancel": "Hủy", "complete": "Hoàn thành", "noShow": "Không đến", "resend": "Gửi lại" },
+    "actions": {
+      "confirm": "Xác nhận",
+      "cancel": "Hủy",
+      "complete": "Hoàn thành",
+      "noShow": "Không đến",
+      "resend": "Gửi lại"
+    },
     "filterAll": "Tất cả",
-    "source": { "WEB": "Web", "MINIAPP": "Mini App", "ADMIN": "Lễ tân" },
+    "source": {
+      "WEB": "Web",
+      "MINIAPP": "Mini App",
+      "ADMIN": "Lễ tân"
+    },
     "newBooking": "Tạo lịch thủ công",
     "customer": "Khách",
     "service": "Dịch vụ",
@@ -142,6 +158,7 @@
     "date": "Ngày",
     "runReminders": "Chạy nhắc lịch ngay",
     "znsMode": "Chế độ ZNS",
-    "noNotifications": "Chưa có tin nào được gửi."
+    "noNotifications": "Chưa có tin nào được gửi.",
+    "loginNotConfigured": "Admin chưa được cấu hình: thiếu ADMIN_PASSWORD hoặc SESSION_SECRET trên server."
   }
 }

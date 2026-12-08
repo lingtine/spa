@@ -38,7 +38,13 @@
     "nail": "Nails",
     "combo": "Value combos"
   },
-  "nav": { "home": "Home", "services": "Services", "booking": "Book", "lookup": "My booking", "admin": "Admin" },
+  "nav": {
+    "home": "Home",
+    "services": "Services",
+    "booking": "Book",
+    "lookup": "My booking",
+    "admin": "Admin"
+  },
   "home": {
     "eyebrow": "Relaxation spa in District 1",
     "title": "A calm hour in the heart of Saigon",
@@ -132,9 +138,19 @@
     "upcoming": "Next 2 hours",
     "znsFailed": "ZNS failures today",
     "noBookings": "No bookings.",
-    "actions": { "confirm": "Confirm", "cancel": "Cancel", "complete": "Complete", "noShow": "No-show", "resend": "Resend" },
+    "actions": {
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "complete": "Complete",
+      "noShow": "No-show",
+      "resend": "Resend"
+    },
     "filterAll": "All",
-    "source": { "WEB": "Web", "MINIAPP": "Mini App", "ADMIN": "Front desk" },
+    "source": {
+      "WEB": "Web",
+      "MINIAPP": "Mini App",
+      "ADMIN": "Front desk"
+    },
     "newBooking": "Manual booking",
     "customer": "Customer",
     "service": "Treatment",
@@ -142,6 +158,7 @@
     "date": "Date",
     "runReminders": "Run reminders now",
     "znsMode": "ZNS mode",
-    "noNotifications": "No messages sent yet."
+    "noNotifications": "No messages sent yet.",
+    "loginNotConfigured": "Admin is not configured: ADMIN_PASSWORD or SESSION_SECRET is missing on the server."
   }
 }

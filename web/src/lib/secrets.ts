@@ -10,7 +10,8 @@ const DEV_FALLBACK: Record<string, string> = {
 };
 
 export function secret(name: "ADMIN_USER" | "ADMIN_PASSWORD" | "SESSION_SECRET"): string | null {
-  const v = process.env[name];
+  // Trim: values pasted into GitHub/Cloudflare secret forms often carry a trailing newline.
+  const v = process.env[name]?.trim();
   if (v) return v;
   return process.env.NODE_ENV === "production" ? null : DEV_FALLBACK[name] ?? null;
 }
