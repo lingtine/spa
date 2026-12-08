@@ -1,0 +1,14 @@
+{
+  "app": {
+    "title": "Sen Spa",
+    "headerColor": "#1f6f5c",
+    "textColor": "white",
+    "statusBarType": "transparent",
+    "leftButton": "back",
+    "headerTitle": "Sen Spa"
+  },
+  "listCSS": [],
+  "listSyncJS": [],
+  "listAsyncJS": [],
+  "template": { "name": "zmp-blank-templates", "version": "1.0.0" }
+}

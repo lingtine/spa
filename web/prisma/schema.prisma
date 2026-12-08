@@ -1,0 +1,89 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  nameVi      String
+  nameEn      String
+  descVi      String
+  descEn      String
+  category    String
+  price       Int
+  durationMin Int
+  imageUrl    String?
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Booking {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  serviceId      String
+  service        Service        @relation(fields: [serviceId], references: [id])
+  date           String
+  startTime      String
+  endTime        String
+  status         String         @default("PENDING")
+  customerName   String
+  phone          String
+  email          String?
+  note           String?
+  locale         String         @default("vi")
+  source         String         @default("WEB")
+  zaloUserId     String?
+  reminderSentAt DateTime?
+  notifications  Notification[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([date, status])
+  @@index([phone])
+  @@index([zaloUserId])
+}
+
+model Setting {
+  id                  Int    @id @default(1)
+  openTime            String @default("09:00")
+  closeTime           String @default("21:00")
+  slotMinutes         Int    @default(30)
+  capacity            Int    @default(3)
+  bookingLeadMin      Int    @default(60)
+  reminderHoursBefore Int    @default(24)
+  cancelLeadMin       Int    @default(120)
+  spaName             String @default("Sen Spa")
+  hotline             String @default("0909 123 456")
+  address             String @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
+}
+
+model DayOff {
+  id     String @id @default(cuid())
+  date   String @unique
+  reason String?
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  bookingId  String
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  channel    String   @default("ZNS")
+  type       String
+  status     String
+  templateId String?
+  payload    String
+  response   String?
+  createdAt  DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([status, createdAt])
+}

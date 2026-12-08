@@ -1,0 +1,9 @@
+node_modules/
+.next/
+www/
+*.db
+*.db-journal
+.env
+.DS_Store
+dist-dry/
+dry-run.log

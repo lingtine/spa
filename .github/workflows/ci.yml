@@ -1,0 +1,125 @@
+name: CI / CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  web:
+    name: Web · typecheck, lint, build Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Build-time public values (baked into the client bundle). Set them under
+      # Settings → Secrets and variables → Actions → Variables.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_ZALO_OA_URL: ${{ vars.NEXT_PUBLIC_ZALO_OA_URL }}
+      NEXT_PUBLIC_ZALO_MINIAPP_URL: ${{ vars.NEXT_PUBLIC_ZALO_MINIAPP_URL }}
+      DATABASE_URL: file:./ci.db
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Generate Cloudflare env types
+        run: npm run cf-typegen
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Check D1 migrations match Prisma schema
+        run: |
+          npm run db:check \
+            || { echo "::error::prisma/schema.prisma has changes without a migration. Run: npm run db:migration:new > migrations/000N_name.sql"; exit 1; }
+      - name: Build for Cloudflare (OpenNext)
+        run: npm run cf:build
+      - name: Check Worker bundle size
+        run: npx wrangler deploy --dry-run --outdir dist-dry | tee dry-run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-next
+          path: web/.open-next
+          retention-days: 3
+          include-hidden-files: true
+
+  miniapp:
+    name: Mini App · typecheck, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: miniapp
+    env:
+      VITE_API_BASE: ${{ vars.API_BASE_URL || 'http://localhost:3000' }}
+      VITE_ZALO_OA_ID: ${{ vars.ZALO_OA_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: miniapp/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: miniapp-www
+          path: miniapp/www
+          retention-days: 7
+
+  deploy:
+    name: Deploy web → Cloudflare Workers
+    needs: [web, miniapp]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: web
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check deploy configuration
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret in the production environment."; exit 1
+          fi
+          if grep -q '"database_id": "00000000-0000-0000-0000-000000000000"' wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still has the placeholder D1 database_id. Run 'npx wrangler d1 create sen-spa-db' and commit the id."; exit 1
+          fi
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: open-next
+          path: web/.open-next
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply sen-spa-db --remote
+      - name: Deploy Worker
+        run: npx wrangler deploy --message "${GITHUB_SHA::7} ${GITHUB_EVENT_NAME}"

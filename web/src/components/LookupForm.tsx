@@ -1,0 +1,64 @@
+"use client";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { formatDateLong, formatVND } from "@/lib/time";
+import type { PublicBooking } from "@/lib/serialize";
+
+export default function LookupForm({ locale, hotline }: { locale: string; hotline: string }) {
+  const t = useTranslations("booking");
+  const st = useTranslations("status");
+  const [code, setCode] = useState("");
+  const [phone, setPhone] = useState("");
+  const [booking, setBooking] = useState<PublicBooking | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  async function lookup(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setMsg(null); setBooking(null);
+    const res = await fetch(`/api/bookings/lookup?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`);
+    setBusy(false);
+    if (!res.ok) { setMsg(t("notFound")); return; }
+    setBooking(((await res.json()) as { booking: PublicBooking }).booking);
+  }
+  async function cancel() {
+    if (!booking) return;
+    setBusy(true);
+    const res = await fetch(`/api/bookings/${booking.code}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
+    const data = (await res.json()) as { booking: PublicBooking; error?: string };
+    setBusy(false); setConfirming(false);
+    if (res.ok) { setBooking(data.booking); setMsg(t("cancelled")); }
+    else if (data.error === "TOO_LATE") setMsg(t("cancelTooLate", { phone: hotline }));
+    else setMsg(t("errGeneric"));
+  }
+  const canCancel = booking && (booking.status === "PENDING" || booking.status === "CONFIRMED");
+  return (
+    <div>
+      <h1 className="font-display text-3xl font-bold">{t("lookupTitle")}</h1>
+      <p className="mt-2 text-muted">{t("lookupLede")}</p>
+      <form onSubmit={lookup} className="card mt-6 grid gap-4 p-5">
+        <div><label htmlFor="code" className="label">{t("code")}</label><input id="code" className="input uppercase" value={code} onChange={(e) => setCode(e.target.value)} placeholder="SPA-XXXX" required /></div>
+        <div><label htmlFor="phone" className="label">{t("phone")}</label><input id="phone" className="input tabular" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} required /></div>
+        <button className="btn-primary" disabled={busy}>{t("lookupBtn")}</button>
+      </form>
+      {msg && <div className="mt-4 rounded-xl bg-jade-soft px-4 py-3 text-sm">{msg}</div>}
+      {booking && (
+        <div className="card mt-4 p-5 text-sm">
+          <div className="flex items-center justify-between"><div className="font-display text-xl font-bold text-jade">{booking.code}</div><span className={`chip-${booking.status.toLowerCase()}`}>{st(booking.status as "PENDING")}</span></div>
+          <dl className="mt-3 grid gap-2">
+            <div className="flex justify-between"><dt className="text-muted">{t("step1")}</dt><dd className="font-medium">{locale === "en" ? booking.service.nameEn : booking.service.nameVi}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">{t("step2")}</dt><dd className="font-medium">{formatDateLong(booking.date, locale)} · {booking.startTime}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold">{formatVND(booking.service.price)}</dd></div>
+          </dl>
+          {canCancel && !confirming && <button type="button" className="btn-danger mt-4" onClick={() => setConfirming(true)}>{t("cancelBooking")}</button>}
+          {canCancel && confirming && (
+            <div className="mt-4 rounded-xl border border-bad/40 bg-bad/5 p-4">
+              <p>{t("cancelConfirm")}</p>
+              <div className="mt-3 flex gap-2"><button type="button" className="btn-danger" disabled={busy} onClick={cancel}>{t("cancelBooking")}</button><button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>Không</button></div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

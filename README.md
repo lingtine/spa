@@ -1,0 +1,144 @@
+# Sen Spa – Hệ thống đặt lịch (Web + Mini admin + Zalo Mini App + ZNS)
+
+```
+booking_spa/
+  web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu, mini admin, API, ZNS
+  miniapp/   Zalo Mini App (ZMP + React + zmp-ui): đặt lịch trong Zalo, "Lịch của tôi"
+```
+
+Tài liệu phân tích luồng (kiến trúc, trạng thái, ZNS, thiết kế UI): artifact "Phân tích luồng Booking Spa".
+
+## 1. Chạy web + admin (local)
+
+Database là Cloudflare D1 (SQLite). Ở local, D1 nằm trong `web/.wrangler/state`.
+
+```bash
+cd web
+cp .env.example .env              # NEXT_PUBLIC_*, ADMIN_PASSWORD cho next dev
+cp .dev.vars.example .dev.vars    # biến cho wrangler dev
+npm install
+npm run db:migrate:local          # áp migrations/*.sql vào D1 local
+npm run db:seed:local             # 10 dịch vụ + booking mẫu
+npm run dev                       # http://localhost:3000 (Next dev, dùng D1 local)
+npm run preview                   # build OpenNext + chạy đúng runtime Workers tại http://localhost:8787
+```
+
+- Landing: `http://localhost:3000/vi` (hoặc `/en`)
+- Đặt lịch: `/vi/booking`, tra cứu: `/vi/booking/lookup`
+- Admin: `/vi/admin` (mặc định `admin` / `admin123`, đổi trong `.env`)
+
+### API dùng chung (web + Mini App)
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/api/services?locale=vi` | Dịch vụ đang bật |
+| GET | `/api/settings` | Giờ mở cửa, hotline, địa chỉ |
+| GET | `/api/availability?date=YYYY-MM-DD&serviceId=` | Slot còn chỗ |
+| POST | `/api/bookings` | Tạo booking (201) · 409 nếu kín/quá khứ · 429 nếu spam |
+| GET | `/api/bookings/lookup?code=&phone=` | Tra cứu |
+| POST | `/api/bookings/:code/cancel` `{phone}` | Khách tự hủy (409 `TOO_LATE` nếu sát giờ) |
+| POST | `/api/zalo/auth` `{accessToken, phoneToken}` | Đổi token Mini App → session + profile |
+| GET | `/api/zalo/my-bookings` (Bearer session) | Lịch của user Zalo |
+| POST | `/api/cron/reminders` (header `x-cron-secret`) | Gửi ZNS nhắc lịch |
+
+CORS: đặt `CORS_ORIGINS` trong `.env` (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
+
+### Cron nhắc lịch
+
+Trên Cloudflare, Cron Trigger trong `wrangler.jsonc` chạy `worker.ts` mỗi 15 phút, gọi `POST /api/cron/reminders` kèm `CRON_SECRET`. Thử ở local khi đang `npm run preview`:
+
+```
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"
+```
+
+## 2. Deploy lên Cloudflare Workers
+
+`web/` build bằng OpenNext (`@opennextjs/cloudflare`) thành một Worker, có binding D1 `DB` và Cron Trigger 15 phút gọi nhắc lịch (`web/worker.ts`). Cấu hình ở `web/wrangler.jsonc`.
+
+Lần đầu:
+
+```bash
+cd web
+npx wrangler login                                   # mở trình duyệt, cấp quyền tài khoản Cloudflare
+npx wrangler d1 create sen-spa-db                    # copy database_id vào wrangler.jsonc
+npm run db:migrate:remote
+npm run db:seed:remote                               # chỉ dịch vụ + cài đặt, không có booking mẫu
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put SESSION_SECRET               # chuỗi ngẫu nhiên dài
+npx wrangler secret put CRON_SECRET
+npm run deploy                                       # build + wrangler deploy
+```
+
+Khi có Zalo: `npx wrangler secret put ZALO_OA_ACCESS_TOKEN`, `npx wrangler secret put ZALO_APP_SECRET`, điền template ID vào `vars` trong `wrangler.jsonc`, đổi `ZALO_ZNS_MODE` thành `live`, rồi `npm run deploy`.
+
+Sau khi deploy, đặt `NEXT_PUBLIC_SITE_URL` trong `.env` thành domain thật, thêm domain đó vào `CORS_ORIGINS` nếu Mini App gọi từ domain khác, và đặt `VITE_API_BASE` của Mini App thành URL Worker.
+
+Đổi schema: sửa `prisma/schema.prisma`, chạy `npm run db:migration:new > migrations/000N_ten.sql`, rồi `db:migrate:local` / `db:migrate:remote`.
+
+Lưu ý: D1 không có interactive transaction, nên `createBooking` kiểm tra lại sức chứa sau khi ghi và tự xóa nếu vượt. Giới hạn chống spam đang lưu trong bộ nhớ từng isolate; muốn chặt hơn dùng Cloudflare Rate Limiting binding.
+
+### CI/CD với GitHub Actions
+
+File `.github/workflows/ci.yml` chạy:
+
+| Khi nào | Việc |
+|---|---|
+| Mọi PR và push | `web`: typecheck, lint, kiểm tra migration D1 khớp `schema.prisma`, build OpenNext, đo dung lượng Worker. `miniapp`: typecheck, build `www/` (tải về ở mục Artifacts). |
+| Push vào `main` | Sau khi hai job trên qua: áp migration D1 lên Cloudflare rồi `wrangler deploy` đúng bản đã build. |
+
+Cài đặt một lần trên GitHub (Settings → Environments → tạo `production`):
+
+1. **Secrets** của environment `production`:
+   - `CLOUDFLARE_API_TOKEN`: tạo ở dash.cloudflare.com → My Profile → API Tokens, mẫu "Edit Cloudflare Workers", thêm quyền **Account · D1 · Edit**.
+   - `CLOUDFLARE_ACCOUNT_ID`: lấy từ `npx wrangler whoami` hoặc trang tổng quan Workers.
+2. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
+3. Commit `database_id` thật vào `web/wrangler.jsonc`. Job deploy dừng với thông báo rõ nếu còn id mẫu.
+4. Secret runtime (`ADMIN_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, token Zalo) vẫn đặt một lần bằng `npx wrangler secret put`; deploy không ghi đè chúng.
+
+Nên bật branch protection cho `main` và yêu cầu hai check `Web · …` và `Mini App · …` qua trước khi merge. Có thể thêm người duyệt cho environment `production` để mỗi lần deploy chờ bấm duyệt.
+
+Mini App chưa tự deploy vì `zmp deploy` cần đăng nhập Zalo tương tác; tải `miniapp-www` từ CI hoặc chạy `npm run deploy` trong `miniapp/`.
+
+## 3. ZNS (Zalo Notification Service)
+
+Mặc định `ZALO_ZNS_MODE=mock`: không gọi Zalo, chỉ ghi bảng `Notification` (xem ở Admin → Thông báo ZNS). Để gửi thật:
+
+1. Tạo Zalo OA đã xác thực, bật ZNS, lấy `access_token` OA (nên dùng refresh token, cập nhật `ZALO_OA_ACCESS_TOKEN`).
+2. Đăng ký 3 template ZNS với các tham số dưới đây, lấy template ID điền vào `.env`, đặt `ZALO_ZNS_MODE=live`.
+
+| Sự kiện | Env | Tham số template (`template_data`) |
+|---|---|---|
+| Xác nhận | `ZALO_ZNS_TEMPLATE_CONFIRM` | `customer_name, service_name, booking_date, booking_time, booking_code, price, spa_name, hotline` |
+| Nhắc lịch | `ZALO_ZNS_TEMPLATE_REMIND` | như trên |
+| Hủy | `ZALO_ZNS_TEMPLATE_CANCEL` | như trên |
+
+Gợi ý nội dung template:
+
+- **Xác nhận**: "Chào {customer_name}, lịch {service_name} lúc {booking_time} ngày {booking_date} tại {spa_name} đã được xác nhận. Mã đặt lịch: {booking_code}. Hotline {hotline}."
+- **Nhắc lịch**: "{spa_name} nhắc bạn: {service_name} lúc {booking_time} ngày {booking_date}. Cần đổi lịch vui lòng gọi {hotline}. Mã {booking_code}."
+- **Hủy**: "Lịch {service_name} ngày {booking_date} lúc {booking_time} (mã {booking_code}) đã được hủy. Đặt lại qua Mini App hoặc gọi {hotline}."
+
+Luồng: admin **Xác nhận** → CONFIRM; cron → REMIND (một lần, ghi `reminderSentAt`); khách/admin **Hủy** → CANCEL. Mọi lần gửi đều có log, lỗi có nút gửi lại.
+
+## 4. Zalo Mini App
+
+```bash
+cd miniapp
+cp .env.example .env        # VITE_API_BASE=http://localhost:3000, VITE_ZALO_OA_ID
+npm install
+npm run dev                 # chạy trong trình duyệt thường: http://localhost:3001 (SDK Zalo được giả lập)
+npm start                   # zmp start: chạy trong Zalo Mini App Studio / quét QR bằng Zalo
+npm run deploy              # zmp deploy (cần zmp login và App ID)
+```
+
+Cần trên https://mini.zalo.me: tạo Mini App, liên kết OA, xin duyệt quyền **Số điện thoại** (`getPhoneNumber`) với mô tả "gửi xác nhận lịch hẹn qua ZNS". `ZALO_APP_SECRET` của Mini App đặt ở `web/.env` để backend đổi phone token lấy SĐT.
+
+Khi chạy ngoài Zalo (dev), Mini App gửi `devUserId` tới `/api/zalo/auth`; backend chỉ chấp nhận ở `NODE_ENV !== production`.
+
+## 5. Kiểm tra nhanh
+
+- Đặt lịch web → có mã `SPA-XXXX`, trạng thái Chờ xác nhận.
+- Admin → Xác nhận → Thông báo ZNS có dòng CONFIRM (MOCK).
+- Admin → "Chạy nhắc lịch ngay" với booking đã xác nhận trong 24h → REMIND, chạy lần hai không gửi lại.
+- Đặt quá sức chứa cùng khung giờ → 409 `SLOT_TAKEN`.
+- Mini App → đặt lịch → trong admin hiện nguồn **Mini App**, "Lịch của tôi" hiện booking và hủy được.

@@ -1,0 +1,7 @@
+# Dùng cho `npm run preview` (wrangler dev). Copy thành .dev.vars
+ADMIN_PASSWORD=admin123
+SESSION_SECRET=dev-secret-change-me
+CRON_SECRET=change-me
+ZALO_OA_ACCESS_TOKEN=
+ZALO_APP_SECRET=
+CORS_ORIGINS=http://localhost:3001,https://h5.zdn.vn,zbrowser://h5.zdn.vn

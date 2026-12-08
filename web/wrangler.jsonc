@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sen-spa",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+
+  // Thay database_id bằng id in ra từ: npx wrangler d1 create sen-spa-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sen-spa-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Nhắc lịch ZNS mỗi 15 phút (worker.ts -> /api/cron/reminders)
+  "triggers": { "crons": ["*/15 * * * *"] },
+
+  // Biến không bí mật. Bí mật (ADMIN_PASSWORD, SESSION_SECRET, CRON_SECRET,
+  // ZALO_OA_ACCESS_TOKEN, ZALO_APP_SECRET) đặt bằng: npx wrangler secret put <TÊN>
+  "vars": {
+    "ADMIN_USER": "admin",
+    "ZALO_ZNS_MODE": "mock",
+    "ZALO_ZNS_TEMPLATE_CONFIRM": "",
+    "ZALO_ZNS_TEMPLATE_REMIND": "",
+    "ZALO_ZNS_TEMPLATE_CANCEL": "",
+    "ZALO_APP_ID": "",
+    "CORS_ORIGINS": "https://h5.zdn.vn,zbrowser://h5.zdn.vn"
+  },
+
+  "observability": { "enabled": true }
+}

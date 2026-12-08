@@ -1,0 +1,36 @@
+import { SignJWT, jwtVerify } from "jose";
+
+/** Exchange Mini App tokens for the user's Zalo id, name and phone. */
+export async function resolveZaloUser(accessToken: string, phoneToken?: string) {
+  const secretKey = process.env.ZALO_APP_SECRET || "";
+  const meRes = await fetch("https://graph.zalo.me/v2.0/me?fields=id,name,picture", { headers: { access_token: accessToken } });
+  const me = (await meRes.json()) as { id?: string; name?: string; error?: number; message?: string };
+  if (!me.id) throw new Error(me.message || "zalo_me_failed");
+
+  let phone: string | undefined;
+  if (phoneToken && secretKey) {
+    const res = await fetch("https://graph.zalo.me/v2.0/me/info", { headers: { access_token: accessToken, code: phoneToken, secret_key: secretKey } });
+    const data = (await res.json()) as { data?: { number?: string }; error?: number };
+    const num = data.data?.number;
+    if (num) phone = num.startsWith("84") ? `0${num.slice(2)}` : num;
+  }
+  return { zaloUserId: me.id, name: me.name ?? "", phone };
+}
+
+function secret() {
+  return new TextEncoder().encode(process.env.SESSION_SECRET || "dev-secret-change-me");
+}
+
+export async function signZaloSession(zaloUserId: string) {
+  return new SignJWT({ sub: zaloUserId, kind: "zalo" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(secret());
+}
+
+export async function verifyZaloSession(token: string | null): Promise<string | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    return payload.kind === "zalo" ? String(payload.sub) : null;
+  } catch {
+    return null;
+  }
+}

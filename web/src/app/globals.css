@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  /* Spa Việt: ngọc bích chủ đạo, nền cát sáng, điểm nhấn sen hồng */
+  --bg: #f7f5f0;
+  --paper: #ffffff;
+  --ink: #1d2a26;
+  --muted: #5f6b67;
+  --line: #dcd8cf;
+  --jade: #1f6f5c;
+  --jade-deep: #165445;
+  --jade-soft: #e3f0eb;
+  --lotus: #c9557a;
+  --gold: #b58b3c;
+  --ok: #2e7d4f;
+  --warn: #b97a16;
+  --bad: #b6403a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-jade: var(--jade);
+  --color-jade-deep: var(--jade-deep);
+  --color-jade-soft: var(--jade-soft);
+  --color-lotus: var(--lotus);
+  --color-gold: var(--gold);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { text-wrap: balance; }
+.font-display { font-family: var(--font-display), Georgia, serif; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+.btn, .btn-primary, .btn-outline, .btn-ghost, .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-jade/50 disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-primary { @apply bg-jade text-white hover:bg-jade-deep; }
+.btn-outline { @apply border border-jade text-jade hover:bg-jade-soft; }
+.btn-ghost { @apply text-ink hover:bg-jade-soft; }
+.btn-danger { @apply border border-bad text-bad hover:bg-bad/10; }
+.card { @apply rounded-2xl border border-line bg-paper; }
+.input { @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25; }
+.label { @apply mb-1 block text-sm font-medium text-ink; }
+.chip, .chip-pending, .chip-confirmed, .chip-completed, .chip-cancelled, .chip-no_show { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+.chip-pending { @apply bg-warn/15 text-warn; }
+.chip-confirmed { @apply bg-jade-soft text-jade; }
+.chip-completed { @apply bg-ok/15 text-ok; }
+.chip-cancelled { @apply bg-bad/15 text-bad; }
+.chip-no_show { @apply bg-muted/15 text-muted; }
