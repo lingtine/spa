@@ -51,7 +51,7 @@ jobs:
         run: npm run cf:build
       - name: Check Worker bundle size
         run: npx wrangler deploy --dry-run --outdir dist-dry | tee dry-run.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: open-next
           path: web/.open-next
@@ -76,7 +76,7 @@ jobs:
           cache-dependency-path: miniapp/package-lock.json
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: miniapp-www
           path: miniapp/www
@@ -115,7 +115,7 @@ jobs:
             echo "::error::wrangler.jsonc still has the placeholder D1 database_id. Run 'npx wrangler d1 create sen-spa-db' and commit the id."; exit 1
           fi
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: open-next
           path: web/.open-next
