@@ -14,8 +14,8 @@ Database là Cloudflare D1 (SQLite). Ở local, D1 nằm trong `web/.wrangler/st
 
 ```bash
 cd web
-cp .env.example .env              # NEXT_PUBLIC_*, ADMIN_PASSWORD cho next dev
-cp .dev.vars.example .dev.vars    # biến cho wrangler dev
+cp .env.example .env              # chỉ giá trị public (bị đóng gói vào bundle)
+cp .dev.vars.example .dev.vars    # secret local: ADMIN_PASSWORD, SESSION_SECRET…
 npm install
 npm run db:migrate:local          # áp migrations/*.sql vào D1 local
 npm run db:seed:local             # 10 dịch vụ + booking mẫu
@@ -25,7 +25,7 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 
 - Landing: `http://localhost:3000/vi` (hoặc `/en`)
 - Đặt lịch: `/vi/booking`, tra cứu: `/vi/booking/lookup`
-- Admin: `/vi/admin` (mặc định `admin` / `admin123`, đổi trong `.env`)
+- Admin: `/vi/admin` (local: `admin` / `admin123` từ `.dev.vars`; production không có mật khẩu mặc định)
 
 ### API dùng chung (web + Mini App)
 
@@ -55,19 +55,22 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"
 
 `web/` build bằng OpenNext (`@opennextjs/cloudflare`) thành một Worker, có binding D1 `DB` và Cron Trigger 15 phút gọi nhắc lịch (`web/worker.ts`). Cấu hình ở `web/wrangler.jsonc`.
 
-Lần đầu:
+Cách nhanh nhất là để GitHub Actions deploy (xem mục CI/CD). Deploy tay từ máy:
 
 ```bash
 cd web
-npx wrangler login                                   # mở trình duyệt, cấp quyền tài khoản Cloudflare
-npx wrangler d1 create sen-spa-db                    # copy database_id vào wrangler.jsonc
-npm run db:migrate:remote
-npm run db:seed:remote                               # chỉ dịch vụ + cài đặt, không có booking mẫu
+npx wrangler login
+npm run db:migrate:remote        # lần đầu: wrangler tra D1 theo tên; chưa có thì chạy `npx wrangler d1 create sen-spa-db`
+npm run db:seed:remote           # chỉ khi bảng dịch vụ còn trống
 npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put SESSION_SECRET               # chuỗi ngẫu nhiên dài
+npx wrangler secret put SESSION_SECRET
 npx wrangler secret put CRON_SECRET
-npm run deploy                                       # build + wrangler deploy
+npm run deploy
 ```
+
+`wrangler.jsonc` không chứa `database_id`: wrangler gắn binding `DB` vào D1 tên `sen-spa-db`, chưa có thì tạo khi deploy.
+
+> Không đặt secret trong `web/.env`. OpenNext đóng gói `.env` vào bundle Worker lúc build. Secret local để ở `.dev.vars`; production dùng `wrangler secret` hoặc GitHub secrets. Khi thiếu `ADMIN_PASSWORD`/`SESSION_SECRET` ở production, đăng nhập admin bị tắt thay vì dùng mật khẩu mặc định.
 
 Khi có Zalo: `npx wrangler secret put ZALO_OA_ACCESS_TOKEN`, `npx wrangler secret put ZALO_APP_SECRET`, điền template ID vào `vars` trong `wrangler.jsonc`, đổi `ZALO_ZNS_MODE` thành `live`, rồi `npm run deploy`.
 
@@ -86,14 +89,18 @@ File `.github/workflows/ci.yml` chạy:
 | Mọi PR và push | `web`: typecheck, lint, kiểm tra migration D1 khớp `schema.prisma`, build OpenNext, đo dung lượng Worker. `miniapp`: typecheck, build `www/` (tải về ở mục Artifacts). |
 | Push vào `main` | Sau khi hai job trên qua: áp migration D1 lên Cloudflare rồi `wrangler deploy` đúng bản đã build. |
 
-Cài đặt một lần trên GitHub (Settings → Environments → tạo `production`):
+Cài đặt một lần trên GitHub (Settings → Environments → `production`):
 
-1. **Secrets** của environment `production`:
-   - `CLOUDFLARE_API_TOKEN`: tạo ở dash.cloudflare.com → My Profile → API Tokens, mẫu "Edit Cloudflare Workers", thêm quyền **Account · D1 · Edit**.
-   - `CLOUDFLARE_ACCOUNT_ID`: lấy từ `npx wrangler whoami` hoặc trang tổng quan Workers.
-2. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
-3. Commit `database_id` thật vào `web/wrangler.jsonc`. Job deploy dừng với thông báo rõ nếu còn id mẫu.
-4. Secret runtime (`ADMIN_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, token Zalo) vẫn đặt một lần bằng `npx wrangler secret put`; deploy không ghi đè chúng.
+1. **Secrets bắt buộc**:
+   - `CLOUDFLARE_API_TOKEN`: dash.cloudflare.com → My Profile → API Tokens, mẫu "Edit Cloudflare Workers", thêm quyền **Account · D1 · Edit**.
+   - `CLOUDFLARE_ACCOUNT_ID`.
+2. **Secrets runtime** (CI đồng bộ sang Worker sau mỗi lần deploy):
+   - `ADMIN_PASSWORD`: chưa đặt thì admin bị khoá đăng nhập.
+   - `SESSION_SECRET`, `CRON_SECRET`: không đặt thì CI tự sinh một lần và giữ nguyên các lần sau.
+   - `ZALO_OA_ACCESS_TOKEN`, `ZALO_APP_SECRET`: khi bật ZNS / Mini App thật.
+3. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
+
+Job deploy: tạo D1 nếu chưa có → áp migration → nạp dịch vụ mẫu nếu bảng trống → `wrangler deploy` → đồng bộ secret → in URL ở trang tóm tắt của run.
 
 Nên bật branch protection cho `main` và yêu cầu hai check `Web · …` và `Mini App · …` qua trước khi merge. Có thể thêm người duyệt cho environment `production` để mỗi lần deploy chờ bấm duyệt.
 

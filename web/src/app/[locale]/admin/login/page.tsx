@@ -13,7 +13,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
       <div className="card w-full max-w-sm p-6">
         <div className="font-display text-xl font-bold text-jade">{t("title")}</div>
         <LoginForm locale={locale} labels={{ username: t("username"), password: t("password"), login: t("login"), error: t("loginError") }} />
-        <p className="mt-4 text-xs text-muted">Dev: admin / admin123 (xem .env)</p>
+        {process.env.NODE_ENV !== "production" && <p className="mt-4 text-xs text-muted">Dev: admin / admin123 (xem .env)</p>}
       </div>
     </div>
   );

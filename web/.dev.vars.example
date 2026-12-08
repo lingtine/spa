@@ -1,4 +1,5 @@
-# Dùng cho `npm run preview` (wrangler dev). Copy thành .dev.vars
+# Secret cho local (`npm run dev` và `npm run preview`). Copy thành .dev.vars
+# File này không bị đóng gói khi build. Production: `wrangler secret put` hoặc GitHub secrets.
 ADMIN_PASSWORD=admin123
 SESSION_SECRET=dev-secret-change-me
 CRON_SECRET=change-me

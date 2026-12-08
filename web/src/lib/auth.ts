@@ -1,16 +1,19 @@
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
+import { secret, sessionKey } from "./secrets";
 
 const COOKIE = "spa_admin";
 
-function secret() {
-  return new TextEncoder().encode(process.env.SESSION_SECRET || "dev-secret-change-me");
-}
-
 export async function login(username: string, password: string) {
-  const ok = username === (process.env.ADMIN_USER || "admin") && password === (process.env.ADMIN_PASSWORD || "admin123");
-  if (!ok) return false;
-  const token = await new SignJWT({ sub: username, role: "admin" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(secret());
+  const user = secret("ADMIN_USER");
+  const pass = secret("ADMIN_PASSWORD");
+  const key = sessionKey();
+  if (!user || !pass || !key) {
+    console.error("Admin login disabled: ADMIN_PASSWORD or SESSION_SECRET is not set");
+    return false;
+  }
+  if (username !== user || password !== pass) return false;
+  const token = await new SignJWT({ sub: username, role: "admin" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(key);
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 24 * 3600, secure: process.env.NODE_ENV === "production" });
   return true;
 }
@@ -21,9 +24,10 @@ export async function logout() {
 
 export async function getAdmin(): Promise<{ username: string } | null> {
   const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  const key = sessionKey();
+  if (!token || !key) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, key);
     return payload.role === "admin" ? { username: String(payload.sub) } : null;
   } catch {
     return null;

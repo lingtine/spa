@@ -16,8 +16,8 @@
     "db:migration:new": "prisma migrate diff --from-url file:$(ls .wrangler/state/v3/d1/miniflare-D1DatabaseObject/*.sqlite | grep -v metadata | head -1) --to-schema-datamodel prisma/schema.prisma --script",
     "db:migrate:local": "wrangler d1 migrations apply sen-spa-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply sen-spa-db --remote",
-    "db:seed:local": "tsx prisma/seed.ts --with-samples > .wrangler/seed.sql && wrangler d1 execute sen-spa-db --local --file .wrangler/seed.sql",
-    "db:seed:remote": "tsx prisma/seed.ts > .wrangler/seed.sql && wrangler d1 execute sen-spa-db --remote --file .wrangler/seed.sql",
+    "db:seed:local": "mkdir -p .wrangler && tsx prisma/seed.ts --with-samples > .wrangler/seed.sql && wrangler d1 execute sen-spa-db --local --file .wrangler/seed.sql",
+    "db:seed:remote": "mkdir -p .wrangler && tsx prisma/seed.ts > .wrangler/seed.sql && wrangler d1 execute sen-spa-db --remote --file .wrangler/seed.sql",
     "db:check": "wrangler d1 migrations apply sen-spa-db --local && prisma migrate diff --from-url file:$(ls .wrangler/state/v3/d1/miniflare-D1DatabaseObject/*.sqlite | grep -v metadata | head -1) --to-schema-datamodel prisma/schema.prisma --exit-code"
   },
   "dependencies": {

@@ -89,7 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      url: ${{ steps.deploy.outputs.url }}
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -99,6 +99,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_NAME: sen-spa-db
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -111,15 +112,38 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID secret in the production environment."; exit 1
           fi
-          if grep -q '"database_id": "00000000-0000-0000-0000-000000000000"' wrangler.jsonc; then
-            echo "::error::wrangler.jsonc still has the placeholder D1 database_id. Run 'npx wrangler d1 create sen-spa-db' and commit the id."; exit 1
-          fi
       - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: open-next
           path: web/.open-next
+      - name: Ensure D1 database exists
+        run: |
+          if npx wrangler d1 info "$D1_NAME" --json > /dev/null 2>&1; then
+            echo "D1 '$D1_NAME' found."
+          else
+            echo "Creating D1 '$D1_NAME'…"
+            npx wrangler d1 create "$D1_NAME"
+          fi
       - name: Apply D1 migrations
-        run: npx wrangler d1 migrations apply sen-spa-db --remote
+        run: npx wrangler d1 migrations apply "$D1_NAME" --remote --force
+      - name: Seed services on an empty database
+        run: |
+          n=$(npx wrangler d1 execute "$D1_NAME" --remote --json --command 'SELECT COUNT(*) AS n FROM "Service"' \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0].results[0].n))')
+          if [ "$n" = "0" ]; then npm run db:seed:remote; else echo "Service table has $n rows, skipping seed."; fi
       - name: Deploy Worker
-        run: npx wrangler deploy --message "${GITHUB_SHA::7} ${GITHUB_EVENT_NAME}"
+        id: deploy
+        run: |
+          npx wrangler deploy --message "${GITHUB_SHA::7} ${GITHUB_EVENT_NAME}" | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sync runtime secrets
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          ZALO_OA_ACCESS_TOKEN: ${{ secrets.ZALO_OA_ACCESS_TOKEN }}
+          ZALO_APP_SECRET: ${{ secrets.ZALO_APP_SECRET }}
+        run: node scripts/sync-secrets.mjs

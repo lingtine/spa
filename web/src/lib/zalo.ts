@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { sessionKey } from "./secrets";
 
 /** Exchange Mini App tokens for the user's Zalo id, name and phone. */
 export async function resolveZaloUser(accessToken: string, phoneToken?: string) {
@@ -17,18 +18,17 @@ export async function resolveZaloUser(accessToken: string, phoneToken?: string) 
   return { zaloUserId: me.id, name: me.name ?? "", phone };
 }
 
-function secret() {
-  return new TextEncoder().encode(process.env.SESSION_SECRET || "dev-secret-change-me");
-}
-
 export async function signZaloSession(zaloUserId: string) {
-  return new SignJWT({ sub: zaloUserId, kind: "zalo" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(secret());
+  const key = sessionKey();
+  if (!key) throw new Error("SESSION_SECRET is not set");
+  return new SignJWT({ sub: zaloUserId, kind: "zalo" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(key);
 }
 
 export async function verifyZaloSession(token: string | null): Promise<string | null> {
-  if (!token) return null;
+  const key = sessionKey();
+  if (!token || !key) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, key);
     return payload.kind === "zalo" ? String(payload.sub) : null;
   } catch {
     return null;
