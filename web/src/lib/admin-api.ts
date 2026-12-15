@@ -42,7 +42,7 @@ const BOOKING_STATUS: Record<BookingError["code"], number> = {
 type Handler<C> = (req: Request, ctx: C & { admin: { username: string } }) => Promise<Response>;
 
 /** Bọc route admin: kiểm tra token, đổi lỗi nghiệp vụ thành JSON { error, message } kèm mã HTTP. */
-export function adminRoute<C = object>(handler: Handler<C>, opts: { public?: boolean } = {}) {
+export function adminRoute<C = { params: Promise<Record<string, string>> }>(handler: Handler<C>, opts: { public?: boolean } = {}) {
   return async (req: Request, ctx: C): Promise<Response> => {
     try {
       let admin = { username: "" };
