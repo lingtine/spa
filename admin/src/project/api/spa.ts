@@ -1,0 +1,74 @@
+import axios from 'src/lib/axios';
+
+import { endpoints } from './endpoints';
+
+import type {
+  Paged,
+  DayOff,
+  Booking,
+  Service,
+  Settings,
+  ServiceInput,
+  DashboardData,
+  BookingStatus,
+  BookingFilters,
+  NotificationLog,
+  NotificationStatus,
+  ManualBookingInput,
+} from './types';
+
+// ----------------------------------------------------------------------
+
+export const spaApi = {
+  dashboard: () => axios.get<DashboardData>(endpoints.dashboard).then((r) => r.data),
+
+  bookings: {
+    list: (filters: BookingFilters) =>
+      axios
+        .get<Paged<Booking> & { date: string }>(endpoints.bookings.list, { params: filters })
+        .then((r) => r.data),
+    create: (input: ManualBookingInput) =>
+      axios.post<{ booking: Booking }>(endpoints.bookings.list, input).then((r) => r.data.booking),
+    setStatus: (id: string, status: BookingStatus) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
+        .then((r) => r.data.booking),
+  },
+
+  services: {
+    list: () => axios.get<{ items: Service[] }>(endpoints.services.list).then((r) => r.data.items),
+    create: (input: ServiceInput) =>
+      axios.post<{ service: Service }>(endpoints.services.list, input).then((r) => r.data.service),
+    update: (id: string, input: Partial<ServiceInput>) =>
+      axios
+        .patch<{ service: Service }>(endpoints.services.byId(id), input)
+        .then((r) => r.data.service),
+  },
+
+  settings: {
+    get: () => axios.get<{ settings: Settings }>(endpoints.settings).then((r) => r.data.settings),
+    update: (input: Omit<Settings, 'id'>) =>
+      axios.put<{ settings: Settings }>(endpoints.settings, input).then((r) => r.data.settings),
+  },
+
+  dayOffs: {
+    list: () => axios.get<{ items: DayOff[] }>(endpoints.dayOffs.list).then((r) => r.data.items),
+    add: (date: string, reason: string) =>
+      axios
+        .post<{ dayOff: DayOff }>(endpoints.dayOffs.list, { date, reason })
+        .then((r) => r.data.dayOff),
+    remove: (id: string) => axios.delete(endpoints.dayOffs.byId(id)),
+  },
+
+  notifications: {
+    list: (params: { status?: NotificationStatus | ''; page: number; pageSize: number }) =>
+      axios
+        .get<Paged<NotificationLog> & { znsMode: 'mock' | 'live' }>(endpoints.notifications.list, {
+          params,
+        })
+        .then((r) => r.data),
+    resend: (id: string) => axios.post(endpoints.notifications.resend(id)),
+    runReminders: () =>
+      axios.post<{ checked: number; sent: number }>(endpoints.reminders).then((r) => r.data),
+  },
+};

@@ -1,0 +1,102 @@
+// Kiểu dữ liệu khớp prisma/schema.prisma của web.
+
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type BookingSource = 'WEB' | 'MINIAPP' | 'ADMIN';
+export type NotificationStatus = 'SENT' | 'MOCK' | 'FAILED';
+
+export type Service = {
+  id: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  descVi: string;
+  descEn: string;
+  category: string;
+  price: number;
+  durationMin: number;
+  imageUrl: string | null;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ServiceInput = Omit<Service, 'id' | 'createdAt' | 'updatedAt'>;
+
+export type Booking = {
+  id: string;
+  code: string;
+  serviceId: string;
+  service: Service;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: BookingStatus;
+  customerName: string;
+  phone: string;
+  email: string | null;
+  note: string | null;
+  locale: string;
+  source: BookingSource;
+  zaloUserId: string | null;
+  reminderSentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ManualBookingInput = {
+  serviceId: string;
+  date: string;
+  startTime: string;
+  customerName: string;
+  phone: string;
+  note?: string;
+};
+
+export type Settings = {
+  id: number;
+  openTime: string;
+  closeTime: string;
+  slotMinutes: number;
+  capacity: number;
+  bookingLeadMin: number;
+  reminderHoursBefore: number;
+  cancelLeadMin: number;
+  spaName: string;
+  hotline: string;
+  address: string;
+};
+
+export type DayOff = { id: string; date: string; reason: string | null };
+
+export type NotificationLog = {
+  id: string;
+  bookingId: string;
+  booking: Booking;
+  channel: string;
+  type: 'CONFIRM' | 'REMIND' | 'CANCEL';
+  status: NotificationStatus;
+  templateId: string | null;
+  payload: string;
+  response: string | null;
+  createdAt: string;
+};
+
+export type Paged<T> = { items: T[]; total: number };
+
+export type DashboardData = {
+  today: string;
+  znsMode: 'mock' | 'live';
+  stats: { todayBookings: number; pending: number; upcoming: number; znsFailed: number };
+  todays: Booking[];
+  last7: { date: string; bookings: number; revenue: number }[];
+};
+
+export type BookingFilters = {
+  date?: string;
+  status?: BookingStatus | '';
+  source?: BookingSource | '';
+  q?: string;
+  page: number;
+  pageSize: number;
+};

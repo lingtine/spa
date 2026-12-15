@@ -4,13 +4,13 @@ function allowedOrigins() {
   return (process.env.CORS_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-export function corsHeaders(req: Request) {
+export function corsHeaders(req: Request, methods = "GET,POST,OPTIONS") {
   const origin = req.headers.get("origin") || "";
   const allow = allowedOrigins();
   const ok = allow.includes("*") || allow.includes(origin);
   return {
     "Access-Control-Allow-Origin": ok ? origin : "",
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Methods": methods,
     "Access-Control-Allow-Headers": "Content-Type,Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",

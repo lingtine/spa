@@ -1,0 +1,42 @@
+export const transmissionOptions = [
+  { value: 'MT (Hộp số sàn)', label: 'MT (Hộp số sàn)' },
+  { value: 'MT 5 cấp', label: 'MT 5 cấp' },
+  { value: 'MT 6 cấp', label: 'MT 6 cấp' },
+  { value: 'AT 4 cấp', label: 'AT 4 cấp' },
+  { value: 'AT 5 cấp', label: 'AT 5 cấp' },
+  { value: 'AT 6 cấp', label: 'AT 6 cấp' },
+  { value: 'AT 8 cấp', label: 'AT 8 cấp' },
+  { value: 'AT 7 cấp', label: 'AT 7 cấp' },
+  { value: 'AT 9 cấp', label: 'AT 9 cấp' },
+  { value: 'AT 10 cấp', label: 'AT 10 cấp' },
+  { value: 'CVT', label: 'CVT' },
+  { value: 'e-CVT', label: 'e-CVT' },
+  { value: 'DCT/DSG', label: 'DCT/DSG' },
+  { value: 'AMT', label: 'AMT' },
+  { value: 'Tự động', label: 'Tự động' },
+];
+export const engineSizeOptions = [
+  { value: '1.0', label: '1.0L' },
+  { value: '1.1', label: '1.1L' },
+  { value: '1.2', label: '1.2L' },
+  { value: '1.3', label: '1.3L' },
+  { value: '1.4', label: '1.4L' },
+  { value: '1.5', label: '1.5L' },
+  { value: '1.6', label: '1.6L' },
+  { value: '1.8', label: '1.8L' },
+  { value: '2.0', label: '2.0L' },
+  { value: '2.2', label: '2.2L' },
+  { value: '2.4', label: '2.4L' },
+  { value: '2.5', label: '2.5L' },
+  { value: '2.6', label: '2.6L' },
+  { value: '2.8', label: '2.8L' },
+  { value: '3.0', label: '3.0L' },
+  { value: '3.3', label: '3.3L' },
+];
+
+export const fuelTypeOptions = [
+  { value: 'PETROL', label: 'Petrol' },
+  { value: 'DIESEL', label: 'Diesel' },
+  { value: 'ELECTRIC', label: 'Electric' },
+  { value: 'HYBRID', label: 'Hybrid' },
+];

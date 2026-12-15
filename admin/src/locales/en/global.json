@@ -1,0 +1,1528 @@
+{
+  "action": {
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "confirm": "Confirm",
+    "search": "Search"
+  },
+  "operator": {
+    "is": "Is",
+    "isNot": "Is not",
+    "isGreaterThan": "Greater than",
+    "isGreaterThanOrEqual": "Greater than or equal",
+    "isLessThan": "Less than",
+    "isLessThanOrEqual": "Less than or equal",
+    "isBetween": "Between",
+    "isNotBetween": "Not between",
+    "isIn": "In",
+    "isNotIn": "Not in",
+    "isEmpty": "Empty",
+    "isNotEmpty": "Not empty",
+    "isTrue": "True",
+    "isFalse": "False",
+    "isAny": "Any",
+    "isAll": "All",
+    "isAnyOf": "Any of",
+    "isAllOf": "All of",
+    "isAnyOfIn": "Any of in",
+    "isAllOfIn": "All of in",
+    "isAnyOfNotIn": "Any of not in"
+  },
+  "button": {
+    "view": "View",
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "confirm": "Confirm",
+    "search": "Search"
+  },
+  "common": {
+    "overview": "Overview",
+    "management": "Management",
+    "log": "Activity Log",
+    "systemLogs": "System Activity Log",
+    "system": "System",
+    "noData": "(Empty)",
+    "version": "v",
+    "create": "Create",
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "import": "Import",
+    "export": "Export",
+    "adjust": "Adjust Inventory",
+    "confirm": "Confirm",
+    "actions": "Actions",
+    "search": "Search",
+    "clearSearch": "Clear Search",
+    "field": "Field",
+    "value": "Value",
+    "allowedFileTypes": "Accepted formats: *.jpeg, *.jpg, *.png, *.gif",
+    "maxFileSize": "Maximum size: {{maxSize}}MB",
+    "maxFiles": "Maximum files: {{maxFiles}} files",
+    "uploadFailed": "Image upload failed. Please try again.",
+    "fileTooLarge": "File too large. Maximum size is {{maxSize}}MB.",
+    "tooManyFiles": "You can upload a maximum of {maxFiles} files.",
+    "dragOrClickToUpload": "Drag and drop or click to upload images",
+    "addMoreImages": "Add Images",
+    "update": "Update",
+    "confirmDelete": "Confirm Delete",
+    "close": "Close",
+    "add": "Add",
+    "loading": "Loading...",
+    "loadingMore": "Loading more options...",
+    "mobilePreview": "Mobile Preview",
+    "id": "ID",
+    "createNew": "Create New",
+    "updatedAt": "Updated Date",
+    "createdAt": "Created Date",
+    "active": "Active",
+    "inactive": "Inactive",
+    "selectFilters": "Select Filters",
+    "activeFilters": "Active Filters",
+    "selectFiltersToShow": "Select filters to display",
+    "languages": {
+      "en": "English",
+      "vi": "Vietnamese"
+    },
+    "buttons": {
+      "addTimeSlot": "Add Time Slot",
+      "languages": "Language Button",
+      "addDay": "Add Day",
+      "addTimeRange": "Add Time Range"
+    },
+    "messages": {
+      "createSuccess": "Created successfully",
+      "updateSuccess": "Updated successfully",
+      "deleteSuccess": "Deleted successfully",
+      "createError": "Creation failed",
+      "updateError": "Update failed",
+      "deleteError": "Deletion failed",
+      "noSchedule": "No custom schedule yet. Click \"Add Time Slot\" to start adding operating hours."
+    },
+    "errors": {
+      "occurred": "An error occurred",
+      "fetchFailed": "Failed to load data",
+      "saveFailed": "Failed to save data",
+      "deleteFailed": "Failed to delete data",
+      "filterFailed": "Failed to apply filters",
+      "searchFailed": "Failed to search data"
+    },
+    "confirmations": {
+      "delete": "Confirm Delete"
+    },
+    "maintain": {
+      "title": "Under Construction",
+      "message": "We are building this page. Please come back later!",
+      "goBack": "Go Back"
+    },
+    "dateTime": "Date & Time",
+    "action": "Action",
+    "module": "Module",
+    "targetId": "Target ID",
+    "user": "User",
+    "detailsTitle": "Activity Details",
+    "pagination": {
+      "showing": "Showing {{start}} - {{end}} of {{total}} items",
+      "of": "of",
+      "page": "Page",
+      "rowsPerPage": "Rows per page"
+    },
+    "fields": {
+      "name": "Name",
+      "code": "Code",
+      "image": "Image",
+      "description": "Description",
+      "status": "Status",
+      "startTime": "Start Time",
+      "endTime": "End Time",
+      "createdAt": "Created Date",
+      "updatedAt": "Updated Date",
+      "day": "Day",
+      "timeFrom": "From",
+      "timeTo": "To",
+      "applyTimes": "Application Times",
+      "advanceTime": "Advanced Custom Time",
+      "slugHelper": "Auto-generated from title."
+    },
+    "days": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "reload": "Reload",
+    "yes": "Yes",
+    "no": "No",
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "selectAll": "Select All",
+    "assign": "Assign Role",
+    "configurationZaloOa": "Zalo OA Configuration",
+    "customersZaloOaConnect": "Connect Zalo OA",
+    "customersZaloOaDescription": "Connect your Zalo Official Account to receive notifications and interact with customers.",
+    "customersZaloOaStep1": "Step 1: Create Zalo OA",
+    "customersZaloOaCreated": "Create Zalo OA",
+    "customersZaloOaStep2": "Step 2: Connect Zalo OA",
+    "customersZaloOaAccountLink": "Linked Zalo OA Account",
+    "customersZaloOaShopName": "Shop Name",
+    "customersZaloOaTypeShop": "Shop Type",
+    "customersZaloOaStatus": "Status",
+    "customersZaloOaReconnect": "Reconnect",
+    "customersZaloOaActions": "Actions",
+    "customersZaloOaLinked": "Linked",
+    "customersZaloOaNoLinked": "Not Linked",
+    "customersZaloOaActionsCancel": "Unlink",
+    "customersZaloOaDescriptionLink": "No Zalo OA account is linked. Click the \"Connect Zalo OA\" button above to link your account.",
+    "customersZaloOaDeleteLink": "Unlink Zalo OA Account",
+    "customersZaloOaDeleteConfirm": "Are you sure you want to unlink this Zalo OA account?",
+    "globalYes": "Yes",
+    "globalNo": "No",
+    "appIdConfiguration": "App ID Configuration",
+    "appIdConfigurationDescription": "Enter your Zalo App ID to connect with Official Account.",
+    "appId": "App ID",
+    "apply": "Apply",
+    "appIdRequired": "App ID is required",
+    "appIdApplied": "App ID has been applied",
+    "zaloOAConnectionError": "Cannot connect to Zalo OA. Missing required data.",
+    "zaloOAConnectionFailedCreate": "Cannot connect to Zalo OA. Failed to create required data.",
+    "noOptions": "No options available",
+    "noResultsFor": "No options found for {{search}}",
+    "customerType": {
+      "GARAGE": "Garage",
+      "WHOLESALER": "Wholesaler",
+      "SUPPLIER": "Supplier",
+      "RETAILER": "Retailer"
+    }
+  },
+  "setting": {
+    "title": "System Settings",
+    "management": "System Settings",
+    "tab": {
+      "overview": "Interface",
+      "zalooa": "Zalo OA"
+    },
+    "drawer": {
+      "title": "Settings",
+      "resetAll": "Reset to Default Settings",
+      "darkMode": "Dark Mode",
+      "contrast": "Contrast",
+      "rtl": "Move Menu Right to Left",
+      "compact": "Compact",
+      "compactTooltip": "Only for overview page and available at large resolution > 1600px (xl)",
+      "presets": "Theme Colors",
+      "nav": {
+        "title": "Navigation",
+        "tooltip": "Only for overview page",
+        "layout": "Layout",
+        "color": "Nav Menu Color",
+        "integrate": "Blend with Background",
+        "apparent": "Default Color"
+      },
+      "font": {
+        "title": "Font",
+        "family": "Font Family",
+        "size": "Font Size"
+      }
+    },
+    "sections": {
+      "basicInfo": "Basic Information"
+    },
+    "fields": {
+      "name": "Company Name",
+      "email": "Email",
+      "phone": "Phone Number",
+      "address": "Address",
+      "logo": "Company Logo",
+      "map": "Map",
+      "mapUrl": "Map Embed URL",
+      "socials": "Social Media",
+      "socialItem": "Social Media {{index}}",
+      "socialIcon": "Icon",
+      "socialLink": "Link",
+      "companies": "Partner Companies",
+      "companyItem": "Company {{index}}",
+      "companyLogo": "Logo",
+      "companyLink": "Link"
+    },
+    "forms": {
+      "viewTitle": "System Settings Details",
+      "editTitle": "Edit System Settings"
+    },
+    "placeholders": {
+      "name": "Enter company name",
+      "email": "Enter email address",
+      "phone": "Enter phone number",
+      "address": "Enter company address",
+      "map": "Enter Google Maps embed URL",
+      "socialLink": "https://example.com",
+      "companyLink": "https://example.com"
+    },
+    "helperTexts": {
+      "logo": "Recommended size: 600x200px. Maximum size: 2MB",
+      "map": "Paste the full embed URL from Google Maps"
+    },
+    "messages": {
+      "noSocials": "No social media links. Click Add to create new.",
+      "noCompanies": "No partner companies. Click Add to create new."
+    },
+    "errors": {
+      "updateFailed": "Settings update error:"
+    }
+  },
+  "nav": {
+    "partBrands": "Parts Brands",
+    "adminProducts": "Products (Admin)",
+    "walletCustomer": "Customer Wallet",
+    "inventoryAI": "Inventory",
+    "inventory-report": "Inventory Report",
+    "cars": "Vehicle Models",
+    "products": "Parts",
+    "products-service": "Services",
+    "profile": "Profile",
+    "customers": "Customer Accounts",
+    "chatbot": "Chatbot",
+    "users": "Users",
+    "report": "Reports",
+    "shop": "Shop",
+    "setting": "Settings",
+    "management": "Management",
+    "promotion": "Promotions",
+    "register": "Shop Registration",
+    "user": "Users",
+    "role": "Roles",
+    "roadmap": "Customer Care Roadmap",
+    "customer": "Customers",
+    "newsCategory": "News Categories",
+    "dashboard": "Dashboard",
+    "ccycle-external": "Chat bot Multi-channel",
+    "quotation-service": "Quotation Service",
+    "zalooa": "Zalo OA",
+    "news": "News",
+    "news-category": "News Categories",
+    "news-list": "News List",
+    "handbooks": "Repair Handbooks",
+    "handbooks-category": "Repair Handbook Categories",
+    "handbooks-featured": "Featured Repair Handbooks",
+    "news-featured": "Featured News",
+    "banner": "Banners",
+    "popup": "Popups",
+    "roles": "Roles",
+    "log": "Activity Log",
+    "gara_overview": "Garage Overview",
+    "jobs": "Work Orders",
+    "inventory": "Inventory",
+    "orders": "Orders",
+    "categories": "Parts Categories",
+    "labels": "Labels",
+    "policy": "Policies",
+    "banners": "Banners",
+    "bank": "Banks",
+    "vehicles": "Vehicles",
+    "clients": "Customers",
+    "subheader": {
+      "overview": "Overview",
+      "dicarai": "Garage AI",
+      "management": "Management",
+      "system": "System",
+      "planAnalysis": "Gói phân tích thị trường",
+      "marketing": "Marketing",
+      "sales": "Kinh doanh",
+      "technical": "Kỹ thuật",
+      "inventory": "Kho hàng - cung ứng",
+      "customersService": "CSKH",
+      "client": "Khách hàng",
+      "productInformation": "Thông tin phụ tùng",
+      "plan": "Gói dịch vụ",
+      "supplierChat": "Supplier Chat"
+    },
+    "direct-messages": "Supplier Chat",
+    "settingDelivery": "Delivery Service",
+    "plans": "Service Plans",
+    "ai": "AI - Chatbot",
+    "chatbotAi": "Create New Customer",
+    "inventory-transactions": "Inventory History",
+    "ahamoveSetting": "Ahamove Registration",
+    "appointment": "Appointments",
+    "appointment-setting": "Appointment Configuration",
+    "appointment-available": "Available Appointments",
+    "plan": "Service Plans",
+    "plan-transaction": "Service Plan History",
+    "admins": "Admin Accounts",
+    "planAnalysis": "Market Analysis Plan",
+    "register-target": "Đăng ký chỉ tiêu",
+    "potential": "Khách hàng tiềm năng",
+    "plan-analysis-transaction": "Lịch sử giao dịch",
+    "plan-analysis": "Gói phân tích thị trường",
+    "general-warehouse": "Tổng kho",
+    "part-brands": "Part Brands",
+    "settingAI": "Cài đặt AI",
+    "vehicle-receptions": "Vehicle Receptions"
+  },
+  "promotions": {
+    "title": "Quản lý khuyến mãi",
+    "createNew": "Tạo khuyến mãi mới",
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa khuyến mãi này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "noPromotionsFound": "Không tìm thấy khuyến mãi nào",
+    "noEndTime": "Không có thời hạn",
+    "advanceTimeEnabled": "Lịch tùy chỉnh",
+    "advanceTimeDisabled": "Tiêu chuẩn",
+    "forms": {
+      "createTitle": "Tạo khuyến mãi mới",
+      "viewTitle": "Chi tiết khuyến mãi",
+      "editTitle": "Chỉnh sửa khuyến mãi",
+      "deleteTitle": "Xóa khuyến mãi"
+    },
+    "fields": {
+      "basicInfo": "Thông tin cơ bản",
+      "advanceTime": "Sử dụng cài đặt thời gian nâng cao",
+      "enableEndTime": "Đặt thời gian kết thúc",
+      "timeSettings": "Cài đặt thời gian",
+      "image": "Hình ảnh khuyến mãi",
+      "name": "Tên",
+      "code": "Mã",
+      "description": "Mô tả",
+      "startTime": "Thời gian bắt đầu",
+      "endTime": "Thời gian kết thúc",
+      "status": "Trạng thái",
+      "scheduleConfiguration": "Cấu hình thời gian tuỳ chỉnh",
+      "day": "Ngày",
+      "timeFrom": "Từ",
+      "timeTo": "Đến"
+    },
+    "actions": {
+      "addTimeSlot": "Thêm khung giờ",
+      "removeTimeSlot": "Xóa khung giờ"
+    },
+    "validations": {
+      "imageHint": "Hỗ trợ JPEG, JPG, PNG, GIF tối đa 5MB",
+      "invalidSchedule": "Cấu hình thời gian tuỳ chỉnh không hợp lệ"
+    },
+    "messages": {
+      "noSchedule": "Chưa có thời gian tuỳ chỉnh. Nhấn \"Thêm khung giờ\" để bắt đầu thêm giờ tuỳ chỉnh."
+    }
+  },
+  "news": {
+    "title": "Quản lý tin tức",
+    "addNew": "Thêm tin tức",
+    "createNew": "Tạo tin tức",
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa tin tức này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "noNewsFound": "Không tìm thấy tin tức nào",
+    "forms": {
+      "createTitle": "Tạo tin tức",
+      "viewTitle": "Chi tiết tin tức",
+      "editTitle": "Chỉnh sửa tin tức",
+      "deleteTitle": "Xóa tin tức"
+    },
+    "fields": {
+      "title": "Tiêu đề",
+      "thumbnail": "Ảnh đại diện",
+      "description": "Mô tả",
+      "content": "Nội dung",
+      "categories": "Danh mục",
+      "keywords": "Từ khóa",
+      "priority": "Độ ưu tiên",
+      "status": "Trạng thái",
+      "featured": "Nổi bật",
+      "publish": "Đã xuất bản"
+    },
+    "placeholders": {
+      "categoriesHint": "Nhập và nhấn Enter để thêm (ví dụ: Thể thao, Ẩm thực)",
+      "keywordsHint": "Nhập và nhấn Enter để thêm (ví dụ: #thethao, #amthuc)",
+      "contentHint": "Nhập nội dung tin tức...",
+      "searchCategories": "Tìm kiếm danh mục..."
+    },
+    "messages": {
+      "createSuccess": "Tạo tin tức thành công!",
+      "updateSuccess": "Cập nhật tin tức thành công!",
+      "deleteSuccess": "Xóa tin tức thành công!",
+      "createError": "Không thể tạo tin tức",
+      "updateError": "Không thể cập nhật tin tức",
+      "deleteError": "Không thể xóa tin tức"
+    }
+  },
+  "newsCategory": {
+    "title": "Danh mục tin tức",
+    "addNew": "Thêm danh mục mới",
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa danh mục này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "noCategoriesFound": "Không tìm thấy danh mục nào",
+    "fields": {
+      "title": "Tiêu đề",
+      "slug": "Slug",
+      "priority": "Độ ưu tiên",
+      "basicInfo": "Thông tin cơ bản",
+      "timeInfo": "Thông tin thời gian"
+    },
+    "buttons": {
+      "addCategory": "Thêm danh mục"
+    },
+    "forms": {
+      "createCategoryTitle": "Tạo danh mục",
+      "viewCategoryTitle": "Xem danh mục",
+      "editCategoryTitle": "Chỉnh sửa danh mục",
+      "deleteCategoryTitle": "Xóa danh mục"
+    },
+    "table": {
+      "title": "Tiêu đề",
+      "slug": "Slug",
+      "priority": "Độ ưu tiên",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "actions": "Thao tác"
+    },
+    "validation": {
+      "titleRequired": "Tiêu đề không được để trống",
+      "slugRequired": "Slug không được để trống",
+      "priorityRequired": "Độ ưu tiên không được để trống",
+      "priorityNumeric": "Độ ưu tiên phải là số"
+    },
+    "messages": {
+      "createSuccess": "Tạo danh mục thành công",
+      "updateSuccess": "Cập nhật danh mục thành công",
+      "deleteSuccess": "Xóa danh mục thành công",
+      "createError": "Tạo danh mục thất bại",
+      "updateError": "Cập nhật danh mục thất bại",
+      "deleteError": "Xóa danh mục thất bại"
+    }
+  },
+  "shops": {
+    "title": "Quản lý cửa hàng",
+    "createNew": "Tạo cửa hàng mới",
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa cửa hàng này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "noShopsFound": "Không tìm thấy cửa hàng nào",
+    "view": {
+      "title": "Thông tin cửa hàng"
+    },
+    "fields": {
+      "id": "ID",
+      "name": "Tên cửa hàng",
+      "email": "Email",
+      "rating": "Điểm đánh giá",
+      "review": "Đánh giá",
+      "phone": "Số điện thoại",
+      "logo": "Logo",
+      "banners": "Ảnh bìa (Banners)",
+      "address": "Địa chỉ",
+      "latitude": "Vĩ độ",
+      "longitude": "Kinh độ",
+      "province": "Tỉnh/Thành phố",
+      "district": "Quận/Huyện",
+      "ward": "Phường/Xã",
+      "openTimeFrom": "Giờ mở cửa",
+      "openTimeTo": "Giờ đóng cửa",
+      "openAdvance": "Tuỳ chỉnh giờ hoạt động",
+      "openTime": "Giờ hoạt động",
+      "openTimes": "Giờ hoạt động tuỳ chỉnh",
+      "industries": "Ngành nghề",
+      "miniAppId": "ID Mini App",
+      "tax": "Mã số thuế",
+      "about": "Giới thiệu",
+      "zaloOAId": "ID Zalo OA",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "timeFrom": "Từ",
+      "timeTo": "Đến",
+      "contact": "Thông tin liên hệ",
+      "ids": "Mã định danh",
+      "coordinates": "Tọa độ",
+      "openingHours": "Giờ mở cửa"
+    },
+    "placeholders": {
+      "industriesHint": "Nhập và nhấn Enter để thêm (ví dụ: FNB, SPA)"
+    },
+    "buttons": {
+      "addDay": "Thêm ngày",
+      "addTimeRange": "Thêm khung giờ"
+    },
+    "actions": {
+      "viewReviews": "Xem đánh giá",
+      "editInfo": "Chỉnh sửa thông tin"
+    },
+    "status": {
+      "active": "Hoạt động",
+      "inactive": "Không hoạt động",
+      "enabled": "Đã bật",
+      "disabled": "Đã tắt"
+    },
+    "info": {
+      "title": "Chỉnh sửa thông tin cửa hàng",
+      "placeholder": "Nhập thông tin cửa hàng..."
+    },
+    "forms": {
+      "createTitle": "Tạo cửa hàng mới",
+      "viewTitle": "Thông tin cửa hàng",
+      "editTitle": "Chỉnh sửa cửa hàng",
+      "deleteTitle": "Xóa cửa hàng"
+    },
+    "reviews": {
+      "title": "Quản lý đánh giá",
+      "subtitle": "Đánh giá cho {{shop}}",
+      "editReview": "Chỉnh sửa đánh giá",
+      "addReview": "Thêm đánh giá mới",
+      "noReviews": "Không tìm thấy đánh giá nào cho cửa hàng này",
+      "deleteConfirm": "Bạn có chắc chắn muốn xóa đánh giá của {{name}}?",
+      "avatarHelp": "Tải lên hình ảnh đại diện cho người đánh giá",
+      "messages": {
+        "createSuccess": "Tạo đánh giá thành công",
+        "updateSuccess": "Cập nhật đánh giá thành công",
+        "deleteSuccess": "Xóa đánh giá thành công"
+      },
+      "fields": {
+        "name": "Tên người đánh giá",
+        "avatar": "Ảnh đại diện",
+        "rating": "Điểm đánh giá",
+        "comment": "Nội dung",
+        "images": "Hình ảnh"
+      }
+    },
+    "messages": {
+      "createSuccess": "Tạo cửa hàng thành công",
+      "updateSuccess": "Cập nhật cửa hàng thành công",
+      "deleteSuccess": "Xóa cửa hàng thành công",
+      "createError": "Tạo cửa hàng thất bại",
+      "updateError": "Cập nhật cửa hàng thất bại",
+      "deleteError": "Xóa cửa hàng thất bại",
+      "error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+      "noSchedule": "Chưa có lịch hoạt động. Nhấn \"Thêm ngày\" để bắt đầu thêm giờ mở cửa."
+    },
+    "images": {
+      "noFileError": "Không có tệp nào được chọn",
+      "uploadSuccess": "Tải lên hình ảnh thành công",
+      "uploadError": "Tải lên hình ảnh thất bại. Vui lòng thử lại.",
+      "uploadMultipleSuccess": "Đã tải lên {{count}} {{unit}} thành công",
+      "selectMultiple": "Chọn hình ảnh",
+      "dragDropHelper": "Kéo và thả tệp vào đây, hoặc nhấp để chọn tệp",
+      "selectSingle": "Chọn hình ảnh",
+      "dragDropHelperSingle": "Kéo và thả tệp vào đây, hoặc nhấp để chọn tệp",
+      "fetchError": "Không thể tải hình ảnh cửa hàng",
+      "deleteSuccess": "Xóa hình ảnh thành công",
+      "deleteError": "Xóa hình ảnh thất bại",
+      "createSuccess": "Tạo hình ảnh thành công",
+      "createError": "Tạo hình ảnh thất bại",
+      "created": "Đã tạo",
+      "notCreated": "Chưa tạo",
+      "noImages": "Không có hình ảnh",
+      "noImagesDesc": "Chưa có hình ảnh nào được tải lên cho cửa hàng này.",
+      "deleteConfirmTitle": "Xóa hình ảnh",
+      "deleteConfirmMessage": "Bạn có chắc chắn muốn xóa hình ảnh này?",
+      "deleteItemName": "hình ảnh này",
+      "title": "Hình ảnh cửa hàng",
+      "subtitle": "Quản lý hình ảnh cho cửa hàng này",
+      "gallery": "Thư viện hình ảnh",
+      "upload": "Tải lên hình ảnh",
+      "management": "Quản lý hình ảnh cửa hàng",
+      "dropZoneTitle": "Kéo thả hoặc chọn hình ảnh",
+      "dropZoneDescription": "Kéo thả tệp vào đây hoặc nhấp để duyệt",
+      "uploadTitle": "Tải lên hình ảnh cửa hàng",
+      "uploadSubheader": "Tải lên {{type}} cho cửa hàng của bạn (kích thước tối đa: {{size}}MB)",
+      "noFilesError": "Không có tệp nào được chọn"
+    }
+  },
+  "users": {
+    "title": "Quản lý người dùng",
+    "createNew": "Tạo người dùng mới",
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa người dùng này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "noUsersFound": "Không tìm thấy người dùng nào",
+    "unnamed": "Người dùng không tên",
+    "fields": {
+      "id": "ID",
+      "fullName": "Họ tên",
+      "email": "Email",
+      "role": "Vai trò",
+      "status": "Trạng thái",
+      "position": "Chức vụ",
+      "phone": "Điện thoại",
+      "address": "Địa chỉ",
+      "password": "Mật khẩu",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "basicInfo": "Thông tin cơ bản"
+    },
+    "columns": {
+      "id": "ID",
+      "fullName": "Họ tên",
+      "email": "Email",
+      "phone": "Điện thoại",
+      "position": "Chức vụ",
+      "roles": "Vai trò",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "actions": "Thao tác",
+      "avatar": "Ảnh đại diện"
+    },
+    "status": {
+      "active": "Kích hoạt",
+      "inactive": "Không kích hoạt"
+    },
+    "forms": {
+      "createTitle": "Tạo người dùng mới",
+      "viewTitle": "Thông tin người dùng",
+      "editTitle": "Chỉnh sửa người dùng",
+      "deleteTitle": "Xóa người dùng",
+      "userAvatar": "Ảnh đại diện người dùng",
+      "avatarHelper": "Tải lên ảnh đại diện của bạn"
+    },
+    "dialogs": {
+      "delete": {
+        "title": "Xóa người dùng",
+        "message": "Bạn có chắc chắn muốn xóa {{name}}?"
+      }
+    },
+    "placeholders": {
+      "selectRoles": "Chọn vai trò"
+    },
+    "validation": {
+      "fullNameRequired": "Họ tên không được để trống",
+      "emailRequired": "Email không được để trống",
+      "emailInvalid": "Email không hợp lệ",
+      "passwordRequired": "Mật khẩu không được để trống",
+      "passwordMinLength": "Mật khẩu phải có ít nhất 8 ký tự",
+      "roleRequired": "Vai trò không được để trống"
+    },
+    "messages": {
+      "createSuccess": "Tạo người dùng thành công",
+      "updateSuccess": "Cập nhật người dùng thành công",
+      "deleteSuccess": "Xóa người dùng thành công",
+      "createError": "Tạo người dùng thất bại",
+      "updateError": "Cập nhật người dùng thất bại",
+      "deleteError": "Xóa người dùng thất bại",
+      "error": "Đã xảy ra lỗi. Vui lòng thử lại."
+    }
+  },
+  "dataGrid": {
+    "noRowsLabel": "Không có dữ liệu",
+    "noResultsOverlayLabel": "Không tìm thấy kết quả.",
+    "errorOverlayDefaultLabel": "Đã xảy ra lỗi.",
+    "toolbarDensity": "Mật độ",
+    "toolbarDensityLabel": "Mật độ",
+    "toolbarDensityCompact": "Nhỏ gọn",
+    "toolbarDensityStandard": "Tiêu chuẩn",
+    "toolbarDensityComfortable": "Thoải mái",
+    "toolbarColumns": "Cột",
+    "toolbarColumnsLabel": "Chọn cột",
+    "toolbarFilters": "Bộ lọc",
+    "toolbarFiltersLabel": "Hiển thị bộ lọc",
+    "toolbarFiltersTooltipHide": "Ẩn bộ lọc",
+    "toolbarFiltersTooltipShow": "Hiển thị bộ lọc",
+    "toolbarQuickFilterPlaceholder": "Tìm kiếm...",
+    "toolbarQuickFilterLabel": "Tìm kiếm",
+    "toolbarQuickFilterDeleteIconLabel": "Xóa",
+    "toolbarExport": "Xuất",
+    "toolbarExportLabel": "Xuất",
+    "toolbarExportCSV": "Tải CSV",
+    "toolbarExportPrint": "In",
+    "toolbarExportExcel": "Tải Excel"
+  },
+  "components": {
+    "roleSelect": {
+      "placeholder": "Chọn vai trò",
+      "fetchError": "Không thể tải vai trò"
+    },
+    "upload": {
+      "errorUploading": "Lỗi khi tải ảnh lên"
+    },
+    "selectMultiValue": {
+      "loading": "Đang tải tùy chọn...",
+      "loadingMore": "Đang tải thêm tùy chọn...",
+      "noOptions": "Không có tùy chọn nào",
+      "noMatchingOptions": "Không có tùy chọn phù hợp",
+      "noResultsFor": "Không tìm thấy tùy chọn cho \"{{search}}\"",
+      "searching": "Đang tìm kiếm...",
+      "selectedItemsNotShown": "{{count}} {{items}} đã chọn không hiển thị",
+      "item": "mục",
+      "items": "mục",
+      "showAllSelected": "Hiển thị tất cả đã chọn",
+      "hideSelected": "Ẩn các mục đã chọn",
+      "searchPlaceholder": "Tìm kiếm tùy chọn...",
+      "clearSearch": "Xóa tìm kiếm"
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Gara AI",
+      "titleSignIn": "ĐĂNG NHẬP",
+      "dontHaveAccount": "Chưa có tài khoản? ",
+      "getStarted": "Bắt đầu",
+      "labels": {
+        "email": "Địa chỉ email",
+        "password": "Mật khẩu"
+      },
+      "placeholders": {
+        "password": "6+ ký tự"
+      },
+      "buttons": {
+        "signIn": "Đăng nhập",
+        "forgotPassword": "Quên mật khẩu?"
+      },
+      "validation": {
+        "emailRequired": "Email là bắt buộc!",
+        "emailInvalid": "Email phải là địa chỉ email hợp lệ!",
+        "passwordRequired": "Mật khẩu là bắt buộc!",
+        "passwordMinLength": "Mật khẩu phải có ít nhất 6 ký tự!"
+      },
+      "errors": {
+        "invalidCredentials": "Email hoặc mật khẩu không hợp lệ",
+        "userNotFound": "Không tìm thấy người dùng",
+        "tooManyAttempts": "Quá nhiều lần đăng nhập. Vui lòng thử lại sau."
+      },
+      "loading": "Đang đăng nhập...",
+      "info": {
+        "text1": "Sử dụng",
+        "text2": "với mật khẩu"
+      }
+    },
+    "forgotPassword": {
+      "title": "Quên mật khẩu?",
+      "description": "Vui lòng nhập địa chỉ email liên kết với tài khoản của bạn và chúng tôi sẽ gửi cho bạn một liên kết để đặt lại mật khẩu của bạn.",
+      "emailLabel": "Địa chỉ email",
+      "submitButton": "Gửi yêu cầu",
+      "backToLogin": "Quay lại trang đăng nhập",
+      "successMessage": "Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư của bạn.",
+      "loadingMessage": "Đang gửi...",
+      "validation": {
+        "emailRequired": "Email là bắt buộc",
+        "emailInvalid": "Email không hợp lệ"
+      }
+    },
+    "resetPassword": {
+      "title": "Đặt lại mật khẩu",
+      "newPasswordLabel": "Mật khẩu mới",
+      "confirmPasswordLabel": "Xác nhận mật khẩu mới",
+      "submitButton": "Đặt lại mật khẩu",
+      "backToLogin": "Quay lại trang đăng nhập",
+      "successMessage": "Đặt lại mật khẩu thành công!",
+      "loadingMessage": "Đang xử lý...",
+      "invalidToken": "Token không hợp lệ. Vui lòng thử lại hoặc yêu cầu một liên kết đặt lại mật khẩu mới.",
+      "validation": {
+        "passwordRequired": "Mật khẩu là bắt buộc",
+        "passwordMinLength": "Mật khẩu phải có ít nhất 6 ký tự",
+        "confirmPasswordRequired": "Xác nhận mật khẩu là bắt buộc",
+        "passwordsDoNotMatch": "Mật khẩu không khớp"
+      },
+      "fields": {
+        "currentPassword": "Mật khẩu hiện tại",
+        "newPassword": "Mật khẩu mới",
+        "confirmPassword": "Xác nhận mật khẩu",
+        "basicInfo": "Thông tin đổi mật khẩu"
+      }
+    },
+    "profile": {
+      "title": "Thông tin cá nhân",
+      "edit": "Chỉnh sửa",
+      "save": "Lưu",
+      "cancel": "Hủy",
+      "fields": {
+        "fullName": "Họ tên",
+        "email": "Email",
+        "position": "Chức vụ",
+        "avatar": "Ảnh đại diện",
+        "basicInfo": "Thông tin cơ bản",
+        "avatarHelper": "Tải lên ảnh đại diện của bạn"
+      },
+      "messages": {
+        "updateSuccess": "Cập nhật thông tin cá nhân thành công",
+        "updateError": "Cập nhật thông tin cá nhân thất bại"
+      },
+      "validation": {
+        "fullNameRequired": "Họ tên không được để trống",
+        "emailRequired": "Email không được để trống",
+        "emailInvalid": "Email không hợp lệ",
+        "positionRequired": "Chức vụ không được để trống"
+      }
+    },
+    "errors": {
+      "general": "Có lỗi xảy ra. Vui lòng thử lại sau."
+    }
+  },
+  "richTextEditor": {
+    "placeholder": "Viết nội dung...",
+    "toolbar": {
+      "bold": "Đậm",
+      "italic": "Nghiêng",
+      "underline": "Gạch chân",
+      "textColor": "Màu chữ",
+      "backgroundColor": "Màu nền",
+      "fontFamily": "Phông chữ",
+      "fontSize": "Cỡ chữ",
+      "heading1": "Tiêu đề 1",
+      "heading2": "Tiêu đề 2",
+      "heading3": "Tiêu đề 3",
+      "bulletList": "Danh sách không thứ tự",
+      "numberedList": "Danh sách có thứ tự",
+      "textAlign": "Căn chỉnh văn bản",
+      "alignLeft": "Căn trái",
+      "alignCenter": "Căn giữa",
+      "alignRight": "Căn phải",
+      "alignJustify": "Căn đều",
+      "link": "Liên kết",
+      "image": "Hình ảnh",
+      "table": "Bảng",
+      "horizontalRule": "Đường kẻ ngang",
+      "clearFormatting": "Xóa định dạng"
+    },
+    "colors": {
+      "title": "Chọn màu",
+      "black": "Đen",
+      "gray": "Xám",
+      "red": "Đỏ",
+      "blue": "Xanh dương",
+      "green": "Xanh lá",
+      "purple": "Tím",
+      "orange": "Cam",
+      "yellow": "Vàng"
+    },
+    "fonts": {
+      "arial": "Arial",
+      "courierNew": "Courier New",
+      "georgia": "Georgia",
+      "timesNewRoman": "Times New Roman",
+      "verdana": "Verdana"
+    },
+    "fontFamily": {
+      "arial": "Arial",
+      "courierNew": "Courier New",
+      "georgia": "Georgia",
+      "timesnewroman": "Times New Roman",
+      "verdana": "Verdana",
+      "couriernew": "Courier New"
+    },
+    "fontSize": {
+      "small": "Nhỏ",
+      "normal": "Thường",
+      "medium": "Vừa",
+      "large": "Lớn",
+      "extralarge": "Rất lớn"
+    },
+    "fontSizes": {
+      "small": "Nhỏ",
+      "normal": "Thường",
+      "medium": "Vừa",
+      "large": "Lớn",
+      "extraLarge": "Rất lớn"
+    },
+    "table": {
+      "insert": "Chèn bảng",
+      "rows": "Số hàng",
+      "columns": "Số cột",
+      "headerRow": "Hàng tiêu đề",
+      "addColumnBefore": "Thêm cột trước",
+      "addColumnAfter": "Thêm cột sau",
+      "deleteColumn": "Xóa cột",
+      "addRowBefore": "Thêm hàng trước",
+      "addRowAfter": "Thêm hàng sau",
+      "deleteRow": "Xóa hàng",
+      "mergeCells": "Gộp ô",
+      "splitCell": "Tách ô",
+      "toggleHeaderRow": "Bật/tắt hàng tiêu đề",
+      "deleteTable": "Xóa bảng"
+    },
+    "link": {
+      "url": "URL",
+      "save": "Lưu"
+    },
+    "buttons": {
+      "yes": "Có",
+      "no": "Không",
+      "cancel": "Hủy",
+      "insert": "Chèn",
+      "save": "Lưu",
+      "close": "Đóng"
+    }
+  },
+  "register": {
+    "pageTitle": "Yêu cầu đăng ký cửa hàng",
+    "addNew": "Thêm yêu cầu",
+    "viewOnMap": "Xem trên bản đồ",
+    "tabs": {
+      "allRequest": "Tất cả yêu cầu",
+      "adminRequest": "Yêu cầu từ Admin",
+      "appRequest": "Yêu cầu từ Ứng dụng",
+      "pendingRequest": "Yêu cầu chờ duyệt",
+      "processedRequest": "Yêu cầu đã duyệt",
+      "cancelledRequest": "Yêu cầu đã hủy"
+    },
+    "columns": {
+      "id": "ID",
+      "name": "Tên",
+      "phone": "Điện thoại",
+      "email": "Email",
+      "companyName": "Tên công ty",
+      "companyEmail": "Email công ty",
+      "companyPhone": "Điện thoại công ty",
+      "companyAddress": "Địa chỉ công ty",
+      "location": "Vị trí",
+      "note": "Ghi chú",
+      "type": "Loại",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật"
+    },
+    "forms": {
+      "createTitle": "Thêm yêu cầu đăng ký mới",
+      "viewTitle": "Chi tiết yêu cầu đăng ký",
+      "editTitle": "Chỉnh sửa yêu cầu đăng ký",
+      "approveTitle": "Phê duyệt yêu cầu đăng ký",
+      "deleteTitle": "Xóa yêu cầu đăng ký"
+    },
+    "personalInfo": "Thông tin cá nhân",
+    "companyInfo": "Thông tin công ty",
+    "location": "Vị trí",
+    "additionalInfo": "Thông tin bổ sung",
+    "fields": {
+      "name": "Tên",
+      "phone": "Điện thoại",
+      "email": "Email",
+      "companyName": "Tên công ty",
+      "companyEmail": "Email công ty",
+      "companyPhone": "Điện thoại công ty",
+      "companyAddress": "Địa chỉ công ty",
+      "address": "Địa chỉ",
+      "latitude": "Vĩ độ",
+      "longitude": "Kinh độ",
+      "note": "Ghi chú",
+      "type": "Loại",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "customer": "Khách hàng"
+    },
+    "types": {
+      "free": "Miễn phí",
+      "plan": "Gói"
+    },
+    "status": {
+      "pending": "Chờ duyệt",
+      "processed": "Đã duyệt",
+      "cancelled": "Đã hủy"
+    },
+    "placeholders": {
+      "selectCustomer": "Chọn khách hàng"
+    },
+    "deleteConfirmation": "Bạn có chắc chắn muốn xóa yêu cầu đăng ký này?",
+    "deleteWarning": "Hành động này không thể hoàn tác.",
+    "approve": "Phê duyệt",
+    "success": {
+      "approve": "Phê duyệt yêu cầu đăng ký thành công",
+      "delete": "Xóa yêu cầu đăng ký thành công",
+      "create": "Tạo yêu cầu đăng ký thành công",
+      "update": "Cập nhật yêu cầu đăng ký thành công"
+    },
+    "error": {
+      "approve": "Phê duyệt yêu cầu đăng ký thất bại",
+      "delete": "Xóa yêu cầu đăng ký thất bại",
+      "create": "Tạo yêu cầu đăng ký thất bại",
+      "update": "Cập nhật yêu cầu đăng ký thất bại"
+    },
+    "packageType": "Loại gói",
+    "packageCards": {
+      "freeTitle": "Gói Miễn phí",
+      "freeDescription": "Tính năng cơ bản cho doanh nghiệp nhỏ",
+      "planTitle": "Gói Cao cấp",
+      "planDescription": "Tính năng nâng cao với hỗ trợ cao cấp"
+    }
+  },
+  "customer": {
+    "title": "Khách hàng",
+    "management": "Quản lý khách hàng",
+    "createCustomer": "Tạo khách hàng",
+    "editCustomer": "Chỉnh sửa khách hàng",
+    "viewCustomer": "Xem khách hàng",
+    "deleteCustomer": "Xóa khách hàng",
+    "list": "Danh sách khách hàng",
+    "details": "Chi tiết khách hàng",
+    "search": "Tìm kiếm khách hàng...",
+    "filters": {
+      "status": "Trạng thái",
+      "allStatus": "Tất cả trạng thái"
+    },
+    "columns": {
+      "id": "ID",
+      "name": "Tên",
+      "fullName": "Họ và tên",
+      "phone": "Điện thoại",
+      "email": "Email",
+      "gender": "Giới tính",
+      "birthDay": "Ngày sinh",
+      "status": "Trạng thái",
+      "zaloId": "Zalo ID",
+      "avatar": "Ảnh đại diện",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Ngày cập nhật",
+      "actions": "Thao tác"
+    },
+    "forms": {
+      "createTitle": "Tạo khách hàng",
+      "viewTitle": "Chi tiết khách hàng",
+      "editTitle": "Chỉnh sửa khách hàng",
+      "deleteTitle": "Xóa khách hàng",
+      "basicInfo": "Thông tin cơ bản",
+      "customerAvatar": "Ảnh đại diện khách hàng",
+      "avatarHelper": "Tải lên ảnh đại diện của bạn",
+      "statusLabel": "Trạng thái"
+    },
+    "fields": {
+      "fullName": "Họ và tên",
+      "phone": "Số điện thoại",
+      "email": "Email",
+      "gender": "Giới tính",
+      "birthDay": "Ngày sinh",
+      "status": "Trạng thái",
+      "zaloId": "Zalo ID",
+      "avatar": "Ảnh đại diện",
+      "basicInfo": "Thông tin cơ bản"
+    },
+    "gender": {
+      "male": "Nam",
+      "female": "Nữ"
+    },
+    "status": {
+      "active": "Hoạt động",
+      "inactive": "Không hoạt động"
+    },
+    "messages": {
+      "createSuccess": "Tạo khách hàng thành công",
+      "updateSuccess": "Cập nhật khách hàng thành công",
+      "deleteSuccess": "Xóa khách hàng thành công",
+      "deleteError": "Không thể xóa khách hàng",
+      "missingId": "ID khách hàng bị thiếu",
+      "defaultName": "Khách hàng",
+      "noNameProvided": "Chưa có tên"
+    },
+    "confirmations": {
+      "deleteTitle": "Xóa khách hàng",
+      "deleteMessage": "Bạn có chắc chắn muốn xóa khách hàng này?",
+      "deleteWarning": "Hành động này không thể hoàn tác."
+    },
+    "errors": {
+      "saveFailed": "Không thể lưu dữ liệu khách hàng",
+      "loadFailed": "Không thể tải dữ liệu khách hàng",
+      "deleteFailed": "Không thể xóa khách hàng"
+    }
+  },
+  "banner": {
+    "title": "Quản lý banner",
+    "addNew": "Thêm banner",
+    "forms": {
+      "createTitle": "Tạo banner mới",
+      "viewTitle": "Chi tiết banner",
+      "editTitle": "Chỉnh sửa banner",
+      "deleteTitle": "Xóa banner"
+    },
+    "fields": {
+      "image": "Hình ảnh banner",
+      "link": "Đường dẫn banner"
+    },
+    "messages": {
+      "deleteConfirmation": "Bạn có chắc chắn muốn xóa banner này?",
+      "cannotUndo": "Hành động này không thể hoàn tác."
+    },
+    "placeholders": {
+      "linkPlaceholder": "Nhập đường dẫn banner"
+    }
+  },
+  "popup": {
+    "title": "Quản lý Popup",
+    "management": "Quản lý Popup",
+    "fields": {
+      "title": "Tiêu đề",
+      "content": "Nội dung",
+      "image": "Hình ảnh",
+      "imageAlt": "Hình ảnh Popup",
+      "link": "Đường dẫn",
+      "enable": "Kích hoạt"
+    },
+    "placeholders": {
+      "title": "Nhập tiêu đề popup",
+      "content": "Nhập nội dung popup",
+      "link": "https://example.com"
+    },
+    "helperTexts": {
+      "title": "Tiêu đề ngắn gọn và rõ ràng cho popup của bạn",
+      "link": "Tùy chọn: URL người dùng sẽ chuyển đến khi nhấp vào popup",
+      "image": "Kích thước khuyến nghị: 800x600px. Kích thước tối đa: 2MB"
+    },
+    "errors": {
+      "updateFailed": "Lỗi cập nhật popup:",
+      "deleteFailed": "Lỗi xóa popup:",
+      "createFailed": "Lỗi tạo popup:"
+    },
+    "messages": {
+      "deleteConfirmation": "Bạn có chắc chắn muốn xóa popup này?",
+      "cannotUndo": "Hành động này không thể hoàn tác.",
+      "createSuccess": "Tạo popup thành công",
+      "updateSuccess": "Cập nhật popup thành công",
+      "deleteSuccess": "Xóa popup thành công"
+    },
+    "forms": {
+      "viewTitle": "Chi tiết popup",
+      "editTitle": "Cập nhật popup"
+    }
+  },
+  "role": {
+    "title": "Vai trò",
+    "management": "Quản lý vai trò",
+    "createRole": "Tạo vai trò",
+    "editRole": "Chỉnh sửa vai trò",
+    "deleteRole": "Xóa vai trò",
+    "newRole": "Vai trò mới",
+    "roleUsersTitle": "Người dùng với vai trò: {{roleName}}",
+    "list": "Danh sách vai trò",
+    "details": "Chi tiết vai trò",
+    "permissions": "Quyền",
+    "searchPermissions": "Tìm kiếm quyền...",
+    "create": "Tạo vai trò",
+    "edit": "Chỉnh sửa vai trò",
+    "fields": {
+      "name": "Tên vai trò",
+      "note": "Mô tả/Ghi chú",
+      "users": "Người dùng với vai trò này"
+    },
+    "filters": {
+      "status": "Trạng thái",
+      "allStatus": "Tất cả trạng thái"
+    },
+    "columns": {
+      "name": "Tên",
+      "permissions": "Quyền",
+      "created": "Ngày tạo",
+      "updated": "Ngày cập nhật",
+      "actions": "Hành động",
+      "user": "Người dùng",
+      "email": "Email",
+      "position": "Chức vụ",
+      "status": "Trạng thái"
+    },
+    "status": {
+      "active": "Hoạt động",
+      "inactive": "Không hoạt động"
+    },
+    "confirmations": {
+      "deleteTitle": "Xóa vai trò",
+      "deleteMessage": "Bạn có chắc chắn muốn xóa vai trò \"{{name}}\"?",
+      "deleteWarning": "Hành động này không thể hoàn tác."
+    },
+    "buttons": {
+      "back": "Quay lại",
+      "refresh": "Làm mới",
+      "retry": "Thử lại",
+      "view": "Xem",
+      "create": "Tạo",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "viewUsers": "Xem người dùng"
+    },
+    "tooltips": {
+      "viewUsers": "Xem người dùng",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "viewAllUsers": "Xem tất cả người dùng"
+    },
+    "messages": {
+      "noRolesFound": "Không tìm thấy vai trò nào",
+      "createNewRole": "Tạo vai trò mới để bắt đầu",
+      "noUsersFound": "Không tìm thấy người dùng nào",
+      "noUsersAssigned": "Không có người dùng nào được gán vai trò này",
+      "createSuccess": "Tạo vai trò thành công",
+      "updateSuccess": "Cập nhật vai trò thành công",
+      "deleteSuccess": "Xóa vai trò thành công",
+      "assignSuccess": "Gán vai trò cho người dùng thành công",
+      "assignPartialError": "Một số người dùng không thể được gán vai trò",
+      "assignError": "Không thể gán vai trò cho người dùng",
+      "removeSuccess": "Xóa vai trò khỏi người dùng thành công",
+      "removePartialError": "Một số người dùng không thể bị xóa khỏi vai trò",
+      "removeError": "Không thể xóa vai trò khỏi người dùng",
+      "viewUsersNote": "Nhấp vào biểu tượng người dùng để xem tất cả người dùng có vai trò này."
+    },
+    "errors": {
+      "fetchFailed": "Không thể tải vai trò",
+      "createFailed": "Không thể tạo vai trò",
+      "updateFailed": "Không thể cập nhật vai trò",
+      "deleteFailed": "Không thể xóa vai trò",
+      "assignFailed": "Không thể gán vai trò",
+      "removeFailed": "Không thể xóa vai trò"
+    },
+    "forms": {
+      "viewTitle": "Chi tiết vai trò"
+    },
+    "roleUsers": {
+      "title": "Quản lý người dùng cho vai trò: {{roleName}}",
+      "title.loading": "Quản lý người dùng của vai trò",
+      "instructions": "Chọn người dùng từ lưới bên trái và nhấp \"Gán vai trò\" để cấp quyền này cho họ. Chọn người dùng từ lưới bên phải và nhấp \"Xóa vai trò\" để thu hồi quyền của họ.",
+      "unassignedUsers": "Người dùng có sẵn",
+      "assignedUsers": "Người dùng với vai trò này",
+      "assignRole": "Gán vai trò",
+      "removeRole": "Xóa vai trò"
+    }
+  },
+  "dashboard": {
+    "overview": "Tổng quan bảng điều khiển",
+    "report": {
+      "title": "Báo cáo",
+      "dateRange": {
+        "startDate": "Ngày bắt đầu",
+        "endDate": "Ngày kết thúc",
+        "apply": "Áp dụng",
+        "last7Days": "7 ngày qua",
+        "last30Days": "30 ngày qua",
+        "last90Days": "90 ngày qua"
+      },
+      "stats": {
+        "totalCustomers": "Tổng số khách hàng",
+        "totalShops": "Tổng số cửa hàng",
+        "totalPromotions": "Tổng số khuyến mãi",
+        "totalRegistrations": "Tổng số đăng ký"
+      },
+      "charts": {
+        "shopAndCustomerGrowth": "Tăng trưởng cửa hàng và khách hàng",
+        "shops": "Cửa hàng",
+        "customers": "Khách hàng"
+      }
+    }
+  },
+  "notification": {
+    "title": "Thông báo",
+    "all": "Tất cả",
+    "unread": "Chưa đọc",
+    "archived": "Đã lưu",
+    "markAllAsRead": "Đánh dấu tất cả là đã đọc"
+  },
+  "carSelection": {
+    "title": "Chọn xe tương thích",
+    "addVehicle": "Thêm phương tiện",
+    "removeVehicle": "Xóa phương tiện",
+    "compatibleVehicles": "Phương tiện tương thích",
+    "selectBrand": "Vui lòng chọn hãng xe trước",
+    "selectModel": "Vui lòng chọn dòng xe trước",
+    "selectYears": "Chọn năm sản xuất",
+    "allBrands": "Tất cả hãng",
+    "allModels": "Tất cả mẫu",
+    "allYears": "Tất cả năm",
+    "allEngineSizes": "Tất cả dung tích động cơ",
+    "allTransmissions": "Tất cả loại hộp số",
+    "noResults": "Không tìm thấy kết quả",
+    "allBrandsSelected": "Tất cả hãng xe đã được chọn",
+    "brand": "Hãng xe",
+    "model": "Dòng xe",
+    "years": "Năm sản xuất",
+    "loading": "Đang tải...",
+    "loadingBrands": "Đang tải danh sách hãng xe...",
+    "loadingModels": "Đang tải danh sách dòng xe...",
+    "noOptions": "Không có tùy chọn",
+    "noBrands": "Không có hãng xe nào",
+    "noModels": "Không có dòng xe nào",
+    "noYears": "Không có năm sản xuất",
+    "searchBrands": "Tìm kiếm hãng xe...",
+    "searchModels": "Tìm kiếm dòng xe...",
+    "engineSize": "Dung tích động cơ",
+    "transmissions": "Loại hộp số",
+    "placeholder": {
+      "brand": "Chọn hãng xe",
+      "model": "Chọn dòng xe",
+      "years": "Chọn năm sản xuất",
+      "transmissions": "Chọn loại hộp số",
+      "engineSize": "Chọn dung tích động cơ",
+      "countryOfOrigin": "Chọn nước sản xuất",
+      "fuelType": "Chọn loại nhiên liệu"
+    },
+    "validation": {
+      "brandRequired": "Vui lòng chọn hãng xe",
+      "modelRequired": "Vui lòng chọn dòng xe",
+      "yearsRequired": "Vui lòng chọn năm sản xuất",
+      "atLeastOneVehicle": "Vui lòng chọn ít nhất một phương tiện"
+    },
+    "errors": {
+      "loadBrandsFailed": "Không thể tải danh sách hãng xe",
+      "loadModelsFailed": "Không thể tải danh sách dòng xe",
+      "generalError": "Có lỗi xảy ra khi tải dữ liệu"
+    },
+    "helperText": {
+      "selectSpecificVehicles": "Chọn các phương tiện cụ thể mà sản phẩm này tương thích",
+      "universalCompatibility": "Tất cả dòng xe",
+      "noSpecification": "Chưa xác định tính tương thích"
+    },
+    "allFuelTypes": "Tất cả loại nhiên liệu",
+    "countryOfOrigin": "Nước sản xuất",
+    "transmission": "Loại hộp số",
+    "fuelType": "Loại nhiên liệu"
+  },
+  "quote": {
+    "title": "Bảng báo giá dịch vụ",
+    "quoteInfo": {
+      "quoteNumber": "Số báo giá",
+      "createdBy": "Nhân viên"
+    },
+    "companyInfo": {
+      "bankAccount": "STK",
+      "bankName": "Ngân hàng",
+      "taxId": "MST",
+      "address": "Địa chỉ",
+      "phone": "Điện thoại",
+      "email": "Email",
+      "website": "Website"
+    },
+    "clientInfo": {
+      "name": "Khách hàng",
+      "licensePlate": "Biển số",
+      "color": "Màu xe",
+      "chassisNumber": "Số khung",
+      "odometer": "Số Kilomet",
+      "phone": "Điện thoại",
+      "brand": "Hãng xe",
+      "model": "Dòng xe",
+      "address": "Địa chỉ",
+      "MST": "MST",
+      "transmission": "Loại hộp số",
+      "vin": "Số VIN",
+      "numberOfKmMaintenance": "Số km BD tiếp theo",
+      "engineNumber": "Số động cơ",
+      "year": "Năm sản xuất",
+      "numberOfRepairs": "Số lần làm xe",
+      "fuelType": "Loại nhiên liệu",
+      "country": "Nước sản xuất",
+      "insuranceExpirationDate": "Hạn bảo hiểm vật chất xe",
+      "thirdPartyInsuranceExpiryDate": "Hạn bảo hiểm TNDS",
+      "engineCapacity": "Dung tích động cơ",
+      "tireParameters": "Thông số lốp",
+      "numberOfSeats": "Số chỗ ngồi",
+      "similarProductionYears": "Các năm sản xuất tương tự",
+      "registrationExpirationDate": "Hạn đăng kiểm",
+      "lastRepairTime": "Thời gian lần gần nhất"
+    },
+    "fuelType": {
+      "diesel": "Diesel",
+      "petrol": "Xăng",
+      "electric": "Điện",
+      "hybrid": "Xăng/Điện",
+      "other": "Khác"
+    },
+    "tableParts": {
+      "title": "Phụ tùng/Phụ gia BD SC",
+      "header": {
+        "stt": "STT",
+        "name": "Phụ tùng/Phụ gia BD SC",
+        "unit": "ĐVT",
+        "quantity": "SL",
+        "price": "Đơn giá",
+        "vat": "VAT",
+        "total": "Thành tiền"
+      },
+      "total": "Cộng"
+    },
+    "tableServices": {
+      "title": "Công dịch vụ",
+      "header": {
+        "stt": "STT",
+        "name": "Công dịch vụ",
+        "unit": "ĐVT",
+        "quantity": "SL",
+        "price": "Đơn giá",
+        "vat": "VAT",
+        "total": "Thành tiền"
+      },
+      "total": "Cộng"
+    },
+    "totals": {
+      "grandSubtotal": "Cộng tiền hàng (chưa VAT)",
+      "grandTax": "Tiền thuế",
+      "grandTotal": "Phải thanh toán",
+      "amountInWords": "Số tiền bằng chữ"
+    },
+    "print": "In báo giá",
+    "share": {
+      "label": "Chia sẻ file PDF",
+      "success": "PDF shared successfully",
+      "error": "Failed to generate PDF. Please try again.",
+      "downloading": "PDF downloaded"
+    },
+    "notes": {
+      "note1": "Tôi đã được CVDV tư vấn nhiệt tình và đồng ý cho kỹ thuật thao để kiểm tra chi tiết báo giá.",
+      "note2": "Các chi phí phát sinh chúng tôi sẽ thông báo đến quý khách sau. Chúng tôi tạm ứng trước 50% chi phí sửa chữa trước khi thực hiện, mọi thông tin liên hệ phòng chăm sóc khách hàng.",
+      "note3": "Phụ tùng thay thế tại Gara Bảo Tín được bảo hành 06 tháng hoặc 10,000 km đối với phụ tùng chính hãng.",
+      "note4": "Phụ tùng liên doanh được bảo hành 03 tháng hoặc 5,000 km tuỳ điều kiện nào đến trước."
+    },
+    "signature": {
+      "client": "KHÁCH HÀNG",
+      "consultant": "CỐ VẤN DỊCH VỤ"
+    },
+    "quotation": {
+      "exportExcel": "Xuất file excel",
+      "title": "Báo giá"
+    },
+    "transmission": {
+      "mt 5 cấp": "MT 5 cấp",
+      "mt": "MT",
+      "mt (hộp số sàn)": "MT (Hộp số sàn)",
+      "mt 6 cấp": "MT 6 cấp",
+      "at 4 cấp": "AT 4 cấp",
+      "at 5 cấp": "AT 5 cấp",
+      "at 6 cấp": "AT 6 cấp",
+      "at 7 cấp": "AT 7 cấp",
+      "at 8 cấp": "AT 8 cấp",
+      "at 9 cấp": "AT 9 cấp",
+      "at 10 cấp": "AT 10 cấp",
+      "cvt": "CVT",
+      "e-cvt": "e-CVT",
+      "dct/dsg": "DCT/DSG",
+      "amt": "AMT",
+      "tự động": "Tự động"
+    },
+    "repairOrder": {
+      "title": "REPAIR ORDER / WAREHOUSE RELEASE",
+      "printButton": "Print repair order",
+      "partsTableHeader": "REPLACEMENT PARTS",
+      "servicesTableHeader": "SERVICES"
+    }
+  },
+  "address": {
+    "selectProvince": "Chọn tỉnh/thành phố",
+    "selectWard": "Chọn phường/xã",
+    "selectDistrict": "Chọn quận/huyện",
+    "province": {
+      "label": "Tỉnh/Thành phố",
+      "placeholder": "Chọn tỉnh/thành phố",
+      "noOptions": "Không có tỉnh/thành phố nào",
+      "searchPlaceholder": "Tìm kiếm tỉnh/thành phố..."
+    },
+    "ward": {
+      "label": "Phường/Xã",
+      "placeholder": "Chọn phường/xã",
+      "noOptions": "Không có phường/xã nào",
+      "selectProvinceFirst": "Vui lòng chọn tỉnh/thành phố trước",
+      "searchPlaceholder": "Tìm kiếm phường/xã..."
+    },
+    "common": {
+      "loading": "Đang tải...",
+      "code": "Mã",
+      "search": "Tìm kiếm",
+      "noResults": "Không tìm thấy kết quả",
+      "errorLoading": "Lỗi khi tải dữ liệu",
+      "retry": "Thử lại"
+    }
+  }
+}

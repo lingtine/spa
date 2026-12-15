@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 64" fill="none">
+  <g>
+    <path d="M32 10c6 7 9 14 9 21s-3 13-9 17c-6-4-9-10-9-17s3-14 9-21Z" fill="#1F6F5C"/>
+    <path d="M14 24c8 1 13 5 16 11 2 5 2 10 2 13-6 0-12-2-16-7-3-4-3-10-2-17Z" fill="#5FA592"/>
+    <path d="M50 24c-8 1-13 5-16 11-2 5-2 10-2 13 6 0 12-2 16-7 3-4 3-10 2-17Z" fill="#5FA592"/>
+    <path d="M12 50h40" stroke="#165445" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="62" y="42" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700" fill="#165445">Sen Spa</text>
+</svg>
