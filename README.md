@@ -3,6 +3,7 @@
 ```
 booking_spa/
   web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu, mini admin, API, ZNS
+  admin/     Admin SPA (Vite + React + MUI, starter dùng lại cho dự án khác) — gọi /api/admin/*
   miniapp/   Zalo Mini App (ZMP + React + zmp-ui): đặt lịch trong Zalo, "Lịch của tôi"
 ```
 
@@ -42,6 +43,23 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 | POST | `/api/cron/reminders` (header `x-cron-secret`) | Gửi ZNS nhắc lịch |
 
 CORS: đặt `CORS_ORIGINS` trong `.env` (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
+
+### Admin mới (`admin/`)
+
+Admin SPA dựng từ lõi dicar, chạy song song với mini admin cũ trong `web`. Chạy `npm run dev` trong `web` rồi trong `admin` (xem `admin/README.md`). API riêng cho admin, xác thực `Authorization: Bearer <token>`:
+
+| Method | Path | Mô tả |
+|---|---|---|
+| POST | `/api/admin/auth/login` `{username,password}` | Trả `accessToken` (JWT 7 ngày, ký bằng `SESSION_SECRET`) |
+| GET | `/api/admin/auth/me` | Người dùng hiện tại |
+| GET | `/api/admin/dashboard` | Chỉ số hôm nay, lịch hôm nay, 7 ngày gần nhất |
+| GET/POST | `/api/admin/bookings` · PATCH `/api/admin/bookings/:id` | Danh sách lọc + phân trang · tạo lịch tay · đổi trạng thái |
+| GET/POST | `/api/admin/services` · PATCH `/api/admin/services/:id` | Dịch vụ |
+| GET/PUT | `/api/admin/settings` | Cài đặt |
+| GET/POST | `/api/admin/day-offs` · DELETE `/api/admin/day-offs/:id` | Ngày nghỉ |
+| GET | `/api/admin/notifications` · POST `…/:id/resend` · POST `/api/admin/reminders` | Log ZNS, gửi lại, chạy nhắc lịch |
+
+Deploy admin ở domain khác thì thêm domain đó vào `CORS_ORIGINS`.
 
 ### Cron nhắc lịch
 

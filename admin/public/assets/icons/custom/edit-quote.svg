@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 57.19 57.19">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #006837;
+      }
+
+      .cls-2 {
+        opacity: .8;
+      }
+    </style>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g class="cls-2">
+      <path class="cls-1" d="m23.42,47.66h-13.89v-13.89l1.4-1.4L43.31,0H7.15C3.2,0,0,3.2,0,7.15v50.04h40.51v-16.68h16.68V13.89L23.42,47.66Z"/>
+      <polygon class="cls-1" points="45.28 55.8 55.8 45.28 45.28 45.28 45.28 55.8"/>
+      <path class="cls-1" d="m14.3,42.9h7.15L55.71,8.63c1.97-1.97,1.97-5.18,0-7.15-1.97-1.97-5.18-1.97-7.15,0L14.3,35.75v7.15Z"/>
+    </g>
+  </g>
+</svg>

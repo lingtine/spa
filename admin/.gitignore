@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+*.log
+.DS_Store
+.vscode
+tsconfig.tsbuildinfo
+
+# Biến môi trường thật (chỉ commit .env.example)
+.env
+.env.*
+!.env.example
