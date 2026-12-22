@@ -155,7 +155,11 @@
     "createdAt": "Tạo lúc",
     "zns": "Tin ZNS của lịch này",
     "noZns": "Chưa gửi tin nào",
-    "empty": "Không có lịch nào khớp bộ lọc"
+    "empty": "Không có lịch nào khớp bộ lọc",
+    "addons": "Dịch vụ thêm",
+    "total": "Tổng cộng",
+    "addonCount": "+{{count}} dịch vụ thêm",
+    "addonsPick": "Dịch vụ thêm (không bắt buộc)"
   },
   "services": {
     "title": "Dịch vụ",
@@ -178,14 +182,22 @@
     "validation": {
       "slug": "Chỉ gồm a-z, 0-9, dấu gạch ngang",
       "required": "Bắt buộc",
-      "duration": "Từ 15 đến 600 phút"
+      "duration": "Từ 5 đến 600 phút"
     },
     "resourceType": "Loại phòng/giường",
     "resourceTypeHelp": "Quyết định sức chứa của dịch vụ",
     "noResource": "Không gắn (dùng sức chứa chung)",
     "deactivateTitle": "Ngừng bán dịch vụ",
     "deactivateConfirm": "\"{{name}}\" còn {{n}} lịch sắp tới. Các lịch này vẫn giữ nguyên, khách mới sẽ không đặt được. Vẫn tắt?",
-    "deactivate": "Vẫn tắt"
+    "deactivate": "Vẫn tắt",
+    "isAddon": "Dịch vụ thêm (add-on)",
+    "isAddonHelp": "Không đặt riêng được: khách chọn kèm một dịch vụ chính, KTV làm dịch vụ chính làm luôn, thời lượng và giá cộng vào lịch hẹn.",
+    "allowedAddons": "Dịch vụ thêm được đặt kèm",
+    "allowedAddonsHelp": "Khách đặt dịch vụ này có thể chọn thêm các dịch vụ trên.",
+    "appliesTo": "Áp dụng cho dịch vụ chính",
+    "appliesToHelp": "Dịch vụ thêm này chỉ hiện khi khách đặt các dịch vụ chính được chọn.",
+    "addonBadge": "Dịch vụ thêm",
+    "addonCount": "{{count}} dịch vụ thêm"
   },
   "settings": {
     "title": "Cài đặt",

@@ -39,6 +39,17 @@ export default function ServiceDetail() {
           <div><span className="muted">{tr.duration}</span><b><Icon icon="zi-clock-1" size={16} /> {s.durationMin} {tr.min}</b></div>
         </div>
       </div>
+      {(s.addons ?? []).length > 0 && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="card-title">{tr.addonsAvail}</div>
+          {(s.addons ?? []).map((a) => (
+            <div key={a.id} className="row" style={{ marginTop: 6, fontSize: 14 }}>
+              <span>+ {a.name} <span className="muted">· {a.durationMin} {tr.min}</span></span>
+              <span className="price">{vnd(a.price)}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {s.description && (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="card-title">{tr.aboutService}</div>

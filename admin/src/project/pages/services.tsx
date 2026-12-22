@@ -6,6 +6,10 @@ import { useTranslation } from 'react-i18next';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Switch from '@mui/material/Switch';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+
+import { Label } from 'src/components/label';
 
 import { useRequest } from 'src/hooks';
 import { CONFIG } from 'src/global-config';
@@ -127,7 +131,26 @@ export default function ServicesPage() {
         initialState={{ pagination: { paginationModel: { pageSize: 20 } } }}
         columns={[
           { field: 'sortOrder', headerName: '#', width: 60 },
-          { field: 'nameVi', headerName: t('services.nameVi'), flex: 1, minWidth: 200 },
+          {
+            field: 'nameVi',
+            headerName: t('services.nameVi'),
+            flex: 1,
+            minWidth: 220,
+            renderCell: ({ row }) => (
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                <Typography variant="body2" noWrap>
+                  {row.nameVi}
+                </Typography>
+                {row.isAddon ? (
+                  <Label color="info">{t('services.addonBadge')}</Label>
+                ) : (
+                  row.addonIds.length > 0 && (
+                    <Label variant="outlined">{t('services.addonCount', { count: row.addonIds.length })}</Label>
+                  )
+                )}
+              </Stack>
+            ),
+          },
           { field: 'nameEn', headerName: t('services.nameEn'), flex: 1, minWidth: 180 },
           { field: 'category', headerName: t('services.category'), width: 140 },
           {

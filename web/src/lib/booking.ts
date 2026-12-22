@@ -7,6 +7,7 @@ import { nowInSpa, spaDateTime, toHHMM, toMin } from "./time";
 import { checkSlot, pickStaff, type SlotReason } from "./scheduling/engine";
 import { loadDay } from "./scheduling/load";
 import { depositFor } from "./payments/policy";
+import { AddonError, MAX_ADDONS, resolveAddons } from "./addons";
 import { paymentProvider } from "./payments/provider";
 import { onBookingCancelled, onBookingCompleted, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
 
@@ -25,6 +26,8 @@ export const createBookingSchema = z.object({
   zaloUserId: z.string().optional(),
   /** Chosen therapist; omitted = anyone. */
   staffId: z.string().min(1).optional().or(z.literal("").transform(() => undefined)),
+  /** Add-on services for the main service (ServiceAddon rules), done by the same therapist. */
+  addonIds: z.array(z.string().min(1)).max(MAX_ADDONS).optional(),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -35,14 +38,14 @@ export const rescheduleSchema = z.object({
 });
 
 /** Includes needed by publicBooking and ZNS. */
-export const bookingInclude = { service: true, staff: true } as const;
+export const bookingInclude = { service: true, staff: true, addons: true } as const;
 
 /** Customer self-service reschedules per booking. */
 export const MAX_RESCHEDULES = 2;
 
 export type BookingErrorCode =
   | "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_FAR" | "TOO_LATE"
-  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED"
+  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED" | "ADDON_INVALID"
   /** Admin-only detail behind SLOT_TAKEN (public APIs keep SLOT_TAKEN). */
   | "OUTSIDE_HOURS" | "BREAK" | "STAFF_BUSY" | "FULL";
 
@@ -57,6 +60,7 @@ export const BOOKING_ERROR_STATUS: Record<BookingErrorCode, number> = {
   SLOT_TAKEN: 409, DAY_OFF: 409, PAST: 409, TOO_FAR: 409, TOO_LATE: 409, INVALID_STATE: 409, RESCHEDULE_LIMIT: 409,
   OUTSIDE_HOURS: 409, BREAK: 409, STAFF_BUSY: 409, FULL: 409,
   BLOCKED: 403,
+  ADDON_INVALID: 422,
   SERVICE_NOT_FOUND: 404, NOT_FOUND: 404,
 };
 
@@ -93,8 +97,8 @@ function genCode() {
  * excluded and undo the write if a concurrent request took the last place. D1
  * serialises writes, so the post-write check is authoritative.
  */
-export async function stillFits(b: { id: string; date: string; serviceId: string; startTime: string; staffId: string | null }) {
-  const day = await loadDay(b.date, b.serviceId, { excludeBookingId: b.id, ignoreLead: true, staffId: b.staffId });
+export async function stillFits(b: { id: string; date: string; serviceId: string; startTime: string; staffId: string | null; addonMin: number }) {
+  const day = await loadDay(b.date, b.serviceId, { excludeBookingId: b.id, ignoreLead: true, staffId: b.staffId, extraMin: b.addonMin });
   return !!day && checkSlot(day.input, b.startTime).ok;
 }
 
@@ -122,8 +126,11 @@ export function overNoShowLimit(customer: { noShowCount: number } | null, thresh
 }
 
 export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean } = {}) {
-  const day = await loadDay(input.date, input.serviceId, { ignoreLead: opts.skipLeadCheck, staffId: input.staffId });
-  if (!day) throw new BookingError("SERVICE_NOT_FOUND");
+  let extra;
+  try { extra = await resolveAddons(input.serviceId, input.addonIds); }
+  catch (e) { if (e instanceof AddonError) throw new BookingError("ADDON_INVALID"); throw e; }
+  const day = await loadDay(input.date, input.serviceId, { ignoreLead: opts.skipLeadCheck, staffId: input.staffId, extraMin: extra.min });
+  if (!day || day.service.isAddon) throw new BookingError("SERVICE_NOT_FOUND");
   const { settings, service } = day;
   const check = checkSlot(day.input, input.startTime);
   if (!check.ok) throw errorFor(check.reason, input.source === "ADMIN");
@@ -135,11 +142,11 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
   const canTakeDeposit = settings.depositMode !== "NONE" && paymentProvider().configured();
   const overLimit = overNoShowLimit(existing, settings.noShowBlockThreshold);
   if (online && (existing?.blocked || (overLimit && !canTakeDeposit))) throw new BookingError("BLOCKED");
-  const depositAmount = online && canTakeDeposit ? depositFor(settings, service.price, existing, overLimit) : 0;
+  const depositAmount = online && canTakeDeposit ? depositFor(settings, service.price + extra.price, existing, overLimit) : 0;
   if (online && overLimit && depositAmount === 0) throw new BookingError("BLOCKED");
   const customer = await upsertCustomer(input);
 
-  const endTime = toHHMM(toMin(input.startTime) + service.durationMin);
+  const endTime = toHHMM(toMin(input.startTime) + service.durationMin + extra.min);
   const staffId = assignStaff(day.input.staff.length > 0, check.staffIds, day.input.bookings, input.staffId);
   const status = depositAmount > 0 ? "PENDING" : input.source === "ADMIN" || settings.autoConfirm ? "CONFIRMED" : "PENDING";
   const holdMin = depositAmount > 0 ? settings.depositExpireMin : status === "PENDING" ? settings.pendingExpireMin : 0;
@@ -173,6 +180,9 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
           expiresAt,
           depositAmount,
           paymentStatus: depositAmount > 0 ? "PENDING" : "NONE",
+          addonMin: extra.min,
+          addonPrice: extra.price,
+          ...(extra.addons.length ? { addons: { create: extra.addons.map(({ id, ...a }) => ({ ...a, serviceId: id })) } } : {}),
         },
         include: bookingInclude,
       });
@@ -221,7 +231,7 @@ export async function changeStatus(id: string, next: BookingStatus, opts: { canc
     include: bookingInclude,
   });
   if (updated.customerId) {
-    if (next === "COMPLETED") await prisma.customer.update({ where: { id: updated.customerId }, data: { visitCount: { increment: 1 }, totalSpent: { increment: updated.service.price } } });
+    if (next === "COMPLETED") await prisma.customer.update({ where: { id: updated.customerId }, data: { visitCount: { increment: 1 }, totalSpent: { increment: updated.service.price + updated.addonPrice } } });
     if (next === "NO_SHOW") await prisma.customer.update({ where: { id: updated.customerId }, data: { noShowCount: { increment: 1 } } });
   }
   if (opts.notify !== false) {
@@ -280,7 +290,7 @@ export async function rescheduleBooking(id: string, to: { date: string; startTim
   // Admins may pick any therapist. Customers may only insist on keeping their current one
   // (the "same therapist" toggle); otherwise the current one is preferred when free.
   const requested = opts.admin ? to.staffId : to.staffId && to.staffId === booking.staffId ? to.staffId : undefined;
-  const day = await loadDay(to.date, booking.serviceId, { excludeBookingId: id, ignoreLead: opts.admin, staffId: requested });
+  const day = await loadDay(to.date, booking.serviceId, { excludeBookingId: id, ignoreLead: opts.admin, staffId: requested, extraMin: booking.addonMin });
   if (!day) throw new BookingError("SERVICE_NOT_FOUND");
   const check = checkSlot(day.input, to.startTime);
   if (!check.ok) throw errorFor(check.reason, opts.admin);
@@ -292,7 +302,7 @@ export async function rescheduleBooking(id: string, to: { date: string; startTim
     data: {
       date: to.date,
       startTime: to.startTime,
-      endTime: toHHMM(toMin(to.startTime) + booking.service.durationMin),
+      endTime: toHHMM(toMin(to.startTime) + booking.service.durationMin + booking.addonMin),
       staffId,
       rescheduleCount: opts.admin ? booking.rescheduleCount : booking.rescheduleCount + 1,
       reminderSentAt: null,

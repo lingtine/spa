@@ -26,8 +26,40 @@ model Service {
   resourceType   ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
   staff          StaffService[]
   bookings       Booking[]
+  /// Add-on (extra) service: booked only on top of a main service, by the same therapist.
+  isAddon        Boolean        @default(false)
+  /// Main service: the add-ons customers may add to it. Add-on: the main services it applies to.
+  addons         ServiceAddon[] @relation("ServiceAddonMain")
+  addonFor       ServiceAddon[] @relation("ServiceAddonAddon")
+  bookingAddons  BookingAddon[]
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
+}
+
+/// Rule: add-on `addonId` may be booked together with main service `serviceId`.
+model ServiceAddon {
+  serviceId String
+  addonId   String
+  service   Service @relation("ServiceAddonMain", fields: [serviceId], references: [id], onDelete: Cascade)
+  addon     Service @relation("ServiceAddonAddon", fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, addonId])
+  @@index([addonId])
+}
+
+/// Add-on booked with a booking: name, price and minutes as they were when booked.
+model BookingAddon {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  serviceId   String?
+  service     Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  nameVi      String
+  nameEn      String
+  price       Int
+  durationMin Int
+
+  @@index([bookingId])
 }
 
 model Booking {
@@ -58,6 +90,10 @@ model Booking {
   expiresAt       DateTime?
   cancelReason    String?
   rescheduleCount Int            @default(0)
+  /// Totals of the add-ons below: the slot is service.durationMin + addonMin long.
+  addonMin        Int            @default(0)
+  addonPrice      Int            @default(0)
+  addons          BookingAddon[]
   /// Deposit asked for this booking (VND, 0 = none).
   depositAmount   Int            @default(0)
   /// NONE | PENDING | PAID | REFUND_PENDING | REFUNDED | FORFEITED

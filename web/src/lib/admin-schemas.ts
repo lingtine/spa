@@ -8,11 +8,15 @@ export const serviceSchema = z.object({
   descEn: z.string().trim().default(""),
   category: z.string().trim().min(1),
   price: z.coerce.number().int().min(0),
-  durationMin: z.coerce.number().int().min(15).max(600),
+  durationMin: z.coerce.number().int().min(5).max(600),
   imageUrl: z.string().trim().url().nullable().optional().or(z.literal("").transform(() => null)),
   sortOrder: z.coerce.number().int().default(0),
   active: z.boolean().default(true),
   resourceTypeId: z.string().min(1).nullable().optional().or(z.literal("").transform(() => null)),
+  isAddon: z.boolean().optional(),
+  /** Main service: add-ons it allows. Add-on: main services it applies to. Omitted = unchanged. */
+  addonIds: z.array(z.string().min(1)).optional(),
+  mainIds: z.array(z.string().min(1)).optional(),
 });
 
 export const settingsSchema = z.object({

@@ -11,7 +11,8 @@ import { closedWeekdays as closedOf, type PublicSettings } from "@/lib/client-se
 import SlotPicker, { addDaysStr, firstOpenDate, todayStr } from "./SlotPicker";
 import StaffPicker, { type StaffOption } from "./StaffPicker";
 
-type Svc = { id: string; slug: string; name: string; category: string; price: number; durationMin: number };
+type Addon = { id: string; name: string; price: number; durationMin: number };
+type Svc = { id: string; slug: string; name: string; category: string; price: number; durationMin: number; addons: Addon[] };
 type Form = { customerName: string; phone: string; email: string; note: string };
 type FieldKey = keyof Form;
 type ServerError = { step: number; text: string; call?: boolean };
@@ -54,6 +55,20 @@ export default function BookingWizard({ services, locale, settings }: { services
   }, [sp, today, maxAdvanceDays, closedWeekdays]);
   const start = sp.get("time");
   const staffId = sp.get("staff");
+  // Add-ons (comma-separated ids in the URL), limited to what this service allows.
+  const addons = useMemo(() => {
+    const ids = (sp.get("addons") || "").split(",").filter(Boolean);
+    return service ? service.addons.filter((a) => ids.includes(a.id)) : [];
+  }, [sp, service]);
+  const addonKey = addons.map((a) => a.id).join(",");
+  const addonMin = addons.reduce((n, a) => n + a.durationMin, 0);
+  const addonPrice = addons.reduce((n, a) => n + a.price, 0);
+  const totalPrice = (service?.price ?? 0) + addonPrice;
+  const toggleAddon = (id: string) => {
+    const next = addons.some((a) => a.id === id) ? addons.filter((a) => a.id !== id) : [...addons, service!.addons.find((a) => a.id === id)!];
+    // Longer slot: the chosen time may no longer fit.
+    writeUrl({ addons: next.map((a) => a.id).join(",") || null, time: null });
+  };
   const rawStep = Math.min(4, Math.max(1, Number(sp.get("step")) || (service ? 2 : 1)));
 
   // ---- Form fields live in sessionStorage ----
@@ -132,7 +147,7 @@ export default function BookingWizard({ services, locale, settings }: { services
     if (staffId && !list.some((s) => s.id === staffId)) writeUrl({ staff: null, time: null });
   }
 
-  const depositAmount = service && deposit.mode !== "NONE" ? depositValueFor({ depositMode: deposit.mode, depositType: deposit.type, depositValue: deposit.value }, service.price) : 0;
+  const depositAmount = service && deposit.mode !== "NONE" ? depositValueFor({ depositMode: deposit.mode, depositType: deposit.type, depositValue: deposit.value }, totalPrice) : 0;
   const depositAll = deposit.mode === "ALL" && depositAmount > 0;
 
   async function submit() {
@@ -145,7 +160,7 @@ export default function BookingWizard({ services, locale, settings }: { services
       const res = await fetch("/api/bookings", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start,
+          serviceId: service.id, ...(staffId ? { staffId } : {}), ...(addons.length ? { addonIds: addons.map((a) => a.id) } : {}), date, startTime: start,
           customerName: form.customerName.trim(), phone: normalizePhone(form.phone), email: form.email.trim(), note: form.note.trim(),
           locale, source: "WEB",
         }),
@@ -168,6 +183,9 @@ export default function BookingWizard({ services, locale, settings }: { services
           break;
         case "DAY_OFF":
           goStep(2, { time: null }, { step: 2, text: t("err.DAY_OFF") });
+          break;
+        case "ADDON_INVALID":
+          goStep(2, { addons: null, time: null }, { step: 2, text: t("err.ADDON_INVALID") });
           break;
         case "SERVICE_NOT_FOUND":
           goStep(1, { service: null, time: null, staff: null }, { step: 1, text: t("err.SERVICE_NOT_FOUND") });
@@ -201,7 +219,7 @@ export default function BookingWizard({ services, locale, settings }: { services
 
   const steps = [t("step1"), t("step2"), t("step3"), t("step4")];
   const staffName = staffList.find((s) => s.id === staffId)?.name ?? t("anyStaff");
-  const endTime = service && start ? toHHMM(toMin(start) + service.durationMin) : null;
+  const endTime = service && start ? toHHMM(toMin(start) + service.durationMin + addonMin) : null;
   const fieldProps = (key: FieldKey, hintId?: string) => ({
     id: FIELD_IDS[key],
     "aria-invalid": errors[key] ? true : undefined,
@@ -239,7 +257,7 @@ export default function BookingWizard({ services, locale, settings }: { services
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {services.map((s) => (
               <button key={s.id} type="button" aria-pressed={service?.id === s.id}
-                onClick={() => goStep(2, { service: s.slug, staff: service?.id === s.id ? staffId : null, time: service?.id === s.id ? start : null })}
+                onClick={() => goStep(2, { service: s.slug, staff: service?.id === s.id ? staffId : null, time: service?.id === s.id ? start : null, addons: service?.id === s.id ? addonKey || null : null })}
                 className={`card flex items-start justify-between gap-3 p-4 text-left transition hover:border-jade ${service?.id === s.id ? "border-jade ring-2 ring-jade/25" : ""}`}>
                 <div>
                   <div className="text-xs text-muted">{cat.has(s.category) ? cat(s.category as "massage") : s.category}</div>
@@ -256,16 +274,39 @@ export default function BookingWizard({ services, locale, settings }: { services
       {step === 2 && service && (
         <section className="mt-6">
           <h2 ref={headingRef} tabIndex={-1} className="sr-only">{t("step2")}</h2>
-          <button type="button" className="min-h-10 text-sm text-muted hover:text-jade" onClick={() => goStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
+          <button type="button" className="min-h-10 text-sm text-muted hover:text-jade" onClick={() => goStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })} · {formatVND(service.price)}</button>
+          {service.addons.length > 0 && (
+            <fieldset className="mt-4">
+              <legend className="text-lg font-semibold">{t("addonsTitle")}</legend>
+              <p className="mt-1 text-sm text-muted">{t("addonsHint")}</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {service.addons.map((a) => {
+                  const on = addons.some((x) => x.id === a.id);
+                  return (
+                    <label key={a.id} className={`card flex cursor-pointer items-center gap-3 p-3 transition hover:border-jade ${on ? "border-jade bg-jade-soft/50 ring-2 ring-jade/20" : ""}`}>
+                      <input type="checkbox" className="h-5 w-5 shrink-0 accent-jade" checked={on} onChange={() => toggleAddon(a.id)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{a.name}</span>
+                        <span className="block text-xs text-muted">+{c("minutes", { n: a.durationMin })}</span>
+                      </span>
+                      <span className="tabular text-sm font-bold text-jade">+{formatVND(a.price)}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           <div className="mt-3">
             <StaffPicker serviceId={service.id} value={staffId} onChange={(id) => writeUrl({ staff: id, time: null })} onLoaded={onStaffLoaded} />
             <SlotPicker serviceId={service.id} staffId={staffId} date={date} onDate={(d) => writeUrl({ date: d, time: null })} start={start}
-              onStart={(s) => writeUrl({ time: s, date })} locale={locale} maxAdvanceDays={maxAdvanceDays} closedWeekdays={closedWeekdays} hotline={hotline} />
+              onStart={(s) => writeUrl({ time: s, date })} locale={locale} maxAdvanceDays={maxAdvanceDays} closedWeekdays={closedWeekdays} hotline={hotline} addons={addonKey || undefined} />
           </div>
           <div className="md:ml-[344px]">
             <div className="card mt-6 p-4 text-sm">
               <div className="font-semibold">{t("summary")}</div>
               <div className="mt-1 flex justify-between"><span>{service.name}</span><span className="tabular font-bold">{formatVND(service.price)}</span></div>
+              {addons.map((a) => <div key={a.id} className="flex justify-between text-muted"><span>+ {a.name}</span><span className="tabular">{formatVND(a.price)}</span></div>)}
+              {addons.length > 0 && <div className="mt-1 flex justify-between border-t border-line pt-1 font-semibold"><span>{t("total")} · {c("minutes", { n: service.durationMin + addonMin })}</span><span className="tabular text-jade">{formatVND(totalPrice)}</span></div>}
               <div className="text-muted">{formatDateLong(date, locale)}{start ? ` · ${start}–${endTime}` : ""}</div>
             </div>
             <button type="button" disabled={!start} onClick={() => goStep(3)} className="btn-primary mt-4 w-full sm:w-auto">{c("next")}: {t("step3")}</button>
@@ -322,14 +363,15 @@ export default function BookingWizard({ services, locale, settings }: { services
           <h2 ref={headingRef} tabIndex={-1} className={headingCls}>{t("summary")}</h2>
           <dl className="card mt-4 grid gap-3 p-5 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("step1")}</dt><dd className="text-right font-medium">{service.name}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-muted">{c("duration")}</dt><dd className="text-right font-medium">{c("minutes", { n: service.durationMin })}</dd></div>
+            {addons.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("addonsLabel")}</dt><dd className="text-right font-medium">{addons.map((a) => <div key={a.id}>{a.name} · {formatVND(a.price)}</div>)}</dd></div>}
+            <div className="flex justify-between gap-4"><dt className="text-muted">{addons.length ? t("totalDuration") : c("duration")}</dt><dd className="text-right font-medium">{c("minutes", { n: service.durationMin + addonMin })}</dd></div>
             {staffList.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("staff")}</dt><dd className="text-right font-medium">{staffName}</dd></div>}
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("step2")}</dt><dd className="text-right font-medium">{formatDateLong(date, locale)} · {start}–{endTime}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("name")}</dt><dd className="text-right font-medium">{form.customerName}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("phone")}</dt><dd className="tabular text-right font-medium">{normalizePhone(form.phone)}</dd></div>
             {form.email.trim() && <div className="flex justify-between gap-4"><dt className="text-muted">{t("emailLabel")}</dt><dd className="break-all text-right font-medium">{form.email.trim()}</dd></div>}
             {form.note.trim() && <div className="flex justify-between gap-4"><dt className="text-muted">{t("note")}</dt><dd className="text-right">{form.note}</dd></div>}
-            <div className="flex justify-between gap-4 border-t border-line pt-3"><dt className="font-semibold">{t("estimate")}</dt><dd className="tabular text-lg font-bold text-jade">{formatVND(service.price)}</dd></div>
+            <div className="flex justify-between gap-4 border-t border-line pt-3"><dt className="font-semibold">{t("estimate")}</dt><dd className="tabular text-lg font-bold text-jade">{formatVND(totalPrice)}</dd></div>
             {depositAll && <div className="flex justify-between gap-4"><dt className="text-muted">{t("deposit")}</dt><dd className="tabular text-right font-semibold">{formatVND(depositAmount)}</dd></div>}
           </dl>
           {depositAll && <p className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">{t("depositNotice", { amount: formatVND(depositAmount), min: deposit.expireMin })}</p>}

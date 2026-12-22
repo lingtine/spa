@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { nowInSpa, toMin } from "@/lib/time";
 import { computeSlots } from "@/lib/scheduling/engine";
 import { loadDay } from "@/lib/scheduling/load";
-import { adminJson, adminPreflight, adminRoute } from "@/lib/admin-api";
+import { adminJson, adminPreflight, adminRoute, HttpError } from "@/lib/admin-api";
+import { AddonError, parseAddonParam, resolveAddons } from "@/lib/addons";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = adminPreflight;
@@ -14,6 +15,8 @@ const query = z.object({
   staffId: z.string().min(1).optional(),
   /** Rescheduling: the booking being moved does not block its own slot. */
   excludeBookingId: z.string().min(1).optional(),
+  /** New booking: chosen add-on ids, comma separated (the slot gets their minutes longer). */
+  addons: z.string().optional(),
 });
 
 /**
@@ -23,9 +26,16 @@ const query = z.object({
  */
 export const GET = adminRoute(async (req) => {
   const params = Object.fromEntries([...new URL(req.url).searchParams].filter(([, v]) => v !== ""));
-  const { date, serviceId, staffId, excludeBookingId } = query.parse(params);
+  const { date, serviceId, staffId, excludeBookingId, addons } = query.parse(params);
+  // Rescheduling keeps the booking's own add-ons; a new booking uses the chosen ones.
+  let extraMin = 0;
+  if (excludeBookingId) extraMin = (await prisma.booking.findUnique({ where: { id: excludeBookingId }, select: { addonMin: true } }))?.addonMin ?? 0;
+  else {
+    try { extraMin = (await resolveAddons(serviceId, parseAddonParam(addons ?? null))).min; }
+    catch (e) { if (e instanceof AddonError) throw new HttpError(422, "ADDON_INVALID"); throw e; }
+  }
   const [day, staff] = await Promise.all([
-    loadDay(date, serviceId, { staffId, excludeBookingId, ignoreLead: true }),
+    loadDay(date, serviceId, { staffId, excludeBookingId, ignoreLead: true, extraMin }),
     prisma.staff.findMany({
       where: { active: true, services: { some: { serviceId } } },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -46,6 +56,6 @@ export const GET = adminRoute(async (req) => {
     slots,
     staff,
     staffTracked,
-    service: { id: day.service.id, durationMin: day.service.durationMin, price: day.service.price },
+    service: { id: day.service.id, durationMin: day.service.durationMin, price: day.service.price, extraMin },
   });
 });

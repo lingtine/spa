@@ -208,7 +208,8 @@ export default function LookupForm({ locale, settings, initialCode = "", payment
               <Info label={t("step2")} value={`${formatDateLong(booking.date, locale)} · ${booking.startTime}–${booking.endTime}`} icon="◷" />
               {booking.staff && <Info label={t("staff")} value={booking.staff.name} icon="☺" />}
               {booking.depositAmount > 0 && <Info label={t("deposit")} value={`${formatVND(booking.depositAmount)} · ${t(`payment.${booking.paymentStatus}` as "payment.NONE")}`} icon="₫" />}
-              <Info label={t("estimate")} value={formatVND(booking.service.price)} icon="Σ" strong wide={(2 + (booking.staff ? 1 : 0) + (booking.depositAmount > 0 ? 1 : 0)) % 2 === 0} />
+              {booking.addons.length > 0 && <Info label={t("addonsLabel")} value={booking.addons.map((a) => `${locale === "en" ? a.nameEn : a.nameVi} (${formatVND(a.price)})`).join(", ")} icon="+" />}
+              <Info label={t("estimate")} value={formatVND(booking.totalPrice)} icon="Σ" strong wide={(2 + (booking.staff ? 1 : 0) + (booking.depositAmount > 0 ? 1 : 0) + (booking.addons.length > 0 ? 1 : 0)) % 2 === 0} />
             </dl>
 
             <div className="p-5">
@@ -260,7 +261,7 @@ export default function LookupForm({ locale, settings, initialCode = "", payment
                       </div>
                     </div>
                   )}
-                  <SlotPicker serviceId={booking.serviceId} staffId={staffForPicker} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart}
+                  <SlotPicker serviceId={booking.serviceId} extraMin={booking.addons.reduce((n, a) => n + a.durationMin, 0) || undefined} staffId={staffForPicker} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart}
                     locale={locale} maxAdvanceDays={maxAdvanceDays} closedWeekdays={closedWeekdays} hotline={hotline} />
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button type="button" className="btn-primary" disabled={!newStart || busy} onClick={reschedule}>{t("rescheduleConfirm")}{newStart ? `: ${formatDateLong(newDate, locale)} · ${newStart}` : ""}</button>

@@ -20,6 +20,12 @@ export type Service = {
   active: boolean;
   sortOrder: number;
   resourceTypeId: string | null;
+  /** Dịch vụ thêm: chỉ đặt kèm dịch vụ chính, cùng KTV, cùng khung giờ. */
+  isAddon: boolean;
+  /** Dịch vụ chính: các dịch vụ thêm được đặt kèm. */
+  addonIds: string[];
+  /** Dịch vụ thêm: các dịch vụ chính áp dụng. */
+  mainIds: string[];
   createdAt: string;
   updatedAt: string;
 };
@@ -52,9 +58,15 @@ export type Booking = {
   expiresAt: string | null;
   cancelReason: string | null;
   rescheduleCount: number;
+  /** Tổng phút / tiền của các dịch vụ thêm (khung giờ = dịch vụ chính + addonMin). */
+  addonMin: number;
+  addonPrice: number;
+  addons?: BookingAddon[];
   createdAt: string;
   updatedAt: string;
 };
+
+export type BookingAddon = { id: string; serviceId: string | null; nameVi: string; nameEn: string; price: number; durationMin: number };
 
 export type BookingNotification = Omit<NotificationLog, 'booking'>;
 
@@ -97,6 +109,7 @@ export type ManualBookingInput = {
   phone: string;
   note?: string;
   staffId?: string;
+  addonIds?: string[];
 };
 
 export type StaffShift = { id?: string; weekday: number; start: string; end: string };

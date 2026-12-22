@@ -29,19 +29,22 @@ export function firstOpenDate(closedWeekdays: number[] = [], maxAdvanceDays?: nu
 
 const PROBE_LIMIT = 14;
 
-async function fetchSlots(date: string, serviceId: string, staffId?: string | null): Promise<{ slots: Slot[]; closed: boolean }> {
-  const qs = new URLSearchParams({ date, serviceId, ...(staffId ? { staffId } : {}) });
+async function fetchSlots(date: string, serviceId: string, staffId?: string | null, extra?: Extra): Promise<{ slots: Slot[]; closed: boolean }> {
+  const qs = new URLSearchParams({ date, serviceId, ...(staffId ? { staffId } : {}), ...(extra?.addons ? { addons: extra.addons } : {}), ...(extra?.extraMin ? { extraMin: String(extra.extraMin) } : {}) });
   const r = await fetch(`/api/availability?${qs}`);
   if (!r.ok) throw new Error(String(r.status));
   const d = (await r.json().catch(() => ({}))) as { slots?: Slot[]; closed?: boolean };
   return { slots: d.slots || [], closed: !!d.closed };
 }
 
+/** Add-ons lengthen the slot: chosen ids (new booking) or stored minutes (rescheduling). */
+type Extra = { addons?: string; extraMin?: number };
+
 /** Date calendar + time grid backed by /api/availability. Used by the wizard and by rescheduling. */
-export default function SlotPicker({ serviceId, staffId, date, onDate, start, onStart, locale, maxAdvanceDays, closedWeekdays = [], hotline }: {
+export default function SlotPicker({ serviceId, staffId, date, onDate, start, onStart, locale, maxAdvanceDays, closedWeekdays = [], hotline, addons, extraMin }: {
   serviceId: string; staffId?: string | null; date: string; onDate: (d: string) => void; start: string | null; onStart: (s: string) => void;
   locale: string; maxAdvanceDays?: number; closedWeekdays?: number[]; hotline?: string;
-}) {
+} & Extra) {
   const t = useTranslations("booking");
   const c = useTranslations("common");
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -53,11 +56,11 @@ export default function SlotPicker({ serviceId, staffId, date, onDate, start, on
   useEffect(() => {
     let alive = true;
     setSlots(null); setLoadError(false); setProbeFailed(false);
-    fetchSlots(date, serviceId, staffId)
+    fetchSlots(date, serviceId, staffId, { addons, extraMin })
       .then((d) => { if (alive) { setSlots(d.slots); setClosed(d.closed); } })
       .catch(() => { if (alive) { setSlots([]); setLoadError(true); } });
     return () => { alive = false; };
-  }, [date, serviceId, staffId]);
+  }, [date, serviceId, staffId, addons, extraMin]);
 
   const today = todayStr();
   const max = maxAdvanceDays ? addDaysStr(today, maxAdvanceDays) : undefined;
@@ -71,7 +74,7 @@ export default function SlotPicker({ serviceId, staffId, date, onDate, start, on
         if (max && d > max) break;
         if (closedWeekdays.length < 7 && closedWeekdays.includes(weekdayOf(d))) continue;
         requests++;
-        const r = await fetchSlots(d, serviceId, staffId).catch(() => null);
+        const r = await fetchSlots(d, serviceId, staffId, { addons, extraMin }).catch(() => null);
         if (r && !r.closed && r.slots.some((s) => s.available)) { onDate(d); return; }
       }
       setProbeFailed(true);

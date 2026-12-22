@@ -43,7 +43,7 @@ type Props = {
 
 /** Toàn bộ thông tin một lịch hẹn + thao tác, mở từ bảng lịch, tổng quan hoặc lịch theo giờ. */
 export function BookingDetailDrawer({ bookingId, onClose, onChanged }: Props) {
-  const { t } = useTranslation('spa');
+  const { t, i18n } = useTranslation('spa');
   const serviceName = useServiceName();
   const [customerId, setCustomerId] = useState<string | null>(null);
   const { data, loading, error, reload } = useRequest(
@@ -170,6 +170,21 @@ export function BookingDetailDrawer({ bookingId, onClose, onChanged }: Props) {
             {row(
               t('bookings.service'),
               `${serviceName(b.service)} · ${b.service.durationMin} ${t('common.minutes')} · ${formatVND(b.service.price)}`
+            )}
+            {(b.addons ?? []).length > 0 && (
+              <>
+                {row(
+                  t('bookings.addons'),
+                  <Stack spacing={0.25}>
+                    {(b.addons ?? []).map((a) => (
+                      <span key={a.id}>
+                        {`${i18n.language === 'en' ? a.nameEn : a.nameVi} · ${a.durationMin} ${t('common.minutes')} · ${formatVND(a.price)}`}
+                      </span>
+                    ))}
+                  </Stack>
+                )}
+                {row(t('bookings.total'), formatVND(b.service.price + b.addonPrice))}
+              </>
             )}
             {row(t('bookings.staff'), b.staff?.name ?? t('calendar.unassigned'))}
             {row(t('bookings.date'), formatDate(b.date))}

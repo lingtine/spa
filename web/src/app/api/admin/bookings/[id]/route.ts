@@ -26,6 +26,7 @@ export const GET = adminRoute<{ params: Promise<{ id: string }> }>(async (req, {
     include: {
       service: true,
       staff: true,
+      addons: true,
       customer: true,
       review: true,
       notifications: { orderBy: { createdAt: "desc" }, take: 50 },

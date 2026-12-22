@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -74,6 +75,7 @@ export function ManualBookingDialog({
       .pipe(zod.string().regex(/^0\d{9}$/, t('bookings.validation.phone'))),
     note: zod.string().trim().max(500).optional(),
     staffId: zod.string().optional(),
+    addonIds: zod.array(zod.string()),
   });
   type Values = zod.input<typeof schema>;
 
@@ -85,6 +87,7 @@ export function ManualBookingDialog({
     phone: '',
     note: '',
     staffId: defaultStaffId || '',
+    addonIds: [],
   };
 
   const methods = useForm<Values>({ resolver: zodResolver(schema) as any, defaultValues: empty });
@@ -105,21 +108,33 @@ export function ManualBookingDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const [serviceId, date, staffId, startTime, phone] = watch([
+  const [serviceId, date, staffId, startTime, phone, addonIds] = watch([
     'serviceId',
     'date',
     'staffId',
     'startTime',
     'phone',
+    'addonIds',
   ]);
   const service = services.find((s) => s.id === serviceId);
+  // Dịch vụ thêm được đặt kèm dịch vụ chính đang chọn (theo quy tắc ở trang Dịch vụ).
+  const addonOptions = services.filter((s) => s.active && s.isAddon && service?.addonIds.includes(s.id));
+  const chosenAddons = addonOptions.filter((a) => addonIds.includes(a.id));
+  const addonMin = chosenAddons.reduce((n, a) => n + a.durationMin, 0);
+  const addonPrice = chosenAddons.reduce((n, a) => n + a.price, 0);
+  const addonKey = chosenAddons.map((a) => a.id).join(',');
+  // Đổi dịch vụ chính: bỏ các dịch vụ thêm không áp dụng.
+  useEffect(() => {
+    if (addonIds.some((id) => !addonOptions.some((a) => a.id === id))) setValue('addonIds', addonIds.filter((id) => addonOptions.some((a) => a.id === id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceId]);
 
   const params = useMemo(
     () =>
       open && serviceId && /^\d{4}-\d{2}-\d{2}$/.test(date)
-        ? { date, serviceId, staffId: staffId || undefined }
+        ? { date, serviceId, staffId: staffId || undefined, addons: addonKey || undefined }
         : null,
-    [open, serviceId, date, staffId]
+    [open, serviceId, date, staffId, addonKey]
   );
   const availability = useAvailability(params);
   const staffList = availability.data?.staff ?? [];
@@ -182,6 +197,7 @@ export function ManualBookingDialog({
       const booking = await spaApi.bookings.create({
         ...values,
         staffId: values.staffId || undefined,
+        addonIds: chosenAddons.map((a) => a.id),
       });
       enqueueSnackbar(t('bookings.created', { code: booking.code }), { variant: 'success' });
       onCreated(booking);
@@ -193,13 +209,13 @@ export function ManualBookingDialog({
   });
 
   const options = services
-    .filter((s) => s.active)
+    .filter((s) => s.active && !s.isAddon)
     .map((s) => ({
       value: s.id,
       label: `${serviceName(s)} · ${s.durationMin} ${t('common.minutes')} · ${formatVND(s.price)}`,
     }));
 
-  const endTime = service && startTime ? toHHMM(toMin(startTime) + service.durationMin) : null;
+  const endTime = service && startTime ? toHHMM(toMin(startTime) + service.durationMin + addonMin) : null;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -244,6 +260,30 @@ export function ManualBookingDialog({
             <Field.Text name="customerName" label={t('bookings.customerName')} />
 
             <Field.Select name="serviceId" label={t('bookings.service')} options={options} />
+            {addonOptions.length > 0 && (
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  {t('bookings.addonsPick')}
+                </Typography>
+                <Stack direction="row" flexWrap="wrap" gap={1}>
+                  {addonOptions.map((a) => {
+                    const on = addonIds.includes(a.id);
+                    return (
+                      <Chip
+                        key={a.id}
+                        clickable
+                        color={on ? 'primary' : 'default'}
+                        variant={on ? 'filled' : 'outlined'}
+                        label={`${serviceName(a)} · +${a.durationMin} ${t('common.minutes')} · +${formatVND(a.price)}`}
+                        onClick={() =>
+                          setValue('addonIds', on ? addonIds.filter((x) => x !== a.id) : [...addonIds, a.id])
+                        }
+                      />
+                    );
+                  })}
+                </Stack>
+              </Box>
+            )}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <Field.Text
                 name="date"
@@ -279,8 +319,8 @@ export function ManualBookingDialog({
             {service && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {t('bookings.summary', {
-                  price: formatVND(service.price),
-                  duration: service.durationMin,
+                  price: formatVND(service.price + addonPrice),
+                  duration: service.durationMin + addonMin,
                 })}
                 {endTime && ` · ${startTime}–${endTime}`}
               </Typography>

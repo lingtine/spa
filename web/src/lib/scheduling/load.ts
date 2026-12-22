@@ -11,7 +11,11 @@ export function activeBookingWhere(now = new Date()): Prisma.BookingWhereInput {
   return { status: { in: ACTIVE_STATUSES }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
 }
 
-export type LoadOptions = { staffId?: string | null; excludeBookingId?: string; ignoreLead?: boolean; now?: Date };
+export type LoadOptions = {
+  staffId?: string | null; excludeBookingId?: string; ignoreLead?: boolean; now?: Date;
+  /** Add-on minutes booked on top of the service: the slot gets this much longer. */
+  extraMin?: number;
+};
 
 /** Everything the engine needs for one date + service. Null when the service is missing or inactive. */
 export async function loadDay(date: string, serviceId: string, opts: LoadOptions = {}) {
@@ -41,7 +45,7 @@ export async function loadDay(date: string, serviceId: string, opts: LoadOptions
     date,
     today,
     nowMin,
-    service: { id: service.id, durationMin: service.durationMin, resourceTypeId: service.resourceTypeId },
+    service: { id: service.id, durationMin: service.durationMin + (opts.extraMin ?? 0), resourceTypeId: service.resourceTypeId },
     // No row yet (fresh DB without migration backfill): fall back to the legacy single pair.
     hours: hours ?? { closed: false, openTime: settings.openTime, closeTime: settings.closeTime },
     dayOff,

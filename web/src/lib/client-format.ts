@@ -46,7 +46,7 @@ export function weekdayOf(date: string): number {
 }
 
 /** Booking API error codes → booking.err.* message keys. */
-export const BOOKING_ERROR_CODES = ["SLOT_TAKEN", "DAY_OFF", "PAST", "TOO_FAR", "TOO_LATE", "INVALID_STATE", "RESCHEDULE_LIMIT", "BLOCKED", "NOT_FOUND", "SERVICE_NOT_FOUND", "rate_limited", "validation"] as const;
+export const BOOKING_ERROR_CODES = ["SLOT_TAKEN", "DAY_OFF", "PAST", "TOO_FAR", "TOO_LATE", "INVALID_STATE", "RESCHEDULE_LIMIT", "BLOCKED", "NOT_FOUND", "SERVICE_NOT_FOUND", "ADDON_INVALID", "rate_limited", "validation"] as const;
 export type BookingErrorCode = (typeof BOOKING_ERROR_CODES)[number];
 
 export function bookingErrorCode(error: unknown): BookingErrorCode | "generic" {

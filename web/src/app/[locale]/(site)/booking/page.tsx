@@ -22,7 +22,10 @@ export default async function BookingPage({ params }: { params: Promise<{ locale
     <div className="mx-auto max-w-3xl px-4 py-8">
       <BookingWizard
         locale={locale}
-        services={services.map((s) => ({ id: s.id, slug: s.slug, name: locale === "en" ? s.nameEn : s.nameVi, category: s.category, price: s.price, durationMin: s.durationMin }))}
+        services={services.map((s) => ({
+          id: s.id, slug: s.slug, name: locale === "en" ? s.nameEn : s.nameVi, category: s.category, price: s.price, durationMin: s.durationMin,
+          addons: s.addonList.map((a) => ({ id: a.id, name: locale === "en" ? a.nameEn : a.nameVi, price: a.price, durationMin: a.durationMin })),
+        }))}
         settings={settings}
       />
     </div>
