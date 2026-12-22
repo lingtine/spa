@@ -13,7 +13,9 @@ export type Settings = {
   deposit: { mode: DepositMode; type: "PERCENT" | "FIXED"; value: number; expireMin: number };
   weekHours: WeekHours[];
 };
-export type Profile = { zaloUserId: string; name: string; phone?: string };
+export type Gender = "FEMALE" | "MALE" | "OTHER";
+export type Profile = { zaloUserId: string; name: string; phone?: string; email?: string | null; birthday?: string | null; gender?: Gender | null };
+export type ProfileInput = { name: string; phone: string; email: string; birthday: string; gender: Gender | null };
 /** Body of a failed call: business code (SLOT_TAKEN…), "validation" with field issues, "rate_limited"… */
 export type ApiError = { error?: string; issues?: Record<string, string[] | undefined> };
 
@@ -53,6 +55,9 @@ export const api = {
   reschedule: (code: string, phone: string, date: string, startTime: string, staffId?: string | null) =>
     req<{ booking: Booking }>(`/api/bookings/${code}/reschedule`, { method: "POST", body: JSON.stringify({ phone, date, startTime, ...(staffId ? { staffId } : {}) }) }),
   cancel: (code: string, phone: string) => req<{ booking: Booking }>(`/api/bookings/${code}/cancel`, { method: "POST", body: JSON.stringify({ phone }) }),
+  profile: () => req<{ profile: Profile | null }>(`/api/zalo/profile`),
+  saveProfile: (body: ProfileInput) => req<{ profile: Profile }>(`/api/zalo/profile`, { method: "POST", body: JSON.stringify(body) }),
+  policies: () => req<{ privacy: string; terms: string; spaName: string }>(`/api/policies`),
   zaloAuth: (body: Record<string, unknown>) => req<{ session: string; profile: Profile }>(`/api/zalo/auth`, { method: "POST", body: JSON.stringify(body) }),
 };
 

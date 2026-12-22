@@ -9,6 +9,8 @@ import Booking from "../pages/Booking";
 import Success from "../pages/Success";
 import MyBookings from "../pages/MyBookings";
 import Profile from "../pages/Profile";
+import ProfileEdit from "../pages/ProfileEdit";
+import Policy from "../pages/Policy";
 import Nav from "./Nav";
 import { IS_PREVIEW } from "../preview";
 import { IN_ZALO } from "../zalo";
@@ -42,6 +44,8 @@ export default function App() {
               <Route path="/success/:code" element={<Success />} />
               <Route path="/mine" element={<MyBookings />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/profile/edit" element={<ProfileEdit />} />
+              <Route path="/policy/:kind" element={<Policy />} />
             </AnimationRoutes>
             <Nav />
             {IS_PREVIEW && <div className="preview-badge" role="status" title="Bản xem trước · không tạo lịch thật">Xem trước</div>}

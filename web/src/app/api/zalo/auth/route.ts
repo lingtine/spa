@@ -1,6 +1,7 @@
 import { json, preflight } from "@/lib/api";
 import { resolveZaloUser, signZaloSession } from "@/lib/zalo";
 import { prisma } from "@/lib/prisma";
+import { findLinkedCustomer, type ZaloProfile } from "@/lib/zalo-profile";
 
 export const dynamic = "force-dynamic";
 export function OPTIONS(req: Request) { return preflight(req); }
@@ -23,11 +24,17 @@ export async function POST(req: Request) {
     return json(req, { error: "accessToken required" }, { status: 400 });
   }
 
-  // Fill phone from a previous booking if Zalo did not return one.
-  if (!profile.phone) {
+  // A customer row linked to this Zalo user (saved from the Mini App profile, or a booking
+  // made while signed in) wins over Zalo's display name; otherwise fill the phone from a
+  // previous booking if Zalo did not return one.
+  const linked = await findLinkedCustomer(profile.zaloUserId);
+  const out: ZaloProfile | typeof profile = linked
+    ? { zaloUserId: profile.zaloUserId, name: linked.name, phone: linked.phone, email: linked.email, birthday: linked.birthday, gender: linked.gender }
+    : profile;
+  if (!out.phone) {
     const last = await prisma.booking.findFirst({ where: { zaloUserId: profile.zaloUserId }, orderBy: { createdAt: "desc" } });
-    profile.phone = last?.phone;
+    out.phone = last?.phone;
   }
   const session = await signZaloSession(profile.zaloUserId);
-  return json(req, { session, profile });
+  return json(req, { session, profile: out });
 }

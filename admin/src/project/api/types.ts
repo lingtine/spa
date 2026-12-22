@@ -149,6 +149,8 @@ export type Settings = {
   depositType: 'FIXED' | 'PERCENT';
   depositValue: number;
   depositExpireMin: number;
+  privacyPolicy: string;
+  termsOfUse: string;
 };
 
 export type Customer = {

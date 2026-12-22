@@ -1,7 +1,7 @@
 // Preview mode (opened by the admin "Mini App preview" page with ?preview=1).
 // Reads (services, slots, settings) hit the real API; writes are simulated in the
 // browser so clicking through the flow never creates bookings, sessions or customers.
-import type { Booking, Service } from "./api";
+import type { Booking, Profile, Service } from "./api";
 
 const FLAG = "spa_preview";
 const STORE = "spa_preview_bookings";
@@ -10,7 +10,7 @@ function detect(): boolean {
   try {
     const q = new URLSearchParams(window.location.search);
     if (q.has("preview")) sessionStorage.setItem(FLAG, "1");
-    if (q.has("reset")) sessionStorage.removeItem(STORE); // admin "Clear test bookings"
+    if (q.has("reset")) { sessionStorage.removeItem(STORE); sessionStorage.removeItem("spa_preview_profile"); } // admin "Clear test bookings"
     return sessionStorage.getItem(FLAG) === "1";
   } catch {
     return false;
@@ -19,7 +19,12 @@ function detect(): boolean {
 
 export const IS_PREVIEW = typeof window !== "undefined" && detect();
 
-export const PREVIEW_PROFILE = { zaloUserId: "preview", name: "Khách xem trước", phone: "0900000000" };
+export const PREVIEW_PROFILE: Profile = { zaloUserId: "preview", name: "Khách xem trước", phone: "0900000000", email: null, birthday: null, gender: null };
+const PROFILE = "spa_preview_profile";
+/** Profile edits in preview live in this tab only. */
+const previewProfile = (): Profile => {
+  try { return { ...PREVIEW_PROFILE, ...(JSON.parse(sessionStorage.getItem(PROFILE) || "{}") as Partial<Profile>) }; } catch { return PREVIEW_PROFILE; }
+};
 
 const load = (): Booking[] => {
   try { return JSON.parse(sessionStorage.getItem(STORE) || "[]") as Booking[]; } catch { return []; }
@@ -43,7 +48,11 @@ export async function previewResponse(path: string, init: RequestInit, services:
   const method = (init.method || "GET").toUpperCase();
   const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {};
 
-  if (path.startsWith("/api/zalo/auth")) return ok({ session: "preview", profile: PREVIEW_PROFILE });
+  if (path.startsWith("/api/zalo/profile")) {
+    if (method === "POST") { const p: Profile = { ...PREVIEW_PROFILE, ...body } as Profile; sessionStorage.setItem(PROFILE, JSON.stringify(p)); return ok({ profile: p }); }
+    return ok({ profile: previewProfile() });
+  }
+  if (path.startsWith("/api/zalo/auth")) return ok({ session: "preview", profile: previewProfile() });
   if (path.startsWith("/api/zalo/my-bookings")) return ok({ bookings: load() });
 
   if (method === "POST" && path === "/api/bookings") {
