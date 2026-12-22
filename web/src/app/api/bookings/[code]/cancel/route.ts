@@ -1,4 +1,4 @@
-import { BookingError, customerCancel } from "@/lib/booking";
+import { BOOKING_ERROR_STATUS, BookingError, customerCancel } from "@/lib/booking";
 import { json, preflight } from "@/lib/api";
 import { publicBooking } from "@/lib/serialize";
 
@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
     const b = await customerCancel(code, phone);
     return json(req, { booking: publicBooking(b) });
   } catch (e) {
-    if (e instanceof BookingError) return json(req, { error: e.code }, { status: e.code === "NOT_FOUND" ? 404 : 409 });
+    if (e instanceof BookingError) return json(req, { error: e.code }, { status: BOOKING_ERROR_STATUS[e.code] });
     throw e;
   }
 }

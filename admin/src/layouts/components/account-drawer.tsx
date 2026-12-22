@@ -1,6 +1,7 @@
 import type { IconButtonProps } from '@mui/material/IconButton';
 
 import { useBoolean } from 'minimal-shared/hooks';
+import { useTranslation } from 'react-i18next';
 
 import Box from '@mui/material/Box';
 import Avatar from '@mui/material/Avatar';
@@ -41,6 +42,7 @@ function displayOf(user: Record<string, any> | null) {
 }
 
 export function AccountDrawer({ data = [], sx, ...other }: AccountDrawerProps) {
+  const { t } = useTranslation('spa');
   const { user } = useAuthContext();
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
   const { name, sub, photo } = displayOf(user);
@@ -55,7 +57,11 @@ export function AccountDrawer({ data = [], sx, ...other }: AccountDrawerProps) {
         anchor="right"
         slotProps={{ backdrop: { invisible: true }, paper: { sx: { width: 320 } } }}
       >
-        <IconButton onClick={onClose} sx={{ top: 12, left: 12, zIndex: 9, position: 'absolute' }}>
+        <IconButton
+          onClick={onClose}
+          aria-label={t('common.close')}
+          sx={{ top: 12, left: 12, zIndex: 9, position: 'absolute' }}
+        >
           <Iconify icon="mingcute:close-line" />
         </IconButton>
 
@@ -97,6 +103,7 @@ export function AccountDrawer({ data = [], sx, ...other }: AccountDrawerProps) {
                   <Box
                     component={RouterLink}
                     href={option.href}
+                    {...(/^https?:/.test(option.href) && { target: '_blank', rel: 'noopener' })}
                     onClick={onClose}
                     sx={{
                       px: 1,
@@ -113,7 +120,7 @@ export function AccountDrawer({ data = [], sx, ...other }: AccountDrawerProps) {
                   >
                     {option.icon}
                     <Box component="span" sx={{ flexGrow: 1 }}>
-                      {option.label}
+                      {t(option.label, { defaultValue: option.label })}
                     </Box>
                     {option.info}
                   </Box>

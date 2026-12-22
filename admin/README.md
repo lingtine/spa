@@ -87,6 +87,8 @@ Ví dụ thêm trang: tạo `src/project/pages/customers.tsx`, thêm `customers:
 - `VITE_SERVER_URL=https://<domain backend>` và để trống `VITE_DEV_PROXY`.
 - Thêm domain admin vào `CORS_ORIGINS` của backend (secret/variable của Worker).
 
+Production hiện tại: CI (job `admin` + `deploy-admin` trong `.github/workflows/ci.yml`) build với `VITE_SERVER_URL=vars.API_BASE_URL` rồi `wrangler deploy` theo `admin/wrangler.jsonc` (Worker `spa`, chỉ static assets, SPA fallback) → https://spa.lingtine.workers.dev. Không bật Git build của Cloudflare cho Worker này: nó đưa lên source chưa build (trang trắng `%VITE_APP_NAME%`).
+
 ## Khác với dicar
 
 - Bỏ toàn bộ nghiệp vụ dicar-core/gara, firebase, socket, vietmap, store zustand theo dự án, cơ chế `VITE_APP_PROJECT_TYPE`.

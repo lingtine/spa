@@ -6,3 +6,9 @@ CRON_SECRET=change-me
 ZALO_OA_ACCESS_TOKEN=
 ZALO_APP_SECRET=
 CORS_ORIGINS=http://localhost:3001,http://localhost:8081,https://h5.zdn.vn,zbrowser://h5.zdn.vn
+
+# VNPay deposits (optional; register a sandbox merchant at sandbox.vnpayment.vn/devreg).
+# Leave empty to keep deposits off even if enabled in Settings.
+VNPAY_TMN_CODE=
+VNPAY_HASH_SECRET=
+# VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html

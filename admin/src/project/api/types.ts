@@ -2,6 +2,8 @@
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 export type BookingSource = 'WEB' | 'MINIAPP' | 'ADMIN';
+export type PaymentStatus =
+  'NONE' | 'PENDING' | 'PAID' | 'REFUND_PENDING' | 'REFUNDED' | 'FORFEITED';
 export type NotificationStatus = 'SENT' | 'MOCK' | 'FAILED';
 
 export type Service = {
@@ -17,6 +19,7 @@ export type Service = {
   imageUrl: string | null;
   active: boolean;
   sortOrder: number;
+  resourceTypeId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -39,9 +42,51 @@ export type Booking = {
   locale: string;
   source: BookingSource;
   zaloUserId: string | null;
+  staffId: string | null;
+  staff: Staff | null;
+  resourceTypeId: string | null;
+  customerId: string | null;
+  depositAmount: number;
+  paymentStatus: PaymentStatus;
   reminderSentAt: string | null;
+  expiresAt: string | null;
+  cancelReason: string | null;
+  rescheduleCount: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type BookingNotification = Omit<NotificationLog, 'booking'>;
+
+/** GET /admin/bookings/:id — booking with its customer and ZNS log. */
+export type BookingDetail = Booking & {
+  customer: Customer | null;
+  review: Review | null;
+  notifications: BookingNotification[];
+};
+
+export type BookingCounts = { pending: number; refundPending: number; upcoming: number };
+
+export type AvailabilitySlot = {
+  start: string;
+  end: string;
+  available: boolean;
+  remaining: number;
+  staffIds: string[];
+  past: boolean;
+};
+
+export type Availability = {
+  date: string;
+  closed: boolean;
+  reason?: string;
+  dayOffReason?: string | null;
+  slots: AvailabilitySlot[];
+  /** Active therapists who do this service. */
+  staff: { id: string; name: string }[];
+  /** false = spa has no active staff; the staff select is hidden. */
+  staffTracked: boolean;
+  service?: { id: string; durationMin: number; price: number };
 };
 
 export type ManualBookingInput = {
@@ -51,7 +96,37 @@ export type ManualBookingInput = {
   customerName: string;
   phone: string;
   note?: string;
+  staffId?: string;
 };
+
+export type StaffShift = { id?: string; weekday: number; start: string; end: string };
+export type StaffTimeOff = {
+  id: string;
+  staffId: string;
+  date: string;
+  start: string | null;
+  end: string | null;
+  reason: string | null;
+};
+
+export type Staff = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  active: boolean;
+  sortOrder: number;
+};
+
+export type StaffDetail = Staff & {
+  serviceIds: string[];
+  shifts: StaffShift[];
+  timeOff: StaffTimeOff[];
+};
+
+export type StaffInput = Omit<Staff, 'id'> & { serviceIds: string[]; shifts: StaffShift[] };
+
+export type ResourceType = { id: string; name: string; quantity: number; serviceCount: number };
 
 export type Settings = {
   id: number;
@@ -65,6 +140,85 @@ export type Settings = {
   spaName: string;
   hotline: string;
   address: string;
+  bufferMin: number;
+  maxAdvanceDays: number;
+  autoConfirm: boolean;
+  pendingExpireMin: number;
+  noShowBlockThreshold: number;
+  depositMode: 'NONE' | 'ALL' | 'NO_SHOW';
+  depositType: 'FIXED' | 'PERCENT';
+  depositValue: number;
+  depositExpireMin: number;
+};
+
+export type Customer = {
+  id: string;
+  phone: string;
+  name: string;
+  email: string | null;
+  zaloUserId: string | null;
+  note: string | null;
+  visitCount: number;
+  noShowCount: number;
+  totalSpent: number;
+  blocked: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Review = { id: string; rating: number; comment: string | null; createdAt: string };
+
+export type CustomerDetail = Customer & { bookings: (Booking & { review: Review | null })[] };
+
+export type ReportData = {
+  from: string;
+  to: string;
+  totals: {
+    bookings: number;
+    completed: number;
+    cancelled: number;
+    noShow: number;
+    revenue: number;
+    noShowRate: number | null;
+    cancelRate: number | null;
+    utilization: number | null;
+    bookedMinutes: number;
+    availableMinutes: number;
+    reviewCount: number;
+    avgRating: number | null;
+  };
+  byDay: { date: string; bookings: number; revenue: number; utilization: number | null }[];
+  byService: { serviceId: string; name: string; bookings: number; revenue: number }[];
+  byStaff: {
+    staffId: string;
+    name: string;
+    bookings: number;
+    revenue: number;
+    bookedMinutes: number;
+    availableMinutes: number;
+    utilization: number | null;
+  }[];
+  reviews: {
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    code: string;
+    customerName: string;
+    service: string;
+    serviceId: string;
+    staff: string | null;
+    date: string;
+  }[];
+};
+
+export type BusinessHours = {
+  weekday: number;
+  closed: boolean;
+  openTime: string;
+  closeTime: string;
+  breakStart: string | null;
+  breakEnd: string | null;
 };
 
 export type DayOff = { id: string; date: string; reason: string | null };
@@ -74,7 +228,7 @@ export type NotificationLog = {
   bookingId: string;
   booking: Booking;
   channel: string;
-  type: 'CONFIRM' | 'REMIND' | 'CANCEL';
+  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE' | 'REVIEW';
   status: NotificationStatus;
   templateId: string | null;
   payload: string;
@@ -87,15 +241,25 @@ export type Paged<T> = { items: T[]; total: number };
 export type DashboardData = {
   today: string;
   znsMode: 'mock' | 'live';
-  stats: { todayBookings: number; pending: number; upcoming: number; znsFailed: number };
+  stats: {
+    todayBookings: number;
+    pending: number;
+    upcoming: number;
+    znsFailed: number;
+    refundPending: number;
+  };
   todays: Booking[];
   last7: { date: string; bookings: number; revenue: number }[];
 };
 
 export type BookingFilters = {
   date?: string;
+  from?: string;
+  to?: string;
+  staffId?: string;
   status?: BookingStatus | '';
   source?: BookingSource | '';
+  paymentStatus?: PaymentStatus | '';
   q?: string;
   page: number;
   pageSize: number;

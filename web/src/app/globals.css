@@ -15,6 +15,9 @@
   --ok: #2e7d4f;
   --warn: #b97a16;
   --bad: #b6403a;
+  /* Darker text shades of ok/warn for ≥4.5:1 contrast on their tinted backgrounds */
+  --ok-ink: #24653f;
+  --warn-ink: #8a5a0c;
 }
 
 @theme inline {
@@ -31,6 +34,8 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn-ink: var(--warn-ink);
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-display), Georgia, serif;
 }
@@ -52,11 +57,11 @@ h1, h2, h3 { text-wrap: balance; }
 .btn-ghost { @apply text-ink hover:bg-jade-soft; }
 .btn-danger { @apply border border-bad text-bad hover:bg-bad/10; }
 .card { @apply rounded-2xl border border-line bg-paper; }
-.input { @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25; }
+.input { @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25; }
 .label { @apply mb-1 block text-sm font-medium text-ink; }
 .chip, .chip-pending, .chip-confirmed, .chip-completed, .chip-cancelled, .chip-no_show { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-.chip-pending { @apply bg-warn/15 text-warn; }
+.chip-pending { @apply bg-warn/15 text-warn-ink; }
 .chip-confirmed { @apply bg-jade-soft text-jade; }
-.chip-completed { @apply bg-ok/15 text-ok; }
+.chip-completed { @apply bg-ok/15 text-ok-ink; }
 .chip-cancelled { @apply bg-bad/15 text-bad; }
 .chip-no_show { @apply bg-muted/15 text-muted; }

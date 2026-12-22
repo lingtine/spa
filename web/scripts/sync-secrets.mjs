@@ -9,7 +9,7 @@ import { writeFileSync, rmSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SYNCED = ["ADMIN_PASSWORD", "SESSION_SECRET", "CRON_SECRET", "ZALO_OA_ACCESS_TOKEN", "ZALO_APP_SECRET"];
+const SYNCED = ["ADMIN_PASSWORD", "SESSION_SECRET", "CRON_SECRET", "ZALO_OA_ACCESS_TOKEN", "ZALO_APP_SECRET", "VNPAY_TMN_CODE", "VNPAY_HASH_SECRET"];
 const GENERATED = ["SESSION_SECRET", "CRON_SECRET"];
 
 const wrangler = (args, opts = {}) => execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", ...opts });

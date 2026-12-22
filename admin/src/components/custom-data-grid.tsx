@@ -78,6 +78,11 @@ export function CustomDataGrid<R extends GridValidRowModel = any>({
   const [term, setTerm] = useState(searchValue);
   const debounced = useDebounce(term, 400);
 
+  // Giá trị tìm kiếm đổi từ bên ngoài (vd nút "Xoá bộ lọc", URL): đồng bộ lại ô tìm kiếm.
+  useEffect(() => {
+    setTerm(searchValue);
+  }, [searchValue]);
+
   useEffect(() => {
     if (onSearch && debounced !== searchValue) onSearch(debounced);
     // eslint-disable-next-line react-hooks/exhaustive-deps

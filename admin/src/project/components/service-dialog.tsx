@@ -2,11 +2,14 @@ import type { Service, ServiceInput } from '../api/types';
 
 import { z as zod } from 'zod';
 import { useEffect } from 'react';
+
+import { useRequest } from 'src/hooks';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import Grid from '@mui/material/Grid';
+import InputAdornment from '@mui/material/InputAdornment';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -63,6 +66,7 @@ export function ServiceDialog({ open, onClose, service, onSaved }: Props) {
     imageUrl: zod.string().trim(),
     sortOrder: zod.coerce.number().int(),
     active: zod.boolean(),
+    resourceTypeId: zod.string(),
   });
   type Values = zod.infer<typeof schema>;
 
@@ -78,7 +82,9 @@ export function ServiceDialog({ open, onClose, service, onSaved }: Props) {
     imageUrl: s?.imageUrl ?? '',
     sortOrder: s?.sortOrder ?? 0,
     active: s?.active ?? true,
+    resourceTypeId: s?.resourceTypeId ?? '',
   });
+  const resources = useRequest(() => spaApi.resources.list(), [open]);
 
   const methods = useForm<Values>({
     resolver: zodResolver(schema) as any,
@@ -105,7 +111,11 @@ export function ServiceDialog({ open, onClose, service, onSaved }: Props) {
   }, [nameVi, service, setValue, getFieldState]);
 
   const onSubmit = handleSubmit(async (values) => {
-    const input: ServiceInput = { ...values, imageUrl: values.imageUrl || null };
+    const input: ServiceInput = {
+      ...values,
+      imageUrl: values.imageUrl || null,
+      resourceTypeId: values.resourceTypeId || null,
+    };
     try {
       const saved = service
         ? await spaApi.services.update(service.id, input)
@@ -137,13 +147,43 @@ export function ServiceDialog({ open, onClose, service, onSaved }: Props) {
               <Field.Text name="category" label={t('services.category')} />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Field.Text name="price" type="number" label={t('services.price')} />
+              <Field.Text
+                name="price"
+                type="number"
+                label={t('services.price')}
+                slotProps={{
+                  input: { endAdornment: <InputAdornment position="end">đ</InputAdornment> },
+                }}
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Field.Text name="durationMin" type="number" label={t('services.duration')} />
+              <Field.Text
+                name="durationMin"
+                type="number"
+                label={t('services.duration')}
+                slotProps={{
+                  input: {
+                    endAdornment: <InputAdornment position="end">{t('units.min')}</InputAdornment>,
+                  },
+                }}
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
               <Field.Text name="sortOrder" type="number" label={t('services.sortOrder')} />
+            </Grid>
+            <Grid size={12}>
+              <Field.Select
+                name="resourceTypeId"
+                label={t('services.resourceType')}
+                helperText={t('services.resourceTypeHelp')}
+                options={[
+                  { value: '', label: t('services.noResource') },
+                  ...(resources.data ?? []).map((r) => ({
+                    value: r.id,
+                    label: `${r.name} × ${r.quantity}`,
+                  })),
+                ]}
+              />
             </Grid>
             <Grid size={12}>
               <Field.Text name="descVi" label={t('services.descVi')} multiline minRows={2} />

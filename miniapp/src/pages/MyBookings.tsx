@@ -1,56 +1,196 @@
 import { useEffect, useState } from "react";
-import { Page, Header, Button, Modal, useSnackbar } from "zmp-ui";
-import { api, getSession, type Booking } from "../api";
+import { Page, Header, Button, Input, Modal, Sheet, Switch, useNavigate, useSnackbar } from "zmp-ui";
+import { api, fmtSpaTime, isPhone, normalizePhone, spaDateTime, spaToday, type Booking } from "../api";
 import { useStore } from "../store";
-import { dateLabel, vnd } from "../i18n";
-import { loginWithZalo } from "../zalo";
+import { dateLabel, errorText, fmt, vnd } from "../i18n";
+import { fetchMyBookings, openPayment } from "../zalo";
+import SlotPick from "../components/SlotPick";
+import { ErrorCard, HotlineButton, Skeleton } from "../components/States";
+
+type Mode = "loading" | "ok" | "loginFailed" | "error";
 
 export default function MyBookings() {
-  const { tr, lang, profile, setProfile } = useStore();
+  const { tr, lang, profile, setProfile, settings } = useStore();
+  const navigate = useNavigate();
   const { openSnackbar } = useSnackbar();
-  const [list, setList] = useState<Booking[] | null>(null);
+  const [mode, setMode] = useState<Mode>("loading");
+  const [list, setList] = useState<Booking[]>([]);
+  /** Bookings found by code + phone when Zalo login is unavailable. */
+  const [found, setFound] = useState<Booking[]>([]);
+  const [lookupCode, setLookupCode] = useState("");
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [lookupErr, setLookupErr] = useState<string | null>(null);
   const [target, setTarget] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState<Booking | null>(null);
+  const [keepStaff, setKeepStaff] = useState(true);
+  const [newDate, setNewDate] = useState(() => spaToday().date);
+  const [newStart, setNewStart] = useState<string | null>(null);
+  const maxReschedules = settings?.maxReschedules ?? 2;
+  const leadMin = settings?.cancelLeadMin ?? 0;
 
   async function load() {
-    if (!getSession()) { try { setProfile(await loginWithZalo(false)); } catch { setList([]); return; } }
-    const r = await api.myBookings();
-    setList(r.ok ? r.data.bookings : []);
+    setMode((m) => (m === "ok" ? m : "loading"));
+    const r = await fetchMyBookings();
+    if (r.profile) setProfile(r.profile);
+    if (r.bookings) { setList(r.bookings); setMode("ok"); return; }
+    setMode(r.network ? "error" : "loginFailed");
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function refreshFound() {
+    const fresh = await Promise.all(found.map((b) => api.lookup(b.code, b.phone)));
+    setFound(fresh.flatMap((r, i) => (r.ok && r.data.booking ? [r.data.booking] : [found[i]])));
+  }
+  const reloadAll = () => (mode === "ok" ? load() : refreshFound());
+
+  async function lookup() {
+    const phone = normalizePhone(lookupPhone);
+    setLookupPhone(phone);
+    if (!lookupCode.trim()) return setLookupErr(tr.lookupNotFound);
+    if (!isPhone(phone)) return setLookupErr(tr.errPhone);
+    setLookupErr(null); setBusy(true);
+    const r = await api.lookup(lookupCode, phone);
+    setBusy(false);
+    if (r.ok && r.data.booking) { const b = r.data.booking; setFound((f) => [b, ...f.filter((x) => x.code !== b.code)]); setLookupCode(""); return; }
+    setLookupErr(r.status === 404 ? tr.lookupNotFound : errorText(tr, r.status, r.data.error));
+  }
 
   async function cancel() {
     if (!target) return;
     setBusy(true);
     const r = await api.cancel(target.code, target.phone);
     setBusy(false); setTarget(null);
-    if (r.ok) { openSnackbar({ type: "success", text: tr.status.CANCELLED }); load(); }
-    else openSnackbar({ type: "error", text: r.data.error === "TOO_LATE" ? tr.tooLate : tr.errGeneric });
+    if (r.ok) { openSnackbar({ type: "success", text: tr.status.CANCELLED }); reloadAll(); }
+    else { openSnackbar({ type: "error", text: errorText(tr, r.status, r.data.error) }); reloadAll(); }
   }
 
-  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-  const upcoming = (list || []).filter((b) => b.date >= today && (b.status === "PENDING" || b.status === "CONFIRMED"));
-  const past = (list || []).filter((b) => !upcoming.includes(b));
-  const Item = ({ b }: { b: Booking }) => (
-    <div className="card">
-      <div className="row"><b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b><span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span></div>
-      <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime} · {b.code}</div>
-      <div className="row" style={{ marginTop: 6 }}><span className="price">{vnd(b.service.price)}</span>
-        {(b.status === "PENDING" || b.status === "CONFIRMED") && <Button size="small" variant="tertiary" style={{ color: "var(--bad)" }} onClick={() => setTarget(b)}>{tr.cancel}</Button>}</div>
-    </div>
+  async function pay(b: Booking) {
+    const r = await api.pay(b.code);
+    if (r.ok && r.data.payUrl) await openPayment(r.data.payUrl);
+    else openSnackbar({ type: "error", text: r.data.error === "TOO_LATE" ? tr.depositExpired : errorText(tr, r.status, r.data.error) });
+  }
+
+  function openMove(b: Booking) {
+    const today = spaToday().date;
+    setMoving(b); setKeepStaff(!!b.staff); setNewDate(b.date < today ? today : b.date); setNewStart(null);
+  }
+
+  async function reschedule() {
+    if (!moving || !newStart) return;
+    setBusy(true);
+    const staffId = keepStaff ? moving.staff?.id : null;
+    const r = await api.reschedule(moving.code, moving.phone, newDate, newStart, staffId);
+    setBusy(false);
+    if (r.ok && r.data.booking) {
+      const nb = r.data.booking;
+      const changed = nb.staff && nb.staff.id !== moving.staff?.id;
+      setMoving(null);
+      openSnackbar({ type: "success", text: changed ? `${tr.rescheduled} · ${fmt(tr.staffChanged, { name: nb.staff!.name })}` : tr.rescheduled });
+      setFound((f) => f.map((x) => (x.code === nb.code ? nb : x)));
+      if (mode === "ok") load();
+      return;
+    }
+    const e = r.data.error;
+    openSnackbar({ type: "error", text: errorText(tr, r.status, e, { maxAdvanceDays: settings?.maxAdvanceDays }) });
+    if (e === "SLOT_TAKEN" || e === "PAST" || e === "DAY_OFF" || e === "TOO_FAR") setNewStart(null);
+    else { setMoving(null); reloadAll(); }
+  }
+
+  const today = spaToday().date;
+  const isActive = (b: Booking) => b.status === "PENDING" || b.status === "CONFIRMED";
+  const source = mode === "ok" ? list : found;
+  const upcoming = source.filter((b) => b.date >= today && isActive(b));
+  const past = source.filter((b) => !upcoming.includes(b));
+
+  const Item = ({ b }: { b: Booking }) => {
+    const cutoff = new Date(spaDateTime(b.date, b.startTime).getTime() - leadMin * 60_000);
+    const beforeCutoff = cutoff.getTime() > Date.now();
+    const left = Math.max(0, maxReschedules - b.rescheduleCount);
+    const holdOpen = !b.expiresAt || new Date(b.expiresAt) > new Date();
+    return (
+      <div className="card">
+        <div className="row"><b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b><span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span></div>
+        <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime}{b.staff ? ` · ${b.staff.name}` : ""} · {b.code}</div>
+        {b.depositAmount > 0 && <div className="muted" style={{ marginTop: 2 }}>{tr.deposit}: {vnd(b.depositAmount)} · {tr.payment[b.paymentStatus] || b.paymentStatus}</div>}
+        {b.status === "PENDING" && b.paymentStatus === "PENDING" && holdOpen && <Button size="small" style={{ marginTop: 6 }} onClick={() => pay(b)}>{tr.payDeposit}</Button>}
+        {isActive(b) && (
+          <div className="muted" style={{ marginTop: 6 }}>
+            {beforeCutoff ? <>{fmt(tr.cutoff, { time: fmtSpaTime(cutoff) })} · {fmt(tr.reschedulesLeft, { n: left })}</> : tr.cutoffPassed}
+          </div>
+        )}
+        <div className="row" style={{ marginTop: 6, alignItems: "center" }}><span className="price">{vnd(b.service.price)}</span>
+          {isActive(b) && beforeCutoff && (
+            <span>
+              {left > 0 && <Button size="small" variant="tertiary" onClick={() => openMove(b)}>{tr.reschedule}</Button>}
+              <Button size="small" variant="tertiary" style={{ color: "var(--bad)" }} onClick={() => setTarget(b)}>{tr.cancel}</Button>
+            </span>
+          )}
+        </div>
+        {isActive(b) && (!beforeCutoff || left === 0) && (
+          <div style={{ marginTop: 6 }}>
+            {beforeCutoff && <div className="muted" style={{ marginBottom: 6 }}>{tr.limitReached}</div>}
+            <HotlineButton />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const Lists = () => (
+    <>
+      {upcoming.length > 0 && <h2 className="h2">{tr.upcoming}</h2>}{upcoming.map((b) => <Item key={b.code} b={b} />)}
+      {past.length > 0 && <h2 className="h2">{tr.past}</h2>}{past.map((b) => <Item key={b.code} b={b} />)}
+    </>
   );
+
   return (
     <Page className="page">
       <Header title={tr.mine} showBackIcon={false} />
-      {profile && <div className="muted" style={{ margin: "8px 0" }}>{profile.name}{profile.phone ? ` · ${profile.phone}` : ""}</div>}
-      {list === null ? <div className="muted">…</div> : list.length === 0 ? <div className="card muted">{tr.noBookings}</div> : (
+      {profile && mode === "ok" && <div className="muted" style={{ margin: "8px 0" }}>{profile.name}{profile.phone ? ` · ${profile.phone}` : ""}</div>}
+      {mode === "loading" && <Skeleton rows={3} height={96} />}
+      {mode === "error" && <ErrorCard onRetry={load} />}
+      {mode === "ok" && (list.length === 0 ? (
+        <div className="card state-card">
+          <div className="muted">{tr.noBookings}</div>
+          <Button size="small" style={{ marginTop: 10 }} onClick={() => navigate("/booking")}>{tr.bookNow}</Button>
+        </div>
+      ) : <Lists />)}
+      {mode === "loginFailed" && (
         <>
-          {upcoming.length > 0 && <h2 className="h2">{tr.upcoming}</h2>}{upcoming.map((b) => <Item key={b.code} b={b} />)}
-          {past.length > 0 && <h2 className="h2">{tr.past}</h2>}{past.map((b) => <Item key={b.code} b={b} />)}
+          <div className="card state-card">
+            <b>{tr.loginFailed}</b>
+            <div className="muted" style={{ marginTop: 4 }}>{tr.loginFailedLede}</div>
+            <Button size="small" variant="secondary" style={{ marginTop: 10 }} onClick={load}>{tr.retry}</Button>
+          </div>
+          <h2 className="h2">{tr.lookupTitle}</h2>
+          <div className="card">
+            <Input label={tr.yourCode} value={lookupCode} autoCapitalize="characters" onChange={(e) => setLookupCode(e.target.value.toUpperCase())} />
+            <Input label={tr.phone} type="text" inputMode="tel" placeholder={tr.phonePh} value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value.replace(/[^\d+\s.-]/g, "").slice(0, 16))} />
+            {lookupErr && <div className="err">{lookupErr}</div>}
+            <Button fullWidth size="medium" style={{ marginTop: 10 }} loading={busy} onClick={lookup}>{tr.lookupBtn}</Button>
+          </div>
+          {found.length > 0 && <Lists />}
         </>
       )}
-      <Modal visible={!!target} title={tr.cancel} description={tr.cancelQ} onClose={() => setTarget(null)}
+      <Modal visible={!!target} title={tr.cancel}
+        description={target?.paymentStatus === "PAID" ? fmt(tr.cancelQPaid, { amount: vnd(target.depositAmount) }) : tr.cancelQ}
+        onClose={() => setTarget(null)}
         actions={[{ text: tr.keep, close: true }, { text: tr.cancel, highLight: true, onClick: cancel, disabled: busy }]} />
+      <Sheet visible={!!moving} onClose={() => setMoving(null)} autoHeight title={tr.reschedule}>
+        {moving && (
+          <div style={{ padding: "0 16px calc(16px + env(safe-area-inset-bottom))", maxHeight: "75vh", overflowY: "auto" }}>
+            {moving.staff && (
+              <div className="row" style={{ alignItems: "center", marginTop: 4 }}>
+                <span>{keepStaff ? fmt(tr.keepStaff, { name: moving.staff.name }) : tr.anyStaffToggle}</span>
+                <Switch checked={!keepStaff} aria-label={tr.anyStaffToggle} onChange={(e) => { setKeepStaff(!e.target.checked); setNewStart(null); }} />
+              </div>
+            )}
+            <SlotPick serviceId={moving.serviceId} staffId={keepStaff ? moving.staff?.id : null} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart} />
+            <Button fullWidth style={{ marginTop: 12 }} disabled={!newStart} loading={busy} onClick={reschedule}>{tr.rescheduleConfirm}{newStart ? ` · ${dateLabel(newDate, lang)} ${newStart}` : ""}</Button>
+          </div>
+        )}
+      </Sheet>
     </Page>
   );
 }

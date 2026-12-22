@@ -1,8 +1,8 @@
 import type { Breakpoint } from '@mui/material/styles';
 
 import { merge } from 'es-toolkit';
+import { useTranslation } from 'react-i18next';
 
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 
 import { Logo } from 'src/components/logo';
@@ -43,17 +43,13 @@ export function AuthSplitLayout({
   slotProps,
   layoutQuery = 'md',
 }: AuthSplitLayoutProps) {
+  const { t } = useTranslation('spa');
   const renderHeader = () => {
     const headerSlotProps: HeaderSectionProps['slotProps'] = {
       container: { maxWidth: false },
     };
 
     const headerSlots: HeaderSectionProps['slots'] = {
-      topArea: (
-        <Alert severity="info" sx={{ display: 'none', borderRadius: 0 }}>
-          This is an info Alert.
-        </Alert>
-      ),
       leftArea: (
         <>
           {/** @slot Logo */}
@@ -101,7 +97,7 @@ export function AuthSplitLayout({
       <AuthSplitSection
         layoutQuery={layoutQuery}
         title={`${CONFIG.appName}`}
-        subtitle=""
+        subtitle={t('auth.subtitle')}
         {...slotProps?.section}
       />
       <AuthSplitContent layoutQuery={layoutQuery} {...slotProps?.content}>

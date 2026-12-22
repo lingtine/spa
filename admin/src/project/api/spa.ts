@@ -12,9 +12,21 @@ import type {
   DashboardData,
   BookingStatus,
   BookingFilters,
+  BusinessHours,
+  PaymentStatus,
+  StaffDetail,
+  StaffInput,
+  StaffTimeOff,
+  ResourceType,
+  Customer,
+  CustomerDetail,
+  ReportData,
   NotificationLog,
   NotificationStatus,
   ManualBookingInput,
+  BookingDetail,
+  BookingCounts,
+  Availability,
 } from './types';
 
 // ----------------------------------------------------------------------
@@ -27,13 +39,38 @@ export const spaApi = {
       axios
         .get<Paged<Booking> & { date: string }>(endpoints.bookings.list, { params: filters })
         .then((r) => r.data),
+    get: (id: string) =>
+      axios
+        .get<{ booking: BookingDetail }>(endpoints.bookings.byId(id))
+        .then((r) => r.data.booking),
+    counts: (params: { staffId?: string; serviceId?: string; date?: string } = {}) =>
+      axios.get<BookingCounts>(endpoints.bookings.counts, { params }).then((r) => r.data),
     create: (input: ManualBookingInput) =>
       axios.post<{ booking: Booking }>(endpoints.bookings.list, input).then((r) => r.data.booking),
-    setStatus: (id: string, status: BookingStatus) =>
+    setStatus: (
+      id: string,
+      status: BookingStatus,
+      opts: { notify?: boolean; reason?: string } = {}
+    ) =>
       axios
-        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status, ...opts })
+        .then((r) => r.data.booking),
+    settleDeposit: (id: string, paymentStatus: Extract<PaymentStatus, 'REFUNDED' | 'FORFEITED'>) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { paymentStatus })
+        .then((r) => r.data.booking),
+    reschedule: (id: string, date: string, startTime: string, staffId?: string) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { date, startTime, staffId })
         .then((r) => r.data.booking),
   },
+
+  availability: (params: {
+    date: string;
+    serviceId: string;
+    staffId?: string;
+    excludeBookingId?: string;
+  }) => axios.get<Availability>(endpoints.availability, { params }).then((r) => r.data),
 
   services: {
     list: () => axios.get<{ items: Service[] }>(endpoints.services.list).then((r) => r.data.items),
@@ -47,16 +84,73 @@ export const spaApi = {
 
   settings: {
     get: () => axios.get<{ settings: Settings }>(endpoints.settings).then((r) => r.data.settings),
-    update: (input: Omit<Settings, 'id'>) =>
+    update: (input: Partial<Omit<Settings, 'id'>>) =>
       axios.put<{ settings: Settings }>(endpoints.settings, input).then((r) => r.data.settings),
+  },
+
+  staff: {
+    list: () => axios.get<{ items: StaffDetail[] }>(endpoints.staff.list).then((r) => r.data.items),
+    create: (input: StaffInput) =>
+      axios.post<{ staff: StaffDetail }>(endpoints.staff.list, input).then((r) => r.data.staff),
+    update: (id: string, input: Partial<StaffInput>) =>
+      axios
+        .patch<{ staff: StaffDetail }>(endpoints.staff.byId(id), input)
+        .then((r) => r.data.staff),
+    addTimeOff: (
+      id: string,
+      input: { date: string; start?: string | null; end?: string | null; reason?: string }
+    ) =>
+      axios
+        .post<{ timeOff: StaffTimeOff }>(endpoints.staff.timeOff(id), input)
+        .then((r) => r.data.timeOff),
+    removeTimeOff: (id: string) => axios.delete(endpoints.staff.timeOffById(id)),
+  },
+
+  customers: {
+    list: (params: { q?: string; filter?: string; page: number; pageSize: number }) =>
+      axios.get<Paged<Customer>>(endpoints.customers.list, { params }).then((r) => r.data),
+    get: (id: string) =>
+      axios
+        .get<{ customer: CustomerDetail }>(endpoints.customers.byId(id))
+        .then((r) => r.data.customer),
+    update: (id: string, input: Partial<Pick<Customer, 'name' | 'email' | 'note' | 'blocked'>>) =>
+      axios
+        .patch<{ customer: Customer }>(endpoints.customers.byId(id), input)
+        .then((r) => r.data.customer),
+  },
+
+  reports: (from: string, to: string) =>
+    axios.get<ReportData>(endpoints.reports, { params: { from, to } }).then((r) => r.data),
+
+  resources: {
+    list: () =>
+      axios.get<{ items: ResourceType[] }>(endpoints.resources.list).then((r) => r.data.items),
+    create: (input: { name: string; quantity: number }) =>
+      axios
+        .post<{ resource: ResourceType }>(endpoints.resources.list, input)
+        .then((r) => r.data.resource),
+    update: (id: string, input: { name?: string; quantity?: number }) =>
+      axios
+        .patch<{ resource: ResourceType }>(endpoints.resources.byId(id), input)
+        .then((r) => r.data.resource),
+    remove: (id: string) => axios.delete(endpoints.resources.byId(id)),
+  },
+
+  businessHours: {
+    list: () =>
+      axios.get<{ items: BusinessHours[] }>(endpoints.businessHours).then((r) => r.data.items),
+    update: (items: BusinessHours[]) =>
+      axios
+        .put<{ items: BusinessHours[] }>(endpoints.businessHours, items)
+        .then((r) => r.data.items),
   },
 
   dayOffs: {
     list: () => axios.get<{ items: DayOff[] }>(endpoints.dayOffs.list).then((r) => r.data.items),
     add: (date: string, reason: string) =>
       axios
-        .post<{ dayOff: DayOff }>(endpoints.dayOffs.list, { date, reason })
-        .then((r) => r.data.dayOff),
+        .post<{ dayOff: DayOff; bookingCount: number }>(endpoints.dayOffs.list, { date, reason })
+        .then((r) => r.data),
     remove: (id: string) => axios.delete(endpoints.dayOffs.byId(id)),
   },
 
@@ -67,7 +161,13 @@ export const spaApi = {
           params,
         })
         .then((r) => r.data),
-    resend: (id: string) => axios.post(endpoints.notifications.resend(id)),
+    resend: (id: string) =>
+      axios
+        .post<{
+          ok: boolean;
+          notification: { id: string; status: NotificationStatus; response: string | null };
+        }>(endpoints.notifications.resend(id))
+        .then((r) => r.data),
     runReminders: () =>
       axios.post<{ checked: number; sent: number }>(endpoints.reminders).then((r) => r.data),
   },

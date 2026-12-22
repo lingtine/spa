@@ -1,10 +1,13 @@
-import { getSettings } from "@/lib/settings";
 import { json, preflight } from "@/lib/api";
+import { loadPublicSettings } from "@/lib/client-settings.server";
 
 export const dynamic = "force-dynamic";
 export function OPTIONS(req: Request) { return preflight(req); }
 
+/**
+ * Public settings for the web wizard and the Mini App (shape: PublicSettings in lib/client-settings).
+ * `deposit.mode` is NONE when no gateway is configured; `weekHours` uses weekday 0 = Sunday.
+ */
 export async function GET(req: Request) {
-  const s = await getSettings();
-  return json(req, { spaName: s.spaName, hotline: s.hotline, address: s.address, openTime: s.openTime, closeTime: s.closeTime, cancelLeadMin: s.cancelLeadMin });
+  return json(req, await loadPublicSettings());
 }

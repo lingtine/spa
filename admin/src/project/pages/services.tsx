@@ -17,7 +17,9 @@ import { PageHeader } from 'src/components/page-header';
 import { CustomDataGrid } from 'src/components/custom-data-grid';
 
 import { spaApi } from '../api/spa';
-import { formatVND, useApiErrorMessage } from '../utils';
+import ConfirmDialog from 'src/components/confirm-dialog';
+
+import { formatVND, useServiceName, useApiErrorMessage } from '../utils';
 import { ServiceDialog } from '../components/service-dialog';
 
 // ----------------------------------------------------------------------
@@ -26,6 +28,7 @@ export default function ServicesPage() {
   const { t } = useTranslation('spa');
   const { enqueueSnackbar } = useSnackbar();
   const errorMessage = useApiErrorMessage();
+  const serviceName = useServiceName();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Service | null | undefined>(undefined); // undefined = đóng
 
@@ -36,19 +39,46 @@ export default function ServicesPage() {
       list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s]
     );
 
+  const [deactivating, setDeactivating] = useState<{ service: Service; upcoming: number } | null>(
+    null
+  );
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  /** Tắt dịch vụ còn lịch sắp tới: hỏi lại, nêu số lịch (các lịch đó vẫn giữ nguyên). */
   const toggle = async (s: Service) => {
+    if (s.active) {
+      setBusyId(s.id);
+      try {
+        const { upcoming } = await spaApi.bookings.counts({ serviceId: s.id });
+        if (upcoming > 0) {
+          setDeactivating({ service: s, upcoming });
+          setBusyId(null);
+          return;
+        }
+      } catch {
+        // Không đếm được thì vẫn cho tắt như cũ.
+      }
+    }
+    await setActive(s);
+  };
+
+  const setActive = async (s: Service) => {
+    setBusyId(s.id);
     try {
       const updated = await spaApi.services.update(s.id, { active: !s.active });
+      setDeactivating(null);
       upsert(updated);
       enqueueSnackbar(
         t('services.toggled', {
-          name: s.nameVi,
+          name: serviceName(s),
           state: t(updated.active ? 'services.on' : 'services.off'),
         }),
         { variant: 'success' }
       );
     } catch (e) {
       enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -113,7 +143,13 @@ export default function ServicesPage() {
             headerName: t('services.active'),
             width: 110,
             renderCell: ({ row }) => (
-              <Switch checked={row.active} onChange={() => toggle(row)} size="small" />
+              <Switch
+                checked={row.active}
+                disabled={busyId === row.id}
+                onChange={() => toggle(row)}
+                size="small"
+                slotProps={{ input: { 'aria-label': t('services.active') } }}
+              />
             ),
           },
         ]}
@@ -124,6 +160,29 @@ export default function ServicesPage() {
         service={editing ?? null}
         onClose={() => setEditing(undefined)}
         onSaved={upsert}
+      />
+      <ConfirmDialog
+        open={!!deactivating}
+        onClose={() => setDeactivating(null)}
+        title={t('services.deactivateTitle')}
+        content={
+          deactivating
+            ? t('services.deactivateConfirm', {
+                name: serviceName(deactivating.service),
+                n: deactivating.upcoming,
+              })
+            : ''
+        }
+        action={
+          <Button
+            variant="contained"
+            color="warning"
+            loading={!!busyId}
+            onClick={() => deactivating && setActive(deactivating.service)}
+          >
+            {t('services.deactivate')}
+          </Button>
+        }
       />
     </DashboardContent>
   );

@@ -21,7 +21,11 @@
     "status": "Status",
     "today": "Today",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "hotline": "Hotline",
+    "address": "Address",
+    "details": "Details",
+    "close": "Close"
   },
   "status": {
     "PENDING": "Pending",
@@ -43,7 +47,10 @@
     "services": "Services",
     "booking": "Book",
     "lookup": "My booking",
-    "admin": "Admin"
+    "admin": "Admin",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainMenu": "Main menu"
   },
   "home": {
     "eyebrow": "Relaxation spa in District 1",
@@ -68,7 +75,22 @@
     "zaloTitle": "Faster booking on Zalo",
     "zaloLede": "Open the Sen Spa Mini App inside Zalo: no typing, rebook in 20 seconds, automatic reminders.",
     "promoTag": "This month",
-    "promo": "10% off the full relaxation combo for online bookings."
+    "promo": "10% off the full relaxation combo for online bookings.",
+    "fiveStars": "Rated 5 out of 5 stars",
+    "reviews": {
+      "r1": {
+        "name": "Hương N.",
+        "text": "Spotless, skilled therapists, and the Zalo reminders are really handy."
+      },
+      "r2": {
+        "name": "Minh T.",
+        "text": "Booked online in 2 minutes, arrived on time and didn't have to wait."
+      },
+      "r3": {
+        "name": "Lan A.",
+        "text": "The herbal head spa here is the one I keep coming back for."
+      }
+    }
   },
   "services": {
     "title": "Price list",
@@ -119,46 +141,135 @@
     "cancelBooking": "Cancel this booking",
     "cancelConfirm": "Are you sure? The spa will send a cancellation notice on Zalo.",
     "cancelTooLate": "Too late to self-cancel. Please call {phone}.",
-    "cancelled": "Booking cancelled."
+    "cancelled": "Booking cancelled.",
+    "reschedule": "Reschedule",
+    "rescheduleConfirm": "Confirm new time",
+    "rescheduled": "Your booking was moved. We'll confirm via Zalo.",
+    "rescheduleTooLate": "It's too late to reschedule online. Please call {phone}.",
+    "rescheduleLimit": "This booking has been rescheduled the maximum number of times. Please call {phone}.",
+    "keep": "No",
+    "pickStaff": "Choose a therapist",
+    "anyStaff": "Anyone available",
+    "staff": "Therapist",
+    "errBlocked": "Please call the spa at {phone} to book with this phone number.",
+    "deposit": "Deposit",
+    "payDeposit": "Pay deposit with VNPay",
+    "depositTitle": "Slot held, deposit due",
+    "depositLede": "Please pay the {amount} deposit before {time} to confirm. After that the slot is released.",
+    "depositPaidLede": "Deposit of {amount} received. Your booking is confirmed; confirmation arrives on Zalo.",
+    "depositExpired": "The hold has expired. Please book again.",
+    "paymentFailed": "Payment did not go through. You can try again.",
+    "statusLabel": "Status",
+    "payment": {
+      "NONE": "None",
+      "PENDING": "Awaiting payment",
+      "PAID": "Paid",
+      "REFUND_PENDING": "Refund pending",
+      "REFUNDED": "Refunded",
+      "FORFEITED": "Kept (no-show)"
+    },
+    "fullSlot": "{time}, full",
+    "nearestFree": "Find the nearest open day",
+    "searchingFree": "Looking for an open day…",
+    "noFreeFound": "No open day in the next {n} days. Please call {phone}.",
+    "stepCurrent": "Current step",
+    "depositNotice": "Pay a {amount} deposit via VNPay; your slot is held for {min} minutes. If unpaid by then, the slot is released.",
+    "depositMayApply": "The spa may ask for a {amount} deposit via VNPay (e.g. after a missed appointment). If so, you'll be taken to the payment page.",
+    "submitDeposit": "Pay deposit & hold slot",
+    "errEmail": "Please enter a valid email.",
+    "errNote": "The note is too long.",
+    "err": {
+      "SLOT_TAKEN": "That slot was just taken. Please choose another time.",
+      "PAST": "That time has passed or is too soon. Please choose another time.",
+      "TOO_FAR": "Bookings can be made at most {days} days ahead. Please pick an earlier date.",
+      "DAY_OFF": "The spa is closed on this day. Please pick another date.",
+      "BLOCKED": "Please call the spa at {phone} to book with this phone number.",
+      "rate_limited": "Too many attempts. Please wait a few minutes and try again.",
+      "validation": "Some details are not valid. Please check and try again.",
+      "TOO_LATE": "It's too late to cancel or reschedule online. Please call {phone}.",
+      "INVALID_STATE": "This booking can no longer be changed (it may be cancelled or completed). Please look it up again.",
+      "RESCHEDULE_LIMIT": "This booking has been rescheduled the maximum number of times. Please call {phone}.",
+      "NOT_FOUND": "No booking found for this code and phone.",
+      "SERVICE_NOT_FOUND": "This treatment is no longer available. Please choose another.",
+      "generic": "Something went wrong, please try again. If it keeps failing, call {phone}."
+    },
+    "codeHint": "You can leave out “SPA-”; upper or lower case both work.",
+    "paymentInvalid": "We couldn't verify the payment result. Please look up your booking below to check its status, or call {phone}.",
+    "reschedulesLeft": "{n} reschedules left",
+    "selfServiceUntil": "Cancel or reschedule online before {time} on {date}",
+    "selfServicePassed": "Online changes are no longer possible. Please call {phone} to make changes.",
+    "rescheduleStaff": "Therapist",
+    "keepStaff": "Keep {name}",
+    "staffChanged": "New therapist: {name}",
+    "cancelConfirmPaid": "A {amount} deposit was paid for this booking. After cancelling, the spa will contact you about the deposit.",
+    "cancelledTitle": "Booking cancelled",
+    "noShowTitle": "Marked as no-show",
+    "reasonExpired": "This booking was cancelled automatically because the deposit was not paid before the hold expired.",
+    "reasonUnconfirmed": "This booking was cancelled automatically because it was not confirmed in time.",
+    "reasonPaidLate": "The payment arrived after the hold expired, so the booking was cancelled. The spa will contact you about the deposit.",
+    "reasonCustomer": "You cancelled this booking.",
+    "reasonCancelled": "This booking has been cancelled.",
+    "reasonNoShow": "The spa recorded that you did not attend this appointment. You're welcome to book again anytime.",
+    "rebook": "Book again",
+    "paymentConfirming": "Confirming your payment…",
+    "paymentConfirmingLede": "Please wait a moment, this page will update automatically.",
+    "paymentStillPending": "We haven't received confirmation from VNPay yet. Please reload in a few minutes or call {phone}.",
+    "holdCountdown": "Slot held for {time}",
+    "confirmedLede": "Your booking is confirmed. A message will be sent on Zalo to {phone}.",
+    "pendingConfirmBy": "The spa will confirm by {time} on {date}. If it's not confirmed by then, the slot is released to other guests. In a hurry? Call {phone}.",
+    "copyCode": "Copy code",
+    "copied": "Copied",
+    "addToCalendar": "Add to calendar",
+    "googleCalendar": "Google Calendar",
+    "downloadIcs": "Download .ics (Apple, Outlook)",
+    "manageBooking": "Look up / reschedule / cancel",
+    "calendarEvent": "{service} at {spa}",
+    "calendarDetails": "Booking code: {code}. Hotline: {phone}",
+    "emailLabel": "Email"
   },
-  "admin": {
-    "title": "Sen Spa admin",
-    "login": "Sign in",
-    "username": "Username",
-    "password": "Password",
-    "loginError": "Wrong username or password.",
-    "logout": "Sign out",
-    "dashboard": "Overview",
-    "bookings": "Bookings",
-    "services": "Services",
-    "settings": "Settings",
-    "notifications": "ZNS log",
-    "todayBookings": "Today's bookings",
-    "pendingCount": "Pending",
-    "upcoming": "Next 2 hours",
-    "znsFailed": "ZNS failures today",
-    "noBookings": "No bookings.",
-    "actions": {
-      "confirm": "Confirm",
-      "cancel": "Cancel",
-      "complete": "Complete",
-      "noShow": "No-show",
-      "resend": "Resend"
-    },
-    "filterAll": "All",
-    "source": {
-      "WEB": "Web",
-      "MINIAPP": "Mini App",
-      "ADMIN": "Front desk"
-    },
-    "newBooking": "Manual booking",
-    "customer": "Customer",
-    "service": "Treatment",
-    "time": "Time",
-    "date": "Date",
-    "runReminders": "Run reminders now",
-    "znsMode": "ZNS mode",
-    "noNotifications": "No messages sent yet.",
-    "loginNotConfigured": "Admin is not configured: ADMIN_PASSWORD or SESSION_SECRET is missing on the server."
+  "review": {
+    "title": "Rate your visit",
+    "invalid": "This link is invalid or has expired.",
+    "rating": "How was it?",
+    "comment": "Anything to add? (optional)",
+    "commentPh": "Therapist, ambience, treatment…",
+    "submit": "Send review",
+    "thanks": "Thank you for your review!",
+    "error": "Could not send, please try again.",
+    "stars": "{n} out of 5 stars"
+  },
+  "meta": {
+    "siteDescription": "Book massage, facials and herbal head spa online at Sen Spa, confirmed on Zalo.",
+    "homeTitle": "Sen Spa – Book massage & facials online",
+    "homeDescription": "Therapeutic massage, facials and herbal head spa in District 1. See open times and book online in 2 minutes.",
+    "servicesTitle": "Treatments & prices",
+    "servicesDescription": "Prices for massage, facials, herbal head spa and combos at Sen Spa. Listed prices, VAT included.",
+    "serviceDescription": "{name} – {duration} min, {price}. Book online at Sen Spa.",
+    "bookingTitle": "Book online",
+    "bookingDescription": "Choose a treatment, therapist and open time, and book at Sen Spa in a few steps.",
+    "lookupTitle": "Find my booking",
+    "lookupDescription": "Look up, reschedule or cancel your Sen Spa booking with your booking code and phone number.",
+    "successTitle": "Your booking",
+    "reviewTitle": "Rate your visit",
+    "notFoundTitle": "Page not found",
+    "adminTitle": "Admin"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "lede": "The page you are looking for does not exist or has moved.",
+    "home": "Back to home",
+    "services": "See treatments"
+  },
+  "adminMoved": {
+    "title": "Admin has moved",
+    "lede": "The admin area is no longer at this address. Please use the new admin app provided by the spa.",
+    "open": "Open admin"
+  },
+  "calendar": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "closed": "spa closed",
+    "unavailable": "not available",
+    "selected": "selected"
   }
 }

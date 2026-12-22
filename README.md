@@ -1,8 +1,8 @@
-# Sen Spa – Hệ thống đặt lịch (Web + Mini admin + Zalo Mini App + ZNS)
+# Sen Spa – Hệ thống đặt lịch (Web + Admin SPA + Zalo Mini App + ZNS)
 
 ```
 booking_spa/
-  web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu, mini admin, API, ZNS
+  web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu/đổi/hủy, API (cả `/api/admin/*`), ZNS
   admin/     Admin SPA (Vite + React + MUI, starter dùng lại cho dự án khác) — gọi /api/admin/*
   miniapp/   Zalo Mini App (ZMP + React + zmp-ui): đặt lịch trong Zalo, "Lịch của tôi"
 ```
@@ -26,7 +26,7 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 
 - Landing: `http://localhost:3000/vi` (hoặc `/en`)
 - Đặt lịch: `/vi/booking`, tra cứu: `/vi/booking/lookup`
-- Admin: `/vi/admin` (local: `admin` / `admin123` từ `.dev.vars`; production không có mật khẩu mặc định)
+- Admin: chạy app `admin/` (xem mục *Admin* bên dưới). Đường dẫn cũ `/vi/admin` chỉ chuyển hướng tới `NEXT_PUBLIC_ADMIN_URL` (chưa đặt thì hiện thông báo trang quản trị đã chuyển).
 
 ### API dùng chung (web + Mini App)
 
@@ -34,26 +34,36 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 |---|---|---|
 | GET | `/api/services?locale=vi` | Dịch vụ đang bật |
 | GET | `/api/settings` | Giờ mở cửa, hotline, địa chỉ |
-| GET | `/api/availability?date=YYYY-MM-DD&serviceId=` | Slot còn chỗ |
-| POST | `/api/bookings` | Tạo booking (201) · 409 nếu kín/quá khứ · 429 nếu spam |
+| GET | `/api/staff?serviceId=` | KTV làm được dịch vụ (rỗng = spa chưa dùng KTV, ẩn bước chọn) |
+| GET | `/api/availability?date=YYYY-MM-DD&serviceId=&staffId=` | Slot còn chỗ (giờ theo thứ, nghỉ trưa, buffer, KTV, phòng/giường) |
+| POST | `/api/bookings` | Tạo booking (201, kèm `payUrl` nếu phải cọc) · 409 kín/quá khứ/`TOO_FAR` · 403 `BLOCKED` · 429 spam |
+| POST | `/api/bookings/:code/reschedule` `{phone,date,startTime}` | Khách tự đổi lịch (tối đa 2 lần, cùng hạn chót với hủy) |
+| POST | `/api/bookings/:code/pay` | Link thanh toán cọc mới (409 `TOO_LATE` nếu hết giờ giữ chỗ) |
+| GET | `/api/payments/vnpay/ipn` · `/api/payments/vnpay/return` | VNPay gọi về (IPN là nguồn chính, idempotent) · trình duyệt quay về |
+| POST | `/api/reviews` `{code,token,rating,comment}` | Khách đánh giá (link ký trong ZNS REVIEW) |
 | GET | `/api/bookings/lookup?code=&phone=` | Tra cứu |
 | POST | `/api/bookings/:code/cancel` `{phone}` | Khách tự hủy (409 `TOO_LATE` nếu sát giờ) |
 | POST | `/api/zalo/auth` `{accessToken, phoneToken}` | Đổi token Mini App → session + profile |
 | GET | `/api/zalo/my-bookings` (Bearer session) | Lịch của user Zalo |
-| POST | `/api/cron/reminders` (header `x-cron-secret`) | Gửi ZNS nhắc lịch |
+| POST | `/api/cron/reminders` (header `x-cron-secret`) | Job định kỳ: hủy lịch giữ chỗ quá hạn, nhắc lịch, dọn rate limit |
 
 CORS: đặt `CORS_ORIGINS` trong `.env` (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
 
-### Admin mới (`admin/`)
+### Admin (`admin/`)
 
-Admin SPA dựng từ lõi dicar, chạy song song với mini admin cũ trong `web`. Chạy `npm run dev` trong `web` rồi trong `admin` (xem `admin/README.md`). API riêng cho admin, xác thực `Authorization: Bearer <token>`:
+Admin SPA dựng từ lõi dicar, là trang quản trị duy nhất (mini admin cũ trong `web` đã gỡ). Chạy `npm run dev` trong `web` rồi trong `admin` (xem `admin/README.md`). API riêng cho admin, xác thực `Authorization: Bearer <token>`:
 
 | Method | Path | Mô tả |
 |---|---|---|
 | POST | `/api/admin/auth/login` `{username,password}` | Trả `accessToken` (JWT 7 ngày, ký bằng `SESSION_SECRET`) |
 | GET | `/api/admin/auth/me` | Người dùng hiện tại |
 | GET | `/api/admin/dashboard` | Chỉ số hôm nay, lịch hôm nay, 7 ngày gần nhất |
-| GET/POST | `/api/admin/bookings` · PATCH `/api/admin/bookings/:id` | Danh sách lọc + phân trang · tạo lịch tay · đổi trạng thái |
+| GET/POST | `/api/admin/bookings?date|from&to&staffId&status&q` · PATCH `/api/admin/bookings/:id` | Danh sách / lịch · tạo lịch tay · PATCH `{status}`, `{date,startTime,staffId?}` (đổi lịch) hoặc `{paymentStatus: REFUNDED|FORFEITED}` |
+| GET/PUT | `/api/admin/business-hours` | Giờ mở cửa 7 ngày, nghỉ trưa |
+| GET/POST | `/api/admin/staff` · PATCH `…/:id` · POST `…/:id/time-off` · DELETE `/api/admin/staff-time-off/:id` | KTV, ca làm, dịch vụ làm được, ngày nghỉ |
+| GET/POST | `/api/admin/resources` · PATCH/DELETE `…/:id` | Loại phòng/giường và số lượng |
+| GET | `/api/admin/customers?q&filter` · GET/PATCH `…/:id` | Hồ sơ khách (lịch sử, ghi chú, chặn) |
+| GET | `/api/admin/reports?from&to` | Doanh thu, lấp đầy, no-show, hủy, đánh giá theo ngày/dịch vụ/KTV |
 | GET/POST | `/api/admin/services` · PATCH `/api/admin/services/:id` | Dịch vụ |
 | GET/PUT | `/api/admin/settings` | Cài đặt |
 | GET/POST | `/api/admin/day-offs` · DELETE `/api/admin/day-offs/:id` | Ngày nghỉ |
@@ -116,7 +126,7 @@ Cài đặt một lần trên GitHub (Settings → Environments → `production`
    - `ADMIN_PASSWORD`: chưa đặt thì admin bị khoá đăng nhập.
    - `SESSION_SECRET`, `CRON_SECRET`: không đặt thì CI tự sinh một lần và giữ nguyên các lần sau.
    - `ZALO_OA_ACCESS_TOKEN`, `ZALO_APP_SECRET`: khi bật ZNS / Mini App thật.
-3. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
+3. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `NEXT_PUBLIC_ADMIN_URL` (URL admin SPA, để `/vi/admin` chuyển hướng), `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
 
 Job deploy: tạo D1 nếu chưa có → áp migration → nạp dịch vụ mẫu nếu bảng trống → `wrangler deploy` → đồng bộ secret → in URL ở trang tóm tắt của run.
 
@@ -129,13 +139,18 @@ Mini App chưa tự deploy vì `zmp deploy` cần đăng nhập Zalo tương tá
 Mặc định `ZALO_ZNS_MODE=mock`: không gọi Zalo, chỉ ghi bảng `Notification` (xem ở Admin → Thông báo ZNS). Để gửi thật:
 
 1. Tạo Zalo OA đã xác thực, bật ZNS, lấy `access_token` OA (nên dùng refresh token, cập nhật `ZALO_OA_ACCESS_TOKEN`).
-2. Đăng ký 3 template ZNS với các tham số dưới đây, lấy template ID điền vào `.env`, đặt `ZALO_ZNS_MODE=live`.
+2. Đăng ký các template ZNS với các tham số dưới đây, lấy template ID điền vào `.env`, đặt `ZALO_ZNS_MODE=live`.
 
 | Sự kiện | Env | Tham số template (`template_data`) |
 |---|---|---|
 | Xác nhận | `ZALO_ZNS_TEMPLATE_CONFIRM` | `customer_name, service_name, booking_date, booking_time, booking_code, price, spa_name, hotline` |
 | Nhắc lịch | `ZALO_ZNS_TEMPLATE_REMIND` | như trên |
 | Hủy | `ZALO_ZNS_TEMPLATE_CANCEL` | như trên |
+| Đã nhận lịch (chờ xác nhận) | `ZALO_ZNS_TEMPLATE_CREATED` | như trên |
+| Đổi lịch | `ZALO_ZNS_TEMPLATE_RESCHEDULE` | như trên |
+| Xin đánh giá | `ZALO_ZNS_TEMPLATE_REVIEW` | như trên + `review_url` |
+
+Template nào để trống ID thì sự kiện đó chỉ ghi log, không gửi.
 
 Gợi ý nội dung template:
 
@@ -143,7 +158,17 @@ Gợi ý nội dung template:
 - **Nhắc lịch**: "{spa_name} nhắc bạn: {service_name} lúc {booking_time} ngày {booking_date}. Cần đổi lịch vui lòng gọi {hotline}. Mã {booking_code}."
 - **Hủy**: "Lịch {service_name} ngày {booking_date} lúc {booking_time} (mã {booking_code}) đã được hủy. Đặt lại qua Mini App hoặc gọi {hotline}."
 
-Luồng: admin **Xác nhận** → CONFIRM; cron → REMIND (một lần, ghi `reminderSentAt`); khách/admin **Hủy** → CANCEL. Mọi lần gửi đều có log, lỗi có nút gửi lại.
+Luồng: tạo lịch chờ xác nhận → CREATED (bật *Tự xác nhận* thì gửi CONFIRM ngay); đổi lịch → RESCHEDULE; hoàn thành → REVIEW; admin **Xác nhận** → CONFIRM; cron → REMIND (một lần, ghi `reminderSentAt`); khách/admin **Hủy** → CANCEL. Mọi lần gửi đều có log, lỗi có nút gửi lại.
+
+### Đặt cọc (VNPay)
+
+Tắt mặc định. Bật ở Admin → Cài đặt → *Đặt cọc online*: cọc mọi lịch online, hoặc chỉ khách từng không đến; tính theo % giá hoặc số tiền cố định. Cần `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` (đăng ký sandbox tại sandbox.vnpayment.vn/devreg; production đặt thêm `VNPAY_URL`). Khai báo IPN URL ở cổng VNPay: `https://<domain>/api/payments/vnpay/ipn`.
+
+- Lịch cần cọc tạo ở PENDING, giữ chỗ `depositExpireMin` phút; quá giờ chưa trả thì nhả chỗ (cron hủy, không gửi ZNS).
+- Trả xong → CONFIRMED + ZNS CONFIRM. IPN gửi lại nhiều lần chỉ ghi một lần.
+- Hủy lịch đã cọc → *Chờ hoàn cọc*; admin hoàn tiền tay rồi bấm *Đã hoàn cọc* (hoặc *Giữ cọc*). Không đến → giữ cọc.
+- Khách vượt ngưỡng no-show: khi bật cọc thì phải cọc mới đặt được; khi tắt cọc thì bị chặn đặt online.
+- Mini App mở link VNPay bằng `openWebview`. Nếu Zalo yêu cầu dùng Zalo Checkout cho thanh toán trong Mini App, thêm adapter mới theo interface `PaymentProvider` (`web/src/lib/payments/types.ts`).
 
 ## 4. Zalo Mini App
 
@@ -162,7 +187,7 @@ Khi chạy ngoài Zalo (dev), Mini App gửi `devUserId` tới `/api/zalo/auth`;
 
 ## 5. Kiểm tra nhanh
 
-- Đặt lịch web → có mã `SPA-XXXX`, trạng thái Chờ xác nhận.
+- Đặt lịch web → có mã `SPA-XXXXXX`, trạng thái Chờ xác nhận.
 - Admin → Xác nhận → Thông báo ZNS có dòng CONFIRM (MOCK).
 - Admin → "Chạy nhắc lịch ngay" với booking đã xác nhận trong 24h → REMIND, chạy lần hai không gửi lại.
 - Đặt quá sức chứa cùng khung giờ → 409 `SLOT_TAKEN`.

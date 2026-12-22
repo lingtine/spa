@@ -1,12 +1,9 @@
-import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { secret, sessionKey } from "./secrets";
 
-const COOKIE = "spa_admin";
-
 export type LoginResult = "ok" | "invalid" | "not_configured";
 
-/** Kiểm tra tài khoản admin (dùng chung cho admin cũ bằng cookie và API Bearer). */
+/** Kiểm tra tài khoản admin (API Bearer cho admin SPA). */
 export function checkCredentials(username: string, password: string): LoginResult {
   const user = secret("ADMIN_USER");
   const pass = secret("ADMIN_PASSWORD");
@@ -42,26 +39,4 @@ export async function verifyAdminToken(token: string | undefined | null): Promis
   } catch {
     return null;
   }
-}
-
-export async function login(username: string, password: string): Promise<LoginResult> {
-  const result = checkCredentials(username, password);
-  if (result !== "ok") return result;
-  const token = await issueAdminToken(username);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 24 * 3600, secure: process.env.NODE_ENV === "production" });
-  return "ok";
-}
-
-export async function logout() {
-  (await cookies()).delete(COOKIE);
-}
-
-export async function getAdmin(): Promise<{ username: string } | null> {
-  return verifyAdminToken((await cookies()).get(COOKIE)?.value);
-}
-
-export async function requireAdmin() {
-  const admin = await getAdmin();
-  if (!admin) throw new Error("UNAUTHORIZED");
-  return admin;
 }
