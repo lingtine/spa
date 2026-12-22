@@ -10,13 +10,14 @@ import { ErrorCard, HotlineButton, Skeleton } from "../components/States";
 import { loginWithZalo, openPayment, ZaloLoginError } from "../zalo";
 
 /** Wizard state survives step changes, remounts and hardware back (per app session). */
-type Draft = { serviceId: string | null; date: string; staffId: string | null; start: string | null; name: string; phone: string; note: string; notice: string | null; phoneManual: boolean };
+type Draft = { serviceId: string | null; addonIds: string[]; date: string; staffId: string | null; start: string | null; name: string; phone: string; note: string; notice: string | null; phoneManual: boolean };
 const KEY = "booking_draft";
-const emptyDraft = (): Draft => ({ serviceId: null, date: spaToday().date, staffId: null, start: null, name: "", phone: "", note: "", notice: null, phoneManual: false });
+const emptyDraft = (): Draft => ({ serviceId: null, addonIds: [], date: spaToday().date, staffId: null, start: null, name: "", phone: "", note: "", notice: null, phoneManual: false });
 function loadDraft(): Draft {
   try { return { ...emptyDraft(), ...(JSON.parse(sessionStorage.getItem(KEY) || "{}") as Partial<Draft>) }; } catch { return emptyDraft(); }
 }
 const SLOT_ERRORS = ["SLOT_TAKEN", "PAST", "TOO_FAR", "DAY_OFF"];
+const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
 
 export default function Booking() {
   const { tr, lang, services, servicesState, reloadServices, settings, profile, setProfile } = useStore();
@@ -52,7 +53,7 @@ export default function Booking() {
   }
 
   // Preset from ServiceDetail: switch the draft to that service.
-  useEffect(() => { if (preset && draft.serviceId !== preset) setDraft({ serviceId: preset, staffId: null, start: null, notice: null }); }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (preset && draft.serviceId !== preset) setDraft({ serviceId: preset, addonIds: [], staffId: null, start: null, notice: null }); }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
   // Guard deep links / reloads into a step whose data is missing.
   // Step 3 without a slot (reload, or the slot was rejected) goes back to step 2.
   useEffect(() => { if (location.pathname === "/booking") doneRef.current = false; }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,8 +66,16 @@ export default function Booking() {
   useEffect(() => { if (profile) setDraft({ name: draft.name || profile.name, phone: draft.phone || profile.phone || "" }); }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (formErr) formErrRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [formErr]);
 
+  // Add-ons the chosen service allows (drafts may hold ids from another service).
+  const addonList = service?.addons ?? [];
+  const addons = addonList.filter((a) => draft.addonIds.includes(a.id));
+  const addonKey = addons.map((a) => a.id).join(",");
+  const addonMin = sum(addons, (a) => a.durationMin);
+  const totalPrice = (service?.price ?? 0) + sum(addons, (a) => a.price);
+  const toggleAddon = (id: string) => setDraft({ addonIds: draft.addonIds.includes(id) ? draft.addonIds.filter((x) => x !== id) : [...draft.addonIds, id], start: null });
+
   const deposit = settings?.deposit;
-  const depositAmount = service && deposit?.mode === "ALL" ? depositValueFor({ depositType: deposit.type, depositValue: deposit.value }, service.price) : 0;
+  const depositAmount = service && deposit?.mode === "ALL" ? depositValueFor({ depositType: deposit.type, depositValue: deposit.value }, totalPrice) : 0;
 
   async function useZalo() {
     setBusy(true);
@@ -92,11 +101,11 @@ export default function Booking() {
     setBusy(true);
     try {
       if (!profile) { try { setProfile((await loginWithZalo(false)).profile); } catch { /* continue without session */ } }
-      const r = await api.createBooking({ serviceId: service.id, ...(draft.staffId ? { staffId: draft.staffId } : {}), date: draft.date, startTime: draft.start, customerName: name, phone, note: draft.note, locale: lang, source: "MINIAPP" });
+      const r = await api.createBooking({ serviceId: service.id, ...(draft.staffId ? { staffId: draft.staffId } : {}), ...(addons.length ? { addonIds: addons.map((a) => a.id) } : {}), date: draft.date, startTime: draft.start, customerName: name, phone, note: draft.note, locale: lang, source: "MINIAPP" });
       if (r.status === 201 && r.data.booking) {
         const b = r.data.booking;
         doneRef.current = true;
-        const cleared: Draft = { ...draft, phone, name, serviceId: null, staffId: null, start: null, note: "", notice: null };
+        const cleared: Draft = { ...draft, phone, name, serviceId: null, addonIds: [], staffId: null, start: null, note: "", notice: null };
         sessionStorage.setItem(KEY, JSON.stringify(cleared));
         if (r.data.payUrl) await openPayment(r.data.payUrl);
         navigate(`/success/${b.code}`, { replace: true, state: { booking: b, paying: !!r.data.payUrl } });
@@ -108,6 +117,7 @@ export default function Booking() {
       openSnackbar({ type: "error", text });
       // Clearing the slot sends step 3 back to step 2 (guard above), where the notice is shown.
       if (code && SLOT_ERRORS.includes(code)) { setDraft({ start: null, notice: text }); return; }
+      if (code === "ADDON_INVALID") { setDraft({ addonIds: [], start: null, notice: tr.errAddon }); return; }
       if (code === "BLOCKED" || r.status === 403) { setFormErr({ text: tr.blocked, hotline: true }); return; }
       if (r.status === 422 && r.data.issues) {
         const is = r.data.issues;
@@ -128,7 +138,7 @@ export default function Booking() {
 
       {step === 1 && (services.length === 0
         ? (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : servicesState === "loading" ? <Skeleton rows={4} /> : <div className="card muted">{tr.noServices}</div>)
-        : services.map((s) => <ServiceItem key={s.id} s={s} selected={s.id === draft.serviceId} onPick={(x) => { if (x.id !== draft.serviceId) setDraft({ serviceId: x.id, staffId: null, start: null, notice: null }); goto(2); }} />))}
+        : services.map((s) => <ServiceItem key={s.id} s={s} selected={s.id === draft.serviceId} onPick={(x) => { if (x.id !== draft.serviceId) setDraft({ serviceId: x.id, addonIds: [], staffId: null, start: null, notice: null }); goto(2); }} />))}
 
       {step >= 2 && !service && servicesState !== "ok" && (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : <Skeleton rows={3} />)}
 
@@ -136,6 +146,24 @@ export default function Booking() {
         <>
           <ServiceItem s={service} selected onPick={back} />
           {draft.notice && <div className="card notice-bad" role="alert">{draft.notice}</div>}
+          {addonList.length > 0 && (
+            <>
+              <h2 className="h2">{tr.addonsTitle}</h2>
+              <div className="muted" style={{ marginTop: -4, marginBottom: 8 }}>{tr.addonsHint}</div>
+              <div className="addons">
+                {addonList.map((a) => {
+                  const on = draft.addonIds.includes(a.id);
+                  return (
+                    <button key={a.id} type="button" role="checkbox" aria-checked={on} className={`addon ${on ? "on" : ""}`} onClick={() => toggleAddon(a.id)}>
+                      <span className="addon-check" aria-hidden="true">{on ? "✓" : ""}</span>
+                      <span className="addon-body"><b>{a.name}</b><span className="muted">+{a.durationMin} {tr.min}</span></span>
+                      <span className="price">+{vnd(a.price)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
           {staffList.length > 0 && (
             <>
               <h2 className="h2">{tr.pickStaff}</h2>
@@ -145,8 +173,8 @@ export default function Booking() {
               </div>
             </>
           )}
-          <SlotPick serviceId={service.id} staffId={draft.staffId} date={draft.date} onDate={(d) => setDraft({ date: d, start: null })} start={draft.start} onStart={(s) => setDraft({ start: s, notice: null })} />
-          <div className="sticky"><Button fullWidth disabled={!draft.start} onClick={() => goto(3)}>{tr.next}{draft.start ? ` · ${draft.start}` : ""}</Button></div>
+          <SlotPick serviceId={service.id} addons={addonKey || undefined} staffId={draft.staffId} date={draft.date} onDate={(d) => setDraft({ date: d, start: null })} start={draft.start} onStart={(s) => setDraft({ start: s, notice: null })} />
+          <div className="sticky"><Button fullWidth disabled={!draft.start} onClick={() => goto(3)}>{tr.next}{draft.start ? ` · ${draft.start}` : ""}{addons.length ? ` · ${vnd(totalPrice)}` : ""}</Button></div>
         </>
       )}
 
@@ -155,6 +183,8 @@ export default function Booking() {
           <div className="card">
             <div style={{ fontWeight: 600 }}>{tr.summary}</div>
             <div className="row" style={{ marginTop: 6 }}><span>{service.name}</span><span className="price">{vnd(service.price)}</span></div>
+            {addons.map((a) => <div key={a.id} className="row muted" style={{ marginTop: 2 }}><span>+ {a.name}</span><span>{vnd(a.price)}</span></div>)}
+            {addons.length > 0 && <div className="row" style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #eeebe4" }}><b>{tr.grandTotal} · {service.durationMin + addonMin} {tr.min}</b><span className="price">{vnd(totalPrice)}</span></div>}
             <div className="muted">{dateLabel(draft.date, lang)} · {draft.start}{staffList.length > 0 ? ` · ${staffList.find((s) => s.id === draft.staffId)?.name ?? tr.anyStaff}` : ""}</div>
             {depositAmount > 0 && deposit && (
               <div className="deposit-row">{fmt(tr.depositRow, { amount: vnd(depositAmount), min: deposit.expireMin })}</div>
@@ -186,7 +216,7 @@ export default function Booking() {
           )}
           <div className="sticky">
             <Button fullWidth loading={busy} onClick={submit}>
-              {depositAmount > 0 ? fmt(tr.confirmDeposit, { amount: vnd(depositAmount) }) : `${tr.confirm} · ${vnd(service.price)}`}
+              {depositAmount > 0 ? fmt(tr.confirmDeposit, { amount: vnd(depositAmount) }) : `${tr.confirm} · ${vnd(totalPrice)}`}
             </Button>
           </div>
         </>

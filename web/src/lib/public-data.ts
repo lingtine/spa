@@ -30,10 +30,24 @@ export function invalidatePublicData() {
 
 export const publicSettings = (): Promise<Setting> => cached("settings", getSettings);
 
-export const publicServices = (): Promise<Service[]> =>
-  cached("services", () => prisma.service.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }));
+/** Main service with the active add-ons customers may book on top of it. */
+export type PublicService = Service & { addonList: Service[] };
 
-export async function publicService(slug: string): Promise<Service | null> {
+/** Bookable main services (add-ons are listed under the services they apply to). */
+export const publicServices = (): Promise<PublicService[]> =>
+  cached("services", async () => {
+    const rows = await prisma.service.findMany({
+      where: { active: true, isAddon: false },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      include: { addons: { include: { addon: true } } },
+    });
+    return rows.map(({ addons, ...s }) => ({
+      ...s,
+      addonList: addons.map((a) => a.addon).filter((a) => a.active && a.isAddon).sort((a, b) => a.sortOrder - b.sortOrder || a.price - b.price),
+    }));
+  });
+
+export async function publicService(slug: string): Promise<PublicService | null> {
   return (await publicServices()).find((s) => s.slug === slug) ?? null;
 }
 

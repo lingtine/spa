@@ -97,8 +97,8 @@ export function RescheduleDialog({ booking, open, onClose, onChanged }: Props) {
 
   const unchanged =
     date === booking.date && time === booking.startTime && staffId === (booking.staffId ?? '');
-  const duration =
-    booking.service?.durationMin ?? toMin(booking.endTime) - toMin(booking.startTime);
+  // Dịch vụ chính + dịch vụ thêm: đúng bằng khung giờ đang giữ.
+  const duration = toMin(booking.endTime) - toMin(booking.startTime);
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">

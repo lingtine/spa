@@ -169,7 +169,9 @@
         "Tea break in between",
         "Unwind before you leave"
       ]
-    }
+    },
+    "addonsTitle": "Add-ons available",
+    "addonsLede": "Pick them when choosing your time; done in the same visit."
   },
   "booking": {
     "title": "Book an appointment",
@@ -263,7 +265,8 @@
       "RESCHEDULE_LIMIT": "This booking has been rescheduled the maximum number of times. Please call {phone}.",
       "NOT_FOUND": "No booking found for this code and phone.",
       "SERVICE_NOT_FOUND": "This treatment is no longer available. Please choose another.",
-      "generic": "Something went wrong, please try again. If it keeps failing, call {phone}."
+      "generic": "Something went wrong, please try again. If it keeps failing, call {phone}.",
+      "ADDON_INVALID": "An add-on no longer applies to this treatment. Please choose again."
     },
     "codeHint": "You can leave out “SPA-”; upper or lower case both work.",
     "paymentInvalid": "We couldn't verify the payment result. Please look up your booking below to check its status, or call {phone}.",
@@ -308,7 +311,12 @@
     "lookupAnother": "Look up another",
     "lookingUp": "Searching…",
     "resultTitle": "Your booking",
-    "manage": "Change or cancel"
+    "manage": "Change or cancel",
+    "addonsTitle": "Add extras",
+    "addonsHint": "Optional. Your therapist does them in the same visit; time and price are added to the booking.",
+    "addonsLabel": "Add-ons",
+    "total": "Total",
+    "totalDuration": "Total time"
   },
   "review": {
     "title": "Rate your visit",

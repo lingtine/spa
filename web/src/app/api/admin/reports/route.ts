@@ -31,7 +31,7 @@ export const GET = adminRoute(async (req) => {
   const report = buildReport({
     from,
     to,
-    bookings: bookings.map((b) => ({ date: b.date, startTime: b.startTime, endTime: b.endTime, status: b.status, price: b.service.price, serviceId: b.serviceId, serviceName: b.service.nameVi, staffId: b.staffId })),
+    bookings: bookings.map((b) => ({ date: b.date, startTime: b.startTime, endTime: b.endTime, status: b.status, price: b.service.price + b.addonPrice, serviceId: b.serviceId, serviceName: b.service.nameVi, staffId: b.staffId })),
     staff: staff.map((s) => ({ id: s.id, name: s.name, shifts: s.shifts, timeOff: s.timeOff })),
     hours,
     dayOffs: dayOffs.map((d) => d.date),

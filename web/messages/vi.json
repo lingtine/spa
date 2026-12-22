@@ -169,7 +169,9 @@
         "Nghỉ giữa giờ với trà và bánh",
         "Thư giãn trước khi về"
       ]
-    }
+    },
+    "addonsTitle": "Có thể thêm khi đặt",
+    "addonsLede": "Chọn kèm ở bước chọn giờ, làm liền trong cùng buổi."
   },
   "booking": {
     "title": "Đặt lịch",
@@ -263,7 +265,8 @@
       "RESCHEDULE_LIMIT": "Lịch này đã đổi tối đa số lần cho phép. Vui lòng gọi hotline {phone}.",
       "NOT_FOUND": "Không tìm thấy lịch với mã và số điện thoại này.",
       "SERVICE_NOT_FOUND": "Dịch vụ này hiện không còn nhận đặt. Vui lòng chọn dịch vụ khác.",
-      "generic": "Có lỗi xảy ra, vui lòng thử lại. Nếu vẫn lỗi, gọi hotline {phone}."
+      "generic": "Có lỗi xảy ra, vui lòng thử lại. Nếu vẫn lỗi, gọi hotline {phone}.",
+      "ADDON_INVALID": "Một dịch vụ thêm không còn áp dụng cho dịch vụ này. Vui lòng chọn lại."
     },
     "codeHint": "Có thể nhập không cần “SPA-”, chữ hoa hay thường đều được.",
     "paymentInvalid": "Không xác minh được kết quả thanh toán. Vui lòng tra cứu lịch bên dưới để kiểm tra trạng thái, hoặc gọi hotline {phone}.",
@@ -308,7 +311,12 @@
     "lookupAnother": "Tra mã khác",
     "lookingUp": "Đang tìm…",
     "resultTitle": "Lịch hẹn của bạn",
-    "manage": "Đổi hoặc huỷ lịch"
+    "manage": "Đổi hoặc huỷ lịch",
+    "addonsTitle": "Thêm dịch vụ",
+    "addonsHint": "Không bắt buộc. Kỹ thuật viên làm luôn trong cùng buổi, thời gian và giá cộng vào lịch hẹn.",
+    "addonsLabel": "Dịch vụ thêm",
+    "total": "Tổng cộng",
+    "totalDuration": "Tổng thời gian"
   },
   "review": {
     "title": "Đánh giá buổi làm",

@@ -27,7 +27,7 @@ export function buildTemplateData(booking: Booking & { service: Service }, setti
     booking_date: formatDateLong(booking.date, "vi"),
     booking_time: booking.startTime,
     booking_code: booking.code,
-    price: formatVND(booking.service.price),
+    price: formatVND(booking.service.price + (booking.addonPrice ?? 0)),
     spa_name: settings.spaName,
     hotline: settings.hotline,
   };

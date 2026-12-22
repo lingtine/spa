@@ -24,7 +24,7 @@ export default async function Success({ params, searchParams }: { params: Promis
   const c = await getTranslations("common");
   const st = await getTranslations("status");
   const [b, settings] = await Promise.all([
-    prisma.booking.findUnique({ where: { code: decodeURIComponent(code).trim().toUpperCase() }, include: { service: true, staff: true } }),
+    prisma.booking.findUnique({ where: { code: decodeURIComponent(code).trim().toUpperCase() }, include: { service: true, staff: true, addons: true } }),
     getSettings(),
   ]);
   if (!b) notFound();
@@ -106,7 +106,8 @@ export default async function Success({ params, searchParams }: { params: Promis
           <div className="flex justify-between gap-4"><dt className="text-muted">{t("step2")}</dt><dd className="text-right font-medium">{formatDateLong(b.date, locale)} · {b.startTime}–{b.endTime}</dd></div>
           {b.staff && <div className="flex justify-between gap-4"><dt className="text-muted">{t("staff")}</dt><dd className="text-right font-medium">{b.staff.name}</dd></div>}
           <div className="flex justify-between gap-4"><dt className="text-muted">{t("phone")}</dt><dd className="tabular text-right font-medium">{phone}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold text-jade">{formatVND(b.service.price)}</dd></div>
+          {b.addons.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("addonsLabel")}</dt><dd className="text-right font-medium">{b.addons.map((a) => <div key={a.id}>{locale === "en" ? a.nameEn : a.nameVi} · {formatVND(a.price)}</div>)}</dd></div>}
+          <div className="flex justify-between gap-4"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold text-jade">{formatVND(b.service.price + b.addonPrice)}</dd></div>
           {b.depositAmount > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("deposit")}</dt><dd className="tabular text-right font-medium">{formatVND(b.depositAmount)} · {t(`payment.${b.paymentStatus}` as "payment.NONE")}</dd></div>}
           <div className="flex justify-between gap-4"><dt className="text-muted">{t("statusLabel")}</dt><dd><span className={`chip-${b.status.toLowerCase()}`}>{st(b.status as "PENDING")}</span></dd></div>
         </dl>

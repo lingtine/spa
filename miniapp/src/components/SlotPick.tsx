@@ -14,8 +14,10 @@ export function nextDays(n: number) {
 }
 
 /** Day strip + time grid for one service (and optionally one therapist). */
-export default function SlotPick({ serviceId, staffId, date, onDate, start, onStart }: {
+export default function SlotPick({ serviceId, staffId, date, onDate, start, onStart, addons, extraMin }: {
   serviceId: string; staffId?: string | null; date: string; onDate: (d: string) => void; start: string | null; onStart: (s: string) => void;
+  /** Add-ons lengthen the slot: chosen ids (new booking) or stored minutes (rescheduling). */
+  addons?: string; extraMin?: number;
 }) {
   const { tr, lang, settings } = useStore();
   // Server accepts today … today + maxAdvanceDays (inclusive).
@@ -40,13 +42,13 @@ export default function SlotPick({ serviceId, staffId, date, onDate, start, onSt
   useEffect(() => {
     let alive = true;
     setSlots(null); setFailed(false);
-    api.availability(date, serviceId, staffId).then((r) => {
+    api.availability(date, serviceId, staffId, { addons, extraMin }).then((r) => {
       if (!alive) return;
       if (!r.ok) { setFailed(true); setSlots([]); return; }
       setSlots(r.data.closed ? [] : r.data.slots);
     });
     return () => { alive = false; };
-  }, [date, serviceId, staffId, reload]);
+  }, [date, serviceId, staffId, reload, addons, extraMin]);
   const open = slots?.filter((s) => s.available).length ?? 0;
   return (
     <>

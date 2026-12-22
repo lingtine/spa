@@ -46,7 +46,7 @@ const ok = (data: unknown, status = 200): Out => ({ status, data });
  */
 export async function previewResponse(path: string, init: RequestInit, services: () => Promise<Service[]>): Promise<Out | null> {
   const method = (init.method || "GET").toUpperCase();
-  const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {};
+  const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string> & { addonIds?: string[] }) : {};
 
   if (path.startsWith("/api/zalo/profile")) {
     if (method === "POST") { const p: Profile = { ...PREVIEW_PROFILE, ...body } as Profile; sessionStorage.setItem(PROFILE, JSON.stringify(p)); return ok({ profile: p }); }
@@ -58,6 +58,8 @@ export async function previewResponse(path: string, init: RequestInit, services:
   if (method === "POST" && path === "/api/bookings") {
     const svc = (await services()).find((s) => s.id === body.serviceId);
     if (!svc) return ok({ error: "SERVICE_NOT_FOUND" }, 404);
+    const extras = (svc.addons ?? []).filter((a) => (body.addonIds ?? []).includes(a.id));
+    const extraMin = extras.reduce((n, a) => n + a.durationMin, 0);
     const booking: Booking = {
       code: `PREVIEW-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       serviceId: svc.id,
@@ -68,12 +70,14 @@ export async function previewResponse(path: string, init: RequestInit, services:
       staff: null,
       date: body.date,
       startTime: body.startTime,
-      endTime: addMinutes(body.startTime, svc.durationMin),
+      endTime: addMinutes(body.startTime, svc.durationMin + extraMin),
       status: "PENDING",
       customerName: body.customerName,
       phone: body.phone,
       note: body.note || null,
       service: { nameVi: svc.name, nameEn: svc.name, price: svc.price, durationMin: svc.durationMin, slug: svc.slug },
+      addons: extras.map((a) => ({ nameVi: a.name, nameEn: a.name, price: a.price, durationMin: a.durationMin })),
+      totalPrice: svc.price + extras.reduce((n, a) => n + a.price, 0),
     };
     save([booking, ...load()]);
     return ok({ booking, payUrl: null }, 201);
@@ -89,7 +93,7 @@ export async function previewResponse(path: string, init: RequestInit, services:
     if (path.endsWith("/cancel")) b.status = "CANCELLED";
     if (path.endsWith("/reschedule")) {
       b.date = body.date;
-      b.endTime = addMinutes(body.startTime, b.service.durationMin);
+      b.endTime = addMinutes(body.startTime, b.service.durationMin + (b.addons ?? []).reduce((n, a) => n + a.durationMin, 0));
       b.startTime = body.startTime;
       b.rescheduleCount += 1;
     }

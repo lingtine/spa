@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Page, Header, Button, Input, Modal, Sheet, Switch, useNavigate, useSnackbar } from "zmp-ui";
-import { api, fmtSpaTime, isPhone, normalizePhone, spaDateTime, spaToday, type Booking } from "../api";
+import { api, bookingTotal, fmtSpaTime, isPhone, normalizePhone, spaDateTime, spaToday, type Booking } from "../api";
 import { useStore } from "../store";
 import { dateLabel, errorText, fmt, vnd } from "../i18n";
 import { fetchMyBookings, openPayment } from "../zalo";
@@ -123,6 +123,7 @@ export default function MyBookings() {
           <div className="bk-main">
             <b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b>
             <div className="muted">{dateLabel(b.date, lang)} · {b.startTime}–{b.endTime}{b.staff ? ` · ${b.staff.name}` : ""}</div>
+            {(b.addons ?? []).length > 0 && <div className="bk-addons">+ {(b.addons ?? []).map((a) => (lang === "en" ? a.nameEn : a.nameVi)).join(", ")}</div>}
             <div className="bk-code">{b.code}</div>
           </div>
           <span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span>
@@ -134,7 +135,7 @@ export default function MyBookings() {
             {beforeCutoff ? <>{fmt(tr.cutoff, { time: fmtSpaTime(cutoff) })} · {fmt(tr.reschedulesLeft, { n: left })}</> : tr.cutoffPassed}
           </div>
         )}
-        <div className="row" style={{ marginTop: 6, alignItems: "center" }}><span className="price">{vnd(b.service.price)}</span>
+        <div className="row" style={{ marginTop: 6, alignItems: "center" }}><span className="price">{vnd(bookingTotal(b))}</span>
           {isActive(b) && beforeCutoff && (
             <span>
               {left > 0 && <Button size="small" variant="tertiary" onClick={() => openMove(b)}>{tr.reschedule}</Button>}
@@ -242,7 +243,7 @@ export default function MyBookings() {
                 <Switch checked={!keepStaff} aria-label={tr.anyStaffToggle} onChange={(e) => { setKeepStaff(!e.target.checked); setNewStart(null); }} />
               </div>
             )}
-            <SlotPick serviceId={moving.serviceId} staffId={keepStaff ? moving.staff?.id : null} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart} />
+            <SlotPick serviceId={moving.serviceId} extraMin={(moving.addons ?? []).reduce((n, a) => n + a.durationMin, 0) || undefined} staffId={keepStaff ? moving.staff?.id : null} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart} />
             <Button fullWidth style={{ marginTop: 12 }} disabled={!newStart} loading={busy} onClick={reschedule}>{tr.rescheduleConfirm}{newStart ? ` · ${dateLabel(newDate, lang)} ${newStart}` : ""}</Button>
           </div>
         )}

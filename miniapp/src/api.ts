@@ -1,10 +1,11 @@
 import { IS_PREVIEW, previewResponse } from "./preview";
 const BASE = (import.meta.env.VITE_API_BASE || "http://localhost:3000").replace(/\/$/, "");
 
-export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number; imageUrl?: string | null };
+export type Addon = { id: string; name: string; price: number; durationMin: number };
+export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number; imageUrl?: string | null; addons?: Addon[] };
 export type Slot = { start: string; end: string; available: boolean; remaining: number; staffIds?: string[] };
 export type Staff = { id: string; name: string; avatarUrl: string | null; bio: string | null };
-export type Booking = { code: string; serviceId: string; rescheduleCount: number; depositAmount: number; paymentStatus: string; expiresAt: string | null; staff: { id: string; name: string } | null; date: string; startTime: string; endTime: string; status: string; customerName: string; phone: string; note: string | null; service: { nameVi: string; nameEn: string; price: number; durationMin: number; slug: string } };
+export type Booking = { code: string; serviceId: string; rescheduleCount: number; depositAmount: number; paymentStatus: string; expiresAt: string | null; staff: { id: string; name: string } | null; date: string; startTime: string; endTime: string; status: string; customerName: string; phone: string; note: string | null; service: { nameVi: string; nameEn: string; price: number; durationMin: number; slug: string }; addons?: { nameVi: string; nameEn: string; price: number; durationMin: number }[]; totalPrice?: number };
 export type WeekHours = { weekday: number; closed: boolean; openTime: string; closeTime: string; breakStart: string | null; breakEnd: string | null };
 export type DepositMode = "NONE" | "ALL" | "NO_SHOW";
 export type Settings = {
@@ -47,7 +48,9 @@ export const api = {
   services: (lang: string) => req<{ services: Service[] }>(`/api/services?locale=${lang}`),
   settings: () => req<Settings>(`/api/settings`),
   staff: (serviceId: string) => req<{ staff: Staff[] }>(`/api/staff?serviceId=${encodeURIComponent(serviceId)}`),
-  availability: (date: string, serviceId: string, staffId?: string | null) => req<{ slots: Slot[]; closed: boolean }>(`/api/availability?date=${date}&serviceId=${serviceId}${staffId ? `&staffId=${staffId}` : ""}`),
+  /** `extra`: chosen add-on ids (new booking) or the booking's add-on minutes (rescheduling). */
+  availability: (date: string, serviceId: string, staffId?: string | null, extra: { addons?: string; extraMin?: number } = {}) =>
+    req<{ slots: Slot[]; closed: boolean }>(`/api/availability?date=${date}&serviceId=${serviceId}${staffId ? `&staffId=${staffId}` : ""}${extra.addons ? `&addons=${encodeURIComponent(extra.addons)}` : ""}${extra.extraMin ? `&extraMin=${extra.extraMin}` : ""}`),
   pay: (code: string) => req<{ payUrl?: string }>(`/api/bookings/${code}/pay`, { method: "POST" }),
   createBooking: (body: Record<string, unknown>) => req<{ booking: Booking; payUrl?: string | null }>(`/api/bookings`, { method: "POST", body: JSON.stringify(body) }),
   myBookings: () => req<{ bookings: Booking[] }>(`/api/zalo/my-bookings`),
@@ -62,6 +65,9 @@ export const api = {
 };
 
 /* ---------- pure helpers shared by pages ---------- */
+
+/** Main service + add-ons (older API responses have no totalPrice). */
+export const bookingTotal = (b: Booking) => b.totalPrice ?? b.service.price + (b.addons ?? []).reduce((n, a) => n + a.price, 0);
 
 /** Copy of web/src/lib/payments/policy.ts depositValueFor: FIXED in VND or PERCENT rounded to 1,000đ, min 10,000đ, never above price. */
 export const MIN_DEPOSIT = 10_000;

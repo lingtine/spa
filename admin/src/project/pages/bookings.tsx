@@ -419,7 +419,8 @@ export default function BookingsPage() {
                 <Stack sx={{ minWidth: 0, lineHeight: 1.4 }}>
                   <Typography variant="body2" noWrap title={serviceName(row.service)}>{serviceName(row.service)}</Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {formatVND(row.service?.price ?? 0)}
+                    {formatVND((row.service?.price ?? 0) + (row.addonPrice ?? 0))}
+                    {(row.addons?.length ?? 0) > 0 && ` · ${t('bookings.addonCount', { count: row.addons?.length })}`}
                   </Typography>
                 </Stack>
               ),

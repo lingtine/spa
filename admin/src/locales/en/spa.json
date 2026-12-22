@@ -155,7 +155,11 @@
     "createdAt": "Created",
     "zns": "ZNS messages for this booking",
     "noZns": "No messages sent yet",
-    "empty": "No bookings match the filters"
+    "empty": "No bookings match the filters",
+    "addons": "Add-ons",
+    "total": "Total",
+    "addonCount": "+{{count}} add-ons",
+    "addonsPick": "Add-ons (optional)"
   },
   "services": {
     "title": "Services",
@@ -178,14 +182,22 @@
     "validation": {
       "slug": "Only a-z, 0-9 and dashes",
       "required": "Required",
-      "duration": "Between 15 and 600 minutes"
+      "duration": "Between 5 and 600 minutes"
     },
     "resourceType": "Room/bed type",
     "resourceTypeHelp": "Sets how many can run at once",
     "noResource": "None (spa-wide capacity)",
     "deactivateTitle": "Stop selling service",
     "deactivateConfirm": "\"{{name}}\" has {{n}} upcoming bookings. They stay as they are; new customers can no longer book it. Turn off anyway?",
-    "deactivate": "Turn off anyway"
+    "deactivate": "Turn off anyway",
+    "isAddon": "Add-on service",
+    "isAddonHelp": "Not bookable alone: customers add it to a main service, the same therapist does it, and its minutes and price add to the booking.",
+    "allowedAddons": "Add-ons allowed",
+    "allowedAddonsHelp": "Customers booking this service can add these.",
+    "appliesTo": "Applies to main services",
+    "appliesToHelp": "This add-on is offered only when booking the selected main services.",
+    "addonBadge": "Add-on",
+    "addonCount": "{{count}} add-ons"
   },
   "settings": {
     "title": "Settings",

@@ -70,6 +70,8 @@ export const spaApi = {
     serviceId: string;
     staffId?: string;
     excludeBookingId?: string;
+    /** Dịch vụ thêm (id, ngăn cách bằng dấu phẩy). */
+    addons?: string;
   }) => axios.get<Availability>(endpoints.availability, { params }).then((r) => r.data),
 
   services: {

@@ -230,3 +230,11 @@ button { color: inherit; }
 .date-input { display: block; width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 15px; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .date-input:focus { outline: none; border-color: var(--jade); }
 .date-input.bad { border-color: var(--bad); }
+/* Add-ons in the booking wizard */
+.addons { display: grid; gap: 8px; }
+.addon { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); text-align: left; transition: border-color .15s, background .15s; }
+.addon.on { border-color: var(--jade); background: var(--jade-soft); }
+.addon-check { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--line); background: #fff; color: #fff; font-size: 13px; font-weight: 700; }
+.addon.on .addon-check { background: var(--jade); border-color: var(--jade); }
+.addon-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.bk-addons { font-size: 12px; color: var(--jade); }

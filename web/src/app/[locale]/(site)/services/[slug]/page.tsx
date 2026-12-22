@@ -69,6 +69,20 @@ export default async function ServiceDetail({ params }: { params: Promise<{ loca
             <div><div className="text-muted">{c("duration")}</div><div className="text-2xl font-bold">{c("minutes", { n: s.durationMin })}</div></div>
           </div>
           <p className="mt-5 max-w-prose text-base leading-relaxed">{desc}</p>
+          {s.addonList.length > 0 && (
+            <div className="mt-6 rounded-2xl border border-line bg-paper p-4">
+              <div className="text-sm font-semibold">{t("addonsTitle")}</div>
+              <p className="mt-0.5 text-xs text-muted">{t("addonsLede")}</p>
+              <ul className="mt-3 grid gap-2 text-sm">
+                {s.addonList.map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-3">
+                    <span>+ {locale === "en" ? a.nameEn : a.nameVi} <span className="text-muted">· {c("minutes", { n: a.durationMin })}</span></span>
+                    <span className="tabular font-semibold text-jade">{formatVND(a.price)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Link href={`/booking?service=${s.slug}`} className="btn-primary mt-7 px-7 py-3 text-base">{t("bookThis")}</Link>
         </div>
       </div>
