@@ -1,7 +1,7 @@
 import { IS_PREVIEW, previewResponse } from "./preview";
 const BASE = (import.meta.env.VITE_API_BASE || "http://localhost:3000").replace(/\/$/, "");
 
-export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number };
+export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number; imageUrl?: string | null };
 export type Slot = { start: string; end: string; available: boolean; remaining: number; staffIds?: string[] };
 export type Staff = { id: string; name: string; avatarUrl: string | null; bio: string | null };
 export type Booking = { code: string; serviceId: string; rescheduleCount: number; depositAmount: number; paymentStatus: string; expiresAt: string | null; staff: { id: string; name: string } | null; date: string; startTime: string; endTime: string; status: string; customerName: string; phone: string; note: string | null; service: { nameVi: string; nameEn: string; price: number; durationMin: number; slug: string } };
