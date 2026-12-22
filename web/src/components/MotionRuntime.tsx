@@ -11,50 +11,66 @@ export default function MotionRuntime() {
   const [progress, setProgress] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Scroll reveal, rescanned after every navigation. Content is visible until this runs:
-  // whatever is already on screen is marked visible first, and only then does
-  // html.motion-ready hide the rest, so nothing flashes or stays hidden if JS is slow.
+  // Scroll reveal. Content is visible until this runs: elements already on screen are
+  // marked visible first, and only then does html.motion-ready hide the rest. A
+  // MutationObserver picks up .reveal elements that arrive later (streamed segments,
+  // client navigations), so nothing can stay hidden. Work is deferred to idle time so
+  // streamed segments hydrate before their classes are touched.
   useEffect(() => {
-    let io: IntersectionObserver | null = null;
+    const root = document.documentElement;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     let cancelled = false;
-    // Wait until streamed page segments have hydrated before touching their classes,
-    // otherwise React reports a className mismatch.
-    const start = () => {
-      if (cancelled) return;
-      const root = document.documentElement;
-      const els = Array.from(document.querySelectorAll<HTMLElement>(".reveal:not(.is-visible)"));
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce || !("IntersectionObserver" in window)) {
-        els.forEach((el) => el.classList.add("is-visible"));
-        return;
-      }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-visible");
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    );
+    const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 50));
+    const track = (scope: Document | HTMLElement) => {
       const vh = window.innerHeight;
-      for (const el of els) {
+      const found = scope instanceof HTMLElement && scope.matches(".reveal") ? [scope] : [];
+      found.push(...Array.from(scope.querySelectorAll<HTMLElement>(".reveal")));
+      for (const el of found) {
+        if (el.classList.contains("is-visible") || el.dataset.revealTracked) continue;
+        el.dataset.revealTracked = "1";
         const r = el.getBoundingClientRect();
         if (r.top < vh && r.bottom > 0) el.classList.add("is-visible", "no-anim");
+        else io.observe(el);
       }
-      root.classList.add("motion-ready");
-      io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (!e.isIntersecting) continue;
-            e.target.classList.add("is-visible");
-            io?.unobserve(e.target);
-          }
-        },
-        { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
-      );
-      els.filter((el) => !el.classList.contains("is-visible")).forEach((el) => io!.observe(el));
     };
-    const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 50));
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
+    let pending: HTMLElement[] = [];
+    let scheduled = false;
+    const mo = new MutationObserver((records) => {
+      for (const r of records) r.addedNodes.forEach((n) => n instanceof HTMLElement && pending.push(n));
+      if (scheduled || pending.length === 0) return;
+      scheduled = true;
+      idle(() => {
+        scheduled = false;
+        if (cancelled) return;
+        const nodes = pending;
+        pending = [];
+        nodes.forEach((n) => n.isConnected && track(n));
+      });
+    });
+    const start = () => {
+      if (cancelled) return;
+      track(document);
+      root.classList.add("motion-ready");
+      mo.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.readyState === "complete") idle(start);
+    else window.addEventListener("load", () => idle(start), { once: true });
     return () => {
       cancelled = true;
-      window.removeEventListener("load", idle);
-      io?.disconnect();
+      mo.disconnect();
+      io.disconnect();
     };
-  }, [pathname]);
+  }, []);
 
   // Header gets a shadow once the page scrolls (CSS: html[data-scrolled] .site-header).
   useEffect(() => {
