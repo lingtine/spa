@@ -1,7 +1,7 @@
 import { getAccessToken, getPhoneNumber, getUserInfo, followOA, openChat, getSystemInfo, openWebview, openPhone, events, EventName } from "zmp-sdk/apis";
 import { api, getSession, setSession, type Booking, type Profile } from "./api";
 
-const IN_ZALO = typeof window !== "undefined" && /Zalo/i.test(navigator.userAgent);
+export const IN_ZALO = typeof window !== "undefined" && /Zalo/i.test(navigator.userAgent);
 
 /** "token": getAccessToken failed (no Zalo info); "auth": backend refused or unreachable. */
 export class ZaloLoginError extends Error {
