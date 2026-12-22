@@ -74,6 +74,11 @@ export function useProjectNavData(): NavData {
             icon: navIcon('ic-mail'),
           },
           {
+            title: t('nav.miniappPreview'),
+            path: paths.dashboard.miniappPreview,
+            icon: <Iconify icon="solar:smartphone-2-bold" width={24} />,
+          },
+          {
             title: t('nav.settings'),
             path: paths.dashboard.settings,
             icon: navIcon('ic-parameter'),

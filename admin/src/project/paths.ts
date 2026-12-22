@@ -11,4 +11,5 @@ export const projectPaths = (root: string) => ({
   services: `${root}/services`,
   notifications: `${root}/notifications`,
   settings: `${root}/settings`,
+  miniappPreview: `${root}/miniapp-preview`,
 });

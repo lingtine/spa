@@ -106,6 +106,8 @@ jobs:
       VITE_DEV_PROXY: ""
       VITE_APP_NAME: Sen Spa Admin
       VITE_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      # Trang "Xem trước Mini App" nhúng bản web của Mini App (job deploy-miniapp).
+      VITE_MINIAPP_PREVIEW_URL: ${{ vars.MINIAPP_PREVIEW_URL || 'https://sen-spa-miniapp.lingtine.workers.dev' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -227,3 +229,39 @@ jobs:
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Admin deployed ${GITHUB_SHA::7}: ${url:-see Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Bản web của Mini App cho trang xem trước trong admin. Mini App trong Zalo phát hành riêng (zmp deploy).
+  deploy-miniapp:
+    name: Deploy Mini App preview → Cloudflare Workers (static assets)
+    needs: [miniapp, deploy]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-miniapp
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+        working-directory: miniapp
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: miniapp-www
+          path: miniapp/www
+      - name: Deploy
+        id: deploy
+        run: |
+          npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Mini App preview deployed ${GITHUB_SHA::7}: ${url:-see Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"

@@ -11,7 +11,8 @@
     "resources": "Rooms / beds",
     "customers": "Customers",
     "reports": "Reports",
-    "pendingBadge": "{{n}} bookings awaiting confirmation"
+    "pendingBadge": "{{n}} bookings awaiting confirmation",
+    "miniappPreview": "Mini App preview"
   },
   "status": {
     "PENDING": "Pending",
@@ -524,5 +525,22 @@
     "past": "Already passed (admins can still book)",
     "free": "{{n}} place(s) left",
     "full": "Full"
+  },
+  "miniappPreview": {
+    "title": "Mini App preview",
+    "subtitle": "Try the Zalo Mini App as a customer, right inside the admin.",
+    "openTab": "Open in new tab",
+    "device": "Device",
+    "screen": "Start screen",
+    "reload": "Reload",
+    "reset": "Clear test bookings",
+    "screens": {
+      "home": "Home",
+      "services": "Services",
+      "booking": "Book",
+      "mine": "My bookings"
+    },
+    "safeNote": "Preview mode: services, prices and free times are real; booking, rescheduling, cancelling and Zalo sign-in are simulated in the browser and create no real bookings or customers.",
+    "zaloNote": "This is the web build of the Mini App. Zalo-only features (phone number, follow OA, chat, in-Zalo payment) do not run here; do a final check on a phone in Zalo."
   }
 }

@@ -8,6 +8,7 @@ import Booking from "../pages/Booking";
 import Success from "../pages/Success";
 import MyBookings from "../pages/MyBookings";
 import Nav from "./Nav";
+import { IS_PREVIEW } from "../preview";
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
               <Route path="/mine" element={<MyBookings />} />
             </AnimationRoutes>
             <Nav />
+            {IS_PREVIEW && <div className="preview-badge" role="status">Bản xem trước · không tạo lịch thật</div>}
           </ZMPRouter>
         </SnackbarProvider>
       </StoreProvider>

@@ -77,3 +77,11 @@ body { background: var(--bg); color: var(--ink); font-family: "Be Vietnam Pro", 
 .zaui-btn.zaui-btn-tertiary:not(.zaui-btn-neutral) { color: var(--jade); }
 .zaui-bottom-navigation-item-active { color: var(--jade); }
 .zaui-input:focus, .zaui-input-textarea:focus { border-color: var(--jade); }
+
+/* Admin preview (?preview=1): writes are simulated, see src/preview.ts */
+.preview-badge {
+  position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 1000; pointer-events: none; white-space: nowrap;
+  padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(29, 42, 38, .82); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
