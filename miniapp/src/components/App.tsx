@@ -42,7 +42,7 @@ export default function App() {
               <Route path="/mine" element={<MyBookings />} />
             </AnimationRoutes>
             <Nav />
-            {IS_PREVIEW && <div className="preview-badge" role="status">Bản xem trước · không tạo lịch thật</div>}
+            {IS_PREVIEW && <div className="preview-badge" role="status" title="Bản xem trước · không tạo lịch thật">Xem trước</div>}
           </ZMPRouter>
         </SnackbarProvider>
       </StoreProvider>

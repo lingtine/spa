@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { useStore } from "../store";
 import { vnd } from "../i18n";
 import { ErrorCard, Skeleton } from "../components/States";
+import ServiceArt, { categoryInk } from "../components/ServiceArt";
+import { Icon } from "zmp-ui";
 
 export default function ServiceDetail() {
   const { slug } = useParams();
@@ -28,15 +30,21 @@ export default function ServiceDetail() {
   return (
     <Page className="page has-sticky">
       <Header title={s.name} />
-      <div className="card" style={{ marginTop: 8 }}>
-        <div className="muted">{tr.category[s.category] || s.category}</div>
+      <ServiceArt category={s.category} id={`d-${s.id}`} imageUrl={s.imageUrl} className="detail-art" />
+      <div className="card detail">
+        <div className="svc-cat" style={{ color: categoryInk(s.category) }}>{tr.category[s.category] || s.category}</div>
         <div className="h1">{s.name}</div>
-        <div className="row" style={{ marginTop: 8 }}>
-          <div><div className="muted">{tr.price}</div><div className="price" style={{ fontSize: 22 }}>{vnd(s.price)}</div></div>
-          <div><div className="muted">{tr.duration}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{s.durationMin} {tr.min}</div></div>
+        <div className="facts">
+          <div><span className="muted">{tr.price}</span><b className="price">{vnd(s.price)}</b></div>
+          <div><span className="muted">{tr.duration}</span><b><Icon icon="zi-clock-1" size={16} /> {s.durationMin} {tr.min}</b></div>
         </div>
-        <p style={{ marginTop: 12, lineHeight: 1.6, whiteSpace: "pre-line" }}>{s.description}</p>
       </div>
+      {s.description && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="card-title">{tr.aboutService}</div>
+          <p className="prose">{s.description}</p>
+        </div>
+      )}
       <div className="sticky"><Button fullWidth onClick={() => navigate(`/booking?service=${s.id}`)}>{tr.bookThis}</Button></div>
     </Page>
   );

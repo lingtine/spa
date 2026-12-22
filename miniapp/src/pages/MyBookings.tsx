@@ -109,9 +109,16 @@ export default function MyBookings() {
     const left = Math.max(0, maxReschedules - b.rescheduleCount);
     const holdOpen = !b.expiresAt || new Date(b.expiresAt) > new Date();
     return (
-      <div className="card">
-        <div className="row"><b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b><span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span></div>
-        <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime}{b.staff ? ` · ${b.staff.name}` : ""} · {b.code}</div>
+      <div className={`card bk ${isActive(b) ? "" : "bk-past"}`}>
+        <div className="bk-head">
+          <div className="bk-date"><b>{b.date.slice(8, 10)}</b><small>{lang === "en" ? new Date(`${b.date}T00:00:00`).toLocaleString("en", { month: "short" }) : `Th${Number(b.date.slice(5, 7))}`}</small></div>
+          <div className="bk-main">
+            <b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b>
+            <div className="muted">{dateLabel(b.date, lang)} · {b.startTime}–{b.endTime}{b.staff ? ` · ${b.staff.name}` : ""}</div>
+            <div className="bk-code">{b.code}</div>
+          </div>
+          <span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span>
+        </div>
         {b.depositAmount > 0 && <div className="muted" style={{ marginTop: 2 }}>{tr.deposit}: {vnd(b.depositAmount)} · {tr.payment[b.paymentStatus] || b.paymentStatus}</div>}
         {b.status === "PENDING" && b.paymentStatus === "PENDING" && holdOpen && <Button size="small" style={{ marginTop: 6 }} onClick={() => pay(b)}>{tr.payDeposit}</Button>}
         {isActive(b) && (
@@ -147,13 +154,19 @@ export default function MyBookings() {
   return (
     <Page className="page">
       <Header title={tr.mine} showBackIcon={false} />
-      {profile && mode === "ok" && <div className="muted" style={{ margin: "8px 0" }}>{profile.name}{profile.phone ? ` · ${profile.phone}` : ""}</div>}
+      {profile && mode === "ok" && <div className="who"><span className="who-av">{profile.name.trim().charAt(0).toUpperCase()}</span><span><b>{profile.name}</b>{profile.phone && <span className="muted">{profile.phone}</span>}</span></div>}
       {mode === "loading" && <Skeleton rows={3} height={96} />}
       {mode === "error" && <ErrorCard onRetry={load} />}
       {mode === "ok" && (list.length === 0 ? (
-        <div className="card state-card">
-          <div className="muted">{tr.noBookings}</div>
-          <Button size="small" style={{ marginTop: 10 }} onClick={() => navigate("/booking")}>{tr.bookNow}</Button>
+        <div className="card state-card empty">
+          <svg viewBox="0 0 200 160" width="120" height="96" aria-hidden="true">
+            <circle cx="100" cy="86" r="62" fill="var(--jade-soft)" />
+            <path d="M100 40c22 26 22 62 0 92-22-30-22-66 0-92z" fill="var(--lotus)" opacity=".8" />
+            <path d="M100 132c-10-34-36-58-74-62 6 38 36 60 74 62z" fill="var(--jade)" opacity=".75" />
+            <path d="M100 132c10-34 36-58 74-62-6 38-36 60-74 62z" fill="var(--jade)" opacity=".75" />
+          </svg>
+          <div style={{ marginTop: 8 }}>{tr.noBookings}</div>
+          <Button size="medium" style={{ marginTop: 14 }} onClick={() => navigate("/booking")}>{tr.bookNow}</Button>
         </div>
       ) : <Lists />)}
       {mode === "loginFailed" && (

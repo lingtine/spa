@@ -123,17 +123,17 @@ export default function Booking() {
   return (
     <Page className={`page ${step >= 2 ? "has-sticky" : ""}`}>
       <Header title={tr.book} showBackIcon={step > 1} onBackClick={back} />
-      <div className="steps">{[tr.step1, tr.step2, tr.step3].map((l, i) => <div key={l} className={i + 1 <= step ? "on" : ""}>{i + 1}. {l}</div>)}</div>
+      <ol className="stepper">{[tr.step1, tr.step2, tr.step3].map((l, i) => <li key={l} className={i + 1 < step ? "done" : i + 1 === step ? "on" : ""} aria-current={i + 1 === step ? "step" : undefined}><span>{i + 1 < step ? "✓" : i + 1}</span>{l}</li>)}</ol>
 
       {step === 1 && (services.length === 0
         ? (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : servicesState === "loading" ? <Skeleton rows={4} /> : <div className="card muted">{tr.noServices}</div>)
-        : services.map((s) => <ServiceItem key={s.id} s={s} onPick={(x) => { if (x.id !== draft.serviceId) setDraft({ serviceId: x.id, staffId: null, start: null, notice: null }); goto(2); }} />))}
+        : services.map((s) => <ServiceItem key={s.id} s={s} selected={s.id === draft.serviceId} onPick={(x) => { if (x.id !== draft.serviceId) setDraft({ serviceId: x.id, staffId: null, start: null, notice: null }); goto(2); }} />))}
 
       {step >= 2 && !service && servicesState !== "ok" && (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : <Skeleton rows={3} />)}
 
       {step === 2 && service && (
         <>
-          <div className="card row"><div><b>{service.name}</b><div className="muted">{service.durationMin} {tr.min}</div></div><div className="price">{vnd(service.price)}</div></div>
+          <ServiceItem s={service} selected onPick={back} />
           {draft.notice && <div className="card notice-bad" role="alert">{draft.notice}</div>}
           {staffList.length > 0 && (
             <>

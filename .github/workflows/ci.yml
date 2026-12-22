@@ -261,6 +261,9 @@ jobs:
       - name: Deploy
         id: deploy
         run: |
+          # The Zalo build links assets relatively (base ""); on the web a deep link such as
+          # /services/<slug> would then load /services/assets/… and render blank. Serve them from /.
+          sed -i 's#="\./assets/#="/assets/#g' www/index.html
           npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
           echo "url=$url" >> "$GITHUB_OUTPUT"
