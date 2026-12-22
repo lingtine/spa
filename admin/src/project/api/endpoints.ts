@@ -19,6 +19,7 @@ export const endpoints = {
     byId: (id: string) => `/admin/services/${id}`,
   },
   settings: '/admin/settings',
+  businessHours: '/admin/business-hours',
   dayOffs: {
     list: '/admin/day-offs',
     byId: (id: string) => `/admin/day-offs/${id}`,

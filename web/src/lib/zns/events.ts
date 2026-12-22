@@ -3,7 +3,7 @@ import { prisma } from "../prisma";
 import { getSettings } from "../settings";
 import { sendZns } from "./client";
 import { buildTemplateData, templateIdFor, toZaloPhone, type ZnsType } from "./templates";
-import { spaDateTime } from "../time";
+import { nowInSpa, spaDateTime } from "../time";
 
 type FullBooking = Booking & { service: Service };
 
@@ -18,7 +18,9 @@ async function notify(booking: FullBooking, type: ZnsType) {
   });
 }
 
+export const onBookingCreated = (b: FullBooking) => notify(b, "CREATED");
 export const onBookingConfirmed = (b: FullBooking) => notify(b, "CONFIRM");
+export const onBookingRescheduled = (b: FullBooking) => notify(b, "RESCHEDULE");
 export const onBookingCancelled = (b: FullBooking) => notify(b, "CANCEL");
 
 /** Resend a notification of the same type for a booking (admin action). */
@@ -35,8 +37,10 @@ export async function resendNotification(notificationId: string) {
 export async function sendReminders(now = new Date()) {
   const settings = await getSettings();
   const horizon = now.getTime() + settings.reminderHoursBefore * 3_600_000;
+  const fromDate = nowInSpa(now).date;
+  const toDate = nowInSpa(new Date(horizon)).date;
   const candidates = await prisma.booking.findMany({
-    where: { status: "CONFIRMED", reminderSentAt: null },
+    where: { status: "CONFIRMED", reminderSentAt: null, date: { gte: fromDate, lte: toDate } },
     include: { service: true },
   });
   let sent = 0;

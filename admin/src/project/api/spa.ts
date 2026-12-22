@@ -12,6 +12,7 @@ import type {
   DashboardData,
   BookingStatus,
   BookingFilters,
+  BusinessHours,
   NotificationLog,
   NotificationStatus,
   ManualBookingInput,
@@ -33,6 +34,10 @@ export const spaApi = {
       axios
         .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
         .then((r) => r.data.booking),
+    reschedule: (id: string, date: string, startTime: string) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { date, startTime })
+        .then((r) => r.data.booking),
   },
 
   services: {
@@ -49,6 +54,15 @@ export const spaApi = {
     get: () => axios.get<{ settings: Settings }>(endpoints.settings).then((r) => r.data.settings),
     update: (input: Omit<Settings, 'id'>) =>
       axios.put<{ settings: Settings }>(endpoints.settings, input).then((r) => r.data.settings),
+  },
+
+  businessHours: {
+    list: () =>
+      axios.get<{ items: BusinessHours[] }>(endpoints.businessHours).then((r) => r.data.items),
+    update: (items: BusinessHours[]) =>
+      axios
+        .put<{ items: BusinessHours[] }>(endpoints.businessHours, items)
+        .then((r) => r.data.items),
   },
 
   dayOffs: {

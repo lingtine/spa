@@ -40,6 +40,9 @@ export type Booking = {
   source: BookingSource;
   zaloUserId: string | null;
   reminderSentAt: string | null;
+  expiresAt: string | null;
+  cancelReason: string | null;
+  rescheduleCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -65,6 +68,19 @@ export type Settings = {
   spaName: string;
   hotline: string;
   address: string;
+  bufferMin: number;
+  maxAdvanceDays: number;
+  autoConfirm: boolean;
+  pendingExpireMin: number;
+};
+
+export type BusinessHours = {
+  weekday: number;
+  closed: boolean;
+  openTime: string;
+  closeTime: string;
+  breakStart: string | null;
+  breakEnd: string | null;
 };
 
 export type DayOff = { id: string; date: string; reason: string | null };
@@ -74,7 +90,7 @@ export type NotificationLog = {
   bookingId: string;
   booking: Booking;
   channel: string;
-  type: 'CONFIRM' | 'REMIND' | 'CANCEL';
+  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE';
   status: NotificationStatus;
   templateId: string | null;
   payload: string;

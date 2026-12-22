@@ -1,4 +1,4 @@
-import { BookingError, createBooking, createBookingSchema } from "@/lib/booking";
+import { BOOKING_ERROR_STATUS, BookingError, createBooking, createBookingSchema } from "@/lib/booking";
 import { json, preflight, rateLimit } from "@/lib/api";
 import { verifyZaloSession } from "@/lib/zalo";
 import { publicBooking } from "@/lib/serialize";
@@ -21,15 +21,14 @@ export async function POST(req: Request) {
   if (zaloUserId) input.source = "MINIAPP";
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (!rateLimit(`ip:${ip}`, 10) || !rateLimit(`phone:${input.phone}`, 5)) return json(req, { error: "rate_limited" }, { status: 429 });
+  if (!(await rateLimit(`ip:${ip}`, 10)) || !(await rateLimit(`phone:${input.phone}`, 5))) return json(req, { error: "rate_limited" }, { status: 429 });
 
   try {
     const b = await createBooking(input);
     return json(req, { booking: publicBooking(b) }, { status: 201 });
   } catch (e) {
     if (e instanceof BookingError) {
-      const status = e.code === "SLOT_TAKEN" || e.code === "PAST" || e.code === "DAY_OFF" ? 409 : 404;
-      return json(req, { error: e.code }, { status });
+      return json(req, { error: e.code }, { status: BOOKING_ERROR_STATUS[e.code] });
     }
     console.error(e);
     return json(req, { error: "server" }, { status: 500 });

@@ -1,19 +1,13 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { formatVND, formatDateLong } from "@/lib/time";
-import Calendar from "./Calendar";
+import SlotPicker, { todayStr } from "./SlotPicker";
 
 type Svc = { id: string; slug: string; name: string; category: string; price: number; durationMin: number };
-type Slot = { start: string; end: string; available: boolean; remaining: number };
 
-function todayStr() {
-  const d = new Date(Date.now() + 7 * 3600_000);
-  return d.toISOString().slice(0, 10);
-}
-
-export default function BookingWizard({ services, initialServiceId, locale, hotline }: { services: Svc[]; initialServiceId: string | null; locale: string; hotline: string }) {
+export default function BookingWizard({ services, initialServiceId, locale, hotline, maxAdvanceDays }: { services: Svc[]; initialServiceId: string | null; locale: string; hotline: string; maxAdvanceDays?: number }) {
   const t = useTranslations("booking");
   const c = useTranslations("common");
   const cat = useTranslations("category");
@@ -22,8 +16,6 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
   const [step, setStep] = useState(initialServiceId ? 2 : 1);
   const [serviceId, setServiceId] = useState<string | null>(initialServiceId);
   const [date, setDate] = useState(todayStr());
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [closed, setClosed] = useState(false);
   const [start, setStart] = useState<string | null>(null);
   const [form, setForm] = useState({ customerName: "", phone: "", email: "", note: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -31,19 +23,6 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
   const [serverError, setServerError] = useState<string | null>(null);
 
   const service = useMemo(() => services.find((s) => s.id === serviceId) || null, [services, serviceId]);
-
-  useEffect(() => {
-    if (!serviceId || step !== 2) return;
-    let alive = true;
-    setSlots(null);
-    fetch(`/api/availability?date=${date}&serviceId=${serviceId}`)
-      .then((r) => r.json() as Promise<{ slots?: Slot[]; closed?: boolean }>)
-      .then((d) => { if (alive) { setSlots(d.slots || []); setClosed(!!d.closed); } })
-      .catch(() => alive && setSlots([]));
-    return () => { alive = false; };
-  }, [date, serviceId, step]);
-
-  const availableCount = slots?.filter((s) => s.available).length ?? 0;
 
   function validate() {
     const e: Record<string, string> = {};
@@ -63,7 +42,7 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
       });
       const data = (await res.json()) as { booking: { code: string } };
       if (res.status === 201) { router.push(`/booking/success/${data.booking.code}`); return; }
-      if (res.status === 409) { setServerError(t("errSlotTaken")); setStep(2); setStart(null); setSlots(null); return; }
+      if (res.status === 409) { setServerError(t("errSlotTaken")); setStep(2); setStart(null); return; }
       setServerError(t("errGeneric"));
     } catch { setServerError(t("errGeneric")); }
     finally { setSubmitting(false); }
@@ -102,30 +81,12 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
       )}
 
       {step === 2 && service && (
-        <section className="mt-6 grid gap-6 md:grid-cols-[320px_1fr]">
-          <div>
-            <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
-            <h2 className="mt-3 text-lg font-semibold">{t("pickDate")}</h2>
-            <Calendar value={date} onChange={(d) => { setDate(d); setStart(null); }} locale={locale} min={todayStr()} />
+        <section className="mt-6">
+          <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
+          <div className="mt-3">
+            <SlotPicker serviceId={service.id} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} locale={locale} maxAdvanceDays={maxAdvanceDays} />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold">{t("pickTime")}</h2>
-            <div className="mt-1 text-sm text-muted">
-              {formatDateLong(date, locale)}{slots && !closed ? ` · ${t("slotsLeft", { n: availableCount })}` : ""}
-            </div>
-            {slots === null ? <div className="mt-4 text-sm text-muted">{c("loading")}</div>
-              : closed || availableCount === 0 ? <div className="mt-4 rounded-xl bg-jade-soft px-4 py-3 text-sm">{t("noSlots")}</div>
-              : (
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {slots.map((s) => (
-                    <button key={s.start} type="button" disabled={!s.available} onClick={() => setStart(s.start)}
-                      title={!s.available ? t("full") : undefined}
-                      className={`tabular rounded-xl border px-2 py-2.5 text-sm font-medium transition ${start === s.start ? "border-jade bg-jade text-white" : s.available ? "border-line bg-jade-soft hover:border-jade" : "border-dashed border-line text-muted/60 line-through"}`}>
-                      {s.start}
-                    </button>
-                  ))}
-                </div>
-              )}
+          <div className="md:ml-[344px]">
             <div className="card mt-6 p-4 text-sm">
               <div className="font-semibold">{t("summary")}</div>
               <div className="mt-1 flex justify-between"><span>{service.name}</span><span className="tabular font-bold">{formatVND(service.price)}</span></div>

@@ -19,6 +19,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         initialServiceId={initial}
         services={services.map((s) => ({ id: s.id, slug: s.slug, name: locale === "en" ? s.nameEn : s.nameVi, category: s.category, price: s.price, durationMin: s.durationMin }))}
         hotline={settings.hotline}
+        maxAdvanceDays={settings.maxAdvanceDays}
       />
     </div>
   );

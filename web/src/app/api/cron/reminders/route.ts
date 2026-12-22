@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendReminders } from "@/lib/zns/events";
+import { runScheduledJobs } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ function authorized(req: Request) {
 
 export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const result = await sendReminders();
+  const result = await runScheduledJobs();
   return NextResponse.json(result);
 }
 export const GET = POST;

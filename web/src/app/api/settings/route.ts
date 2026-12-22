@@ -6,5 +6,5 @@ export function OPTIONS(req: Request) { return preflight(req); }
 
 export async function GET(req: Request) {
   const s = await getSettings();
-  return json(req, { spaName: s.spaName, hotline: s.hotline, address: s.address, openTime: s.openTime, closeTime: s.closeTime, cancelLeadMin: s.cancelLeadMin });
+  return json(req, { spaName: s.spaName, hotline: s.hotline, address: s.address, openTime: s.openTime, closeTime: s.closeTime, cancelLeadMin: s.cancelLeadMin, maxAdvanceDays: s.maxAdvanceDays, autoConfirm: s.autoConfirm });
 }

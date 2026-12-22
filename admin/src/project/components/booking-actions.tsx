@@ -16,6 +16,7 @@ import { CustomPopover } from 'src/components/custom-popover';
 
 import { spaApi } from '../api/spa';
 import { TRANSITIONS, useApiErrorMessage } from '../utils';
+import { RescheduleDialog } from './reschedule-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -39,6 +40,8 @@ export function BookingActions({ booking, onChanged }: Props) {
   const errorMessage = useApiErrorMessage();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const canMove = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
 
   const next = TRANSITIONS[booking.status];
 
@@ -76,6 +79,17 @@ export function BookingActions({ booking, onChanged }: Props) {
 
       <CustomPopover open={popover.open} anchorEl={popover.anchorEl} onClose={popover.onClose}>
         <MenuList>
+          {canMove && (
+            <MenuItem
+              onClick={() => {
+                popover.onClose();
+                setMoving(true);
+              }}
+            >
+              <Iconify icon="solar:calendar-date-bold" />
+              {t('bookings.reschedule')}
+            </MenuItem>
+          )}
           {next.map((status) => (
             <MenuItem
               key={status}
@@ -92,6 +106,13 @@ export function BookingActions({ booking, onChanged }: Props) {
           ))}
         </MenuList>
       </CustomPopover>
+
+      <RescheduleDialog
+        booking={booking}
+        open={moving}
+        onClose={() => setMoving(false)}
+        onChanged={onChanged}
+      />
 
       <ConfirmDialog
         open={confirmCancel}

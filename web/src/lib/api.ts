@@ -1,3 +1,4 @@
+import { prisma } from "./prisma";
 import { NextResponse } from "next/server";
 
 function allowedOrigins() {
@@ -25,13 +26,27 @@ export function preflight(req: Request) {
   return new NextResponse(null, { status: 204, headers: corsHeaders(req) });
 }
 
-/** Tiny in-memory rate limiter (per process). Enough for a single-instance spa site. */
-const hits = new Map<string, number[]>();
-export function rateLimit(key: string, limit = 5, windowMs = 10 * 60_000) {
-  const now = Date.now();
-  const arr = (hits.get(key) || []).filter((t) => now - t < windowMs);
-  if (arr.length >= limit) return false;
-  arr.push(now);
-  hits.set(key, arr);
-  return true;
+/**
+ * Fixed-window rate limit stored in D1, so every Worker isolate shares the count.
+ * Fails open: a DB hiccup must not block bookings.
+ */
+export async function rateLimit(key: string, limit = 5, windowMs = 10 * 60_000): Promise<boolean> {
+  const windowStart = Math.floor(Date.now() / windowMs) * windowMs;
+  try {
+    const rows = await prisma.$queryRaw<{ count: number | bigint }[]>`
+      INSERT INTO "RateLimit" ("key", "windowStart", "count") VALUES (${key}, ${windowStart}, 1)
+      ON CONFLICT("key") DO UPDATE SET
+        "count" = CASE WHEN "RateLimit"."windowStart" = excluded."windowStart" THEN "RateLimit"."count" + 1 ELSE 1 END,
+        "windowStart" = excluded."windowStart"
+      RETURNING "count"`;
+    return Number(rows[0]?.count ?? 0) <= limit;
+  } catch (e) {
+    console.error("rateLimit", e);
+    return true;
+  }
+}
+
+/** Drop counters whose window ended more than a day ago (run from cron). */
+export async function pruneRateLimits(now = Date.now()) {
+  return prisma.rateLimit.deleteMany({ where: { windowStart: { lt: BigInt(now - 86_400_000) } } });
 }

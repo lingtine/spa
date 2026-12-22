@@ -119,7 +119,13 @@
     "cancelBooking": "Cancel this booking",
     "cancelConfirm": "Are you sure? The spa will send a cancellation notice on Zalo.",
     "cancelTooLate": "Too late to self-cancel. Please call {phone}.",
-    "cancelled": "Booking cancelled."
+    "cancelled": "Booking cancelled.",
+    "reschedule": "Reschedule",
+    "rescheduleConfirm": "Confirm new time",
+    "rescheduled": "Your booking was moved. We'll confirm via Zalo.",
+    "rescheduleTooLate": "It's too late to reschedule online. Please call {phone}.",
+    "rescheduleLimit": "This booking has been rescheduled the maximum number of times. Please call {phone}.",
+    "keep": "No"
   },
   "admin": {
     "title": "Sen Spa admin",

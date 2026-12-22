@@ -119,7 +119,13 @@
     "cancelBooking": "Hủy lịch này",
     "cancelConfirm": "Bạn chắc chắn muốn hủy? Spa sẽ gửi tin báo hủy qua Zalo.",
     "cancelTooLate": "Đã quá thời hạn tự hủy. Vui lòng gọi hotline {phone}.",
-    "cancelled": "Lịch đã được hủy."
+    "cancelled": "Lịch đã được hủy.",
+    "reschedule": "Đổi lịch",
+    "rescheduleConfirm": "Xác nhận đổi",
+    "rescheduled": "Đã đổi lịch. Spa sẽ gửi tin xác nhận qua Zalo.",
+    "rescheduleTooLate": "Đã quá thời hạn tự đổi lịch. Vui lòng gọi hotline {phone}.",
+    "rescheduleLimit": "Lịch này đã đổi tối đa số lần cho phép. Vui lòng gọi hotline {phone}.",
+    "keep": "Không"
   },
   "admin": {
     "title": "Quản trị Sen Spa",

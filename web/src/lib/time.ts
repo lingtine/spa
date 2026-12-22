@@ -2,14 +2,7 @@ import { formatInTimeZone, toZonedTime } from "date-fns-tz";
 
 export const TZ = "Asia/Ho_Chi_Minh";
 
-export function toMin(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
-export function toHHMM(min: number): string {
-  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-}
+export { toMin, toHHMM } from "./scheduling/engine";
 
 /** Today's date (YYYY-MM-DD) and minutes since midnight in spa time zone. */
 export function nowInSpa(now = new Date()) {

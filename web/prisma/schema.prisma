@@ -43,6 +43,10 @@ model Booking {
   source         String         @default("WEB")
   zaloUserId     String?
   reminderSentAt DateTime?
+  /// PENDING booking stops holding its slot after this time (cron then cancels it).
+  expiresAt       DateTime?
+  cancelReason    String?
+  rescheduleCount Int            @default(0)
   notifications  Notification[]
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -64,6 +68,31 @@ model Setting {
   spaName             String @default("Sen Spa")
   hotline             String @default("0909 123 456")
   address             String @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
+  /// Cleanup minutes blocked after each booking.
+  bufferMin           Int     @default(0)
+  /// How many days ahead customers may book.
+  maxAdvanceDays      Int     @default(60)
+  /// Customer bookings skip PENDING and go straight to CONFIRMED.
+  autoConfirm         Boolean @default(false)
+  /// Unconfirmed PENDING bookings release their slot after this many minutes (0 = never).
+  pendingExpireMin    Int     @default(0)
+}
+
+/// Opening hours per weekday (0 = Sunday … 6 = Saturday).
+model BusinessHours {
+  weekday    Int     @id
+  closed     Boolean @default(false)
+  openTime   String  @default("09:00")
+  closeTime  String  @default("21:00")
+  breakStart String?
+  breakEnd   String?
+}
+
+/// Fixed-window request counters shared by every Worker isolate.
+model RateLimit {
+  key         String @id
+  windowStart BigInt
+  count       Int
 }
 
 model DayOff {

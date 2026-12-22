@@ -1,19 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Page, Header, Button, Input, useNavigate, useSnackbar } from "zmp-ui";
 import { useLocation } from "react-router-dom";
-import { api, type Service, type Slot } from "../api";
+import { api, type Service } from "../api";
 import { useStore } from "../store";
 import { dateLabel, vnd } from "../i18n";
 import ServiceItem from "../components/ServiceItem";
+import SlotPick, { nextDays } from "../components/SlotPick";
 import { loginWithZalo } from "../zalo";
-
-const pad = (n: number) => String(n).padStart(2, "0");
-function nextDays(n: number) {
-  const out: string[] = [];
-  const base = new Date(Date.now() + 7 * 3600_000);
-  for (let i = 0; i < n; i++) { const d = new Date(base.getTime() + i * 86400_000); out.push(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`); }
-  return out;
-}
 
 export default function Booking() {
   const { tr, lang, services, profile, setProfile } = useStore();
@@ -22,9 +15,7 @@ export default function Booking() {
   const preset = new URLSearchParams(useLocation().search).get("service");
   const [service, setService] = useState<Service | null>(null);
   const [step, setStep] = useState(1);
-  const days = useMemo(() => nextDays(14), []);
-  const [date, setDate] = useState(days[0]);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [date, setDate] = useState(() => nextDays(1)[0]);
   const [start, setStart] = useState<string | null>(null);
   const [name, setName] = useState(profile?.name || "");
   const [phone, setPhone] = useState(profile?.phone || "");
@@ -33,7 +24,6 @@ export default function Booking() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { if (preset && !service) { const s = services.find((x) => x.id === preset); if (s) { setService(s); setStep(2); } } }, [preset, services, service]);
-  useEffect(() => { if (!service || step !== 2) return; setSlots(null); api.availability(date, service.id).then((r) => setSlots(r.ok && !r.data.closed ? r.data.slots : [])); }, [date, service, step]);
   useEffect(() => { if (profile) { setName((n) => n || profile.name); setPhone((p) => p || profile.phone || ""); } }, [profile]);
 
   async function useZalo() {
@@ -56,7 +46,6 @@ export default function Booking() {
     } finally { setBusy(false); }
   }
 
-  const open = slots?.filter((s) => s.available).length ?? 0;
   return (
     <Page className="page">
       <Header title={tr.book} showBackIcon={step > 1} onBackClick={() => setStep((s) => Math.max(1, s - 1))} />
@@ -68,12 +57,7 @@ export default function Booking() {
       {step === 2 && service && (
         <>
           <div className="card row"><div><b>{service.name}</b><div className="muted">{service.durationMin} {tr.min}</div></div><div className="price">{vnd(service.price)}</div></div>
-          <h2 className="h2">{tr.pickDate}</h2>
-          <div className="days">{days.map((d) => { const [, , dd] = d.split("-"); const dow = tr.dow[new Date(`${d}T00:00:00+07:00`).getUTCDay()]; return <button type="button" key={d} className={`day ${d === date ? "on" : ""}`} onClick={() => { setDate(d); setStart(null); }}>{dow}<b>{Number(dd)}</b></button>; })}</div>
-          <h2 className="h2">{tr.pickTime} <span className="muted">· {dateLabel(date, lang)}</span></h2>
-          {slots === null ? <div className="muted">…</div> : open === 0 ? <div className="card muted">{tr.noSlots}</div> : (
-            <div className="slots">{slots.map((s) => <button type="button" key={s.start} className={`slot ${start === s.start ? "on" : ""}`} disabled={!s.available} onClick={() => setStart(s.start)}>{s.start}</button>)}</div>
-          )}
+          <SlotPick serviceId={service.id} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} />
           <div className="sticky"><Button fullWidth disabled={!start} onClick={() => setStep(3)}>{tr.next}</Button></div>
         </>
       )}

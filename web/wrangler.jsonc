@@ -27,6 +27,8 @@
     "ZALO_ZNS_TEMPLATE_CONFIRM": "",
     "ZALO_ZNS_TEMPLATE_REMIND": "",
     "ZALO_ZNS_TEMPLATE_CANCEL": "",
+    "ZALO_ZNS_TEMPLATE_CREATED": "",
+    "ZALO_ZNS_TEMPLATE_RESCHEDULE": "",
     "ZALO_APP_ID": "",
     "CORS_ORIGINS": "https://h5.zdn.vn,zbrowser://h5.zdn.vn"
   },

@@ -1,4 +1,4 @@
-import type { DayOff, Settings } from '../api/types';
+import type { DayOff, Settings, BusinessHours } from '../api/types';
 
 import dayjs from 'dayjs';
 import { z as zod } from 'zod';
@@ -18,7 +18,9 @@ import TextField from '@mui/material/TextField';
 import CardHeader from '@mui/material/CardHeader';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
+import Checkbox from '@mui/material/Checkbox';
 import ListItemText from '@mui/material/ListItemText';
+import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { useRequest } from 'src/hooks';
 import { CONFIG } from 'src/global-config';
@@ -45,7 +47,10 @@ export default function SettingsPage() {
       <PageHeader title={t('settings.title')} />
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 8 }}>
-          <SettingsForm />
+          <Stack spacing={3}>
+            <SettingsForm />
+            <BusinessHoursCard />
+          </Stack>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <DayOffs />
@@ -77,6 +82,10 @@ function SettingsForm() {
       bookingLeadMin: int(0),
       reminderHoursBefore: int(1, 72),
       cancelLeadMin: int(0),
+      bufferMin: int(0, 120),
+      maxAdvanceDays: int(1, 365),
+      pendingExpireMin: int(0, 10080),
+      autoConfirm: zod.boolean(),
     })
     .refine((v) => v.openTime < v.closeTime, {
       path: ['closeTime'],
@@ -122,8 +131,6 @@ function SettingsForm() {
     );
   }
 
-  const time = { type: 'time', slotProps: { inputLabel: { shrink: true } } } as const;
-
   return (
     <Form methods={methods} onSubmit={onSubmit}>
       <Card>
@@ -136,17 +143,6 @@ function SettingsForm() {
 
         <CardHeader title={t('settings.hours')} sx={{ pt: 1 }} />
         <Grid container spacing={2.5} sx={{ p: 3 }}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Field.Text name="openTime" label={t('settings.openTime')} disabled={!data} {...time} />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Field.Text
-              name="closeTime"
-              label={t('settings.closeTime')}
-              disabled={!data}
-              {...time}
-            />
-          </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Field.Text
               name="slotMinutes"
@@ -187,6 +183,35 @@ function SettingsForm() {
               disabled={!data}
             />
           </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <Field.Text
+              name="bufferMin"
+              type="number"
+              label={t('settings.bufferMin')}
+              helperText={t('settings.bufferMinHelp')}
+              disabled={!data}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <Field.Text
+              name="maxAdvanceDays"
+              type="number"
+              label={t('settings.maxAdvanceDays')}
+              disabled={!data}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <Field.Text
+              name="pendingExpireMin"
+              type="number"
+              label={t('settings.pendingExpireMin')}
+              helperText={t('settings.pendingExpireMinHelp')}
+              disabled={!data}
+            />
+          </Grid>
+          <Grid size={12}>
+            <Field.Switch name="autoConfirm" label={t('settings.autoConfirm')} disabled={!data} />
+          </Grid>
         </Grid>
 
         <Stack direction="row" justifyContent="flex-end" sx={{ p: 3, pt: 0 }}>
@@ -196,6 +221,110 @@ function SettingsForm() {
         </Stack>
       </Card>
     </Form>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function BusinessHoursCard() {
+  const { t } = useTranslation('spa');
+  const { enqueueSnackbar } = useSnackbar();
+  const errorMessage = useApiErrorMessage();
+  const { data } = useRequest(() => spaApi.businessHours.list(), []);
+  const [rows, setRows] = useState<BusinessHours[] | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (data) setRows(data);
+  }, [data]);
+
+  const patch = (weekday: number, change: Partial<BusinessHours>) =>
+    setRows((list) => list?.map((r) => (r.weekday === weekday ? { ...r, ...change } : r)) ?? null);
+
+  const save = async () => {
+    if (!rows) return;
+    setBusy(true);
+    try {
+      setRows(await spaApi.businessHours.update(rows));
+      enqueueSnackbar(t('common.saved'), { variant: 'success' });
+    } catch (e) {
+      enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const time = {
+    type: 'time',
+    size: 'small',
+    slotProps: { inputLabel: { shrink: true } },
+  } as const;
+
+  return (
+    <Card>
+      <CardHeader title={t('settings.weeklyHours')} subheader={t('settings.weeklyHoursHelp')} />
+      <Stack spacing={1.5} sx={{ p: 3 }}>
+        {WEEK_ORDER.map((weekday) => {
+          const r = rows?.find((x) => x.weekday === weekday);
+          if (!r) return null;
+          return (
+            <Stack
+              key={weekday}
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              alignItems={{ sm: 'center' }}
+            >
+              <Typography sx={{ width: 90, fontWeight: 600 }}>{t(`weekday.${weekday}`)}</Typography>
+              <FormControlLabel
+                sx={{ width: 110 }}
+                control={
+                  <Checkbox
+                    checked={!r.closed}
+                    onChange={(e) => patch(weekday, { closed: !e.target.checked })}
+                  />
+                }
+                label={r.closed ? t('settings.closedDay') : t('settings.openDay')}
+              />
+              <TextField
+                {...time}
+                label={t('settings.openTime')}
+                value={r.openTime}
+                disabled={r.closed}
+                onChange={(e) => patch(weekday, { openTime: e.target.value })}
+              />
+              <TextField
+                {...time}
+                label={t('settings.closeTime')}
+                value={r.closeTime}
+                disabled={r.closed}
+                onChange={(e) => patch(weekday, { closeTime: e.target.value })}
+              />
+              <TextField
+                {...time}
+                label={t('settings.breakStart')}
+                value={r.breakStart ?? ''}
+                disabled={r.closed}
+                onChange={(e) => patch(weekday, { breakStart: e.target.value || null })}
+              />
+              <TextField
+                {...time}
+                label={t('settings.breakEnd')}
+                value={r.breakEnd ?? ''}
+                disabled={r.closed}
+                onChange={(e) => patch(weekday, { breakEnd: e.target.value || null })}
+              />
+            </Stack>
+          );
+        })}
+      </Stack>
+      <Stack direction="row" justifyContent="flex-end" sx={{ p: 3, pt: 0 }}>
+        <Button variant="contained" loading={busy} disabled={!rows} onClick={save}>
+          {t('common.save')}
+        </Button>
+      </Stack>
+    </Card>
   );
 }
 

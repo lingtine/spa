@@ -49,6 +49,7 @@ jobs:
         run: npm run cf-typegen
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
       - name: Check D1 migrations match Prisma schema
         run: |
           npm run db:check \

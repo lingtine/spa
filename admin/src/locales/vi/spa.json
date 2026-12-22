@@ -20,7 +20,11 @@
     "CANCELLED": "Huỷ lịch",
     "NO_SHOW": "Không đến"
   },
-  "source": { "WEB": "Website", "MINIAPP": "Zalo Mini App", "ADMIN": "Admin" },
+  "source": {
+    "WEB": "Website",
+    "MINIAPP": "Zalo Mini App",
+    "ADMIN": "Admin"
+  },
   "common": {
     "all": "Tất cả",
     "today": "Hôm nay",
@@ -42,7 +46,10 @@
     "NOT_FOUND": "Không tìm thấy",
     "SLUG_TAKEN": "Slug đã được dùng",
     "VALIDATION": "Dữ liệu chưa hợp lệ",
-    "default": "Có lỗi xảy ra"
+    "default": "Có lỗi xảy ra",
+    "TOO_FAR": "Quá xa so với số ngày cho phép đặt trước",
+    "TOO_LATE": "Đã quá hạn",
+    "RESCHEDULE_LIMIT": "Đã đổi lịch tối đa số lần"
   },
   "overview": {
     "title": "Tổng quan",
@@ -82,7 +89,9 @@
       "time": "Giờ dạng HH:mm",
       "name": "Tên tối thiểu 2 ký tự",
       "phone": "SĐT 10 số, bắt đầu bằng 0"
-    }
+    },
+    "reschedule": "Đổi lịch",
+    "rescheduled": "Đã đổi lịch {{code}}"
   },
   "services": {
     "title": "Dịch vụ",
@@ -126,7 +135,19 @@
     "dayOffReason": "Lý do",
     "addDayOff": "Thêm ngày nghỉ",
     "noDayOffs": "Chưa có ngày nghỉ",
-    "hoursInvalid": "Giờ mở cửa phải trước giờ đóng cửa"
+    "hoursInvalid": "Giờ mở cửa phải trước giờ đóng cửa",
+    "bufferMin": "Thời gian dọn phòng (phút)",
+    "bufferMinHelp": "Khoá thêm sau mỗi lịch",
+    "maxAdvanceDays": "Đặt trước tối đa (ngày)",
+    "pendingExpireMin": "Lịch chờ tự huỷ sau (phút)",
+    "pendingExpireMinHelp": "0 = không tự huỷ",
+    "autoConfirm": "Tự xác nhận lịch khách đặt (không cần lễ tân bấm xác nhận)",
+    "weeklyHours": "Giờ mở cửa theo thứ",
+    "weeklyHoursHelp": "Có thể đặt giờ nghỉ trưa; để trống nếu không nghỉ",
+    "openDay": "Mở",
+    "closedDay": "Nghỉ",
+    "breakStart": "Nghỉ từ",
+    "breakEnd": "Nghỉ đến"
   },
   "notifications": {
     "title": "Thông báo ZNS",
@@ -140,7 +161,24 @@
     "type": "Loại",
     "result": "Kết quả",
     "payload": "Chi tiết",
-    "types": { "CONFIRM": "Xác nhận", "REMIND": "Nhắc lịch", "CANCEL": "Huỷ" }
+    "types": {
+      "CONFIRM": "Xác nhận",
+      "REMIND": "Nhắc lịch",
+      "CANCEL": "Huỷ",
+      "CREATED": "Đã nhận lịch",
+      "RESCHEDULE": "Đổi lịch"
+    }
   },
-  "account": { "website": "Mở website" }
+  "account": {
+    "website": "Mở website"
+  },
+  "weekday": {
+    "0": "Chủ nhật",
+    "1": "Thứ 2",
+    "2": "Thứ 3",
+    "3": "Thứ 4",
+    "4": "Thứ 5",
+    "5": "Thứ 6",
+    "6": "Thứ 7"
+  }
 }

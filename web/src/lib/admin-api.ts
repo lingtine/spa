@@ -1,7 +1,7 @@
 import { ZodError } from "zod";
 import { corsHeaders, json } from "./api";
 import { verifyAdminToken } from "./auth";
-import { BookingError } from "./booking";
+import { BOOKING_ERROR_STATUS, BookingError } from "./booking";
 
 // API cho admin SPA (booking_spa/admin): xác thực Bearer JWT, CORS theo CORS_ORIGINS.
 
@@ -29,16 +29,6 @@ export async function readJson<T = unknown>(req: Request): Promise<T> {
   }
 }
 
-const BOOKING_STATUS: Record<BookingError["code"], number> = {
-  SLOT_TAKEN: 409,
-  DAY_OFF: 409,
-  PAST: 409,
-  TOO_LATE: 409,
-  INVALID_STATE: 409,
-  SERVICE_NOT_FOUND: 404,
-  NOT_FOUND: 404,
-};
-
 type Handler<C> = (req: Request, ctx: C & { admin: { username: string } }) => Promise<Response>;
 
 /** Bọc route admin: kiểm tra token, đổi lỗi nghiệp vụ thành JSON { error, message } kèm mã HTTP. */
@@ -56,7 +46,7 @@ export function adminRoute<C = { params: Promise<Record<string, string>> }>(hand
       return await handler(req, { ...ctx, admin });
     } catch (e) {
       if (e instanceof HttpError) return adminJson(req, { error: e.code, message: e.code }, { status: e.status });
-      if (e instanceof BookingError) return adminJson(req, { error: e.code, message: e.message }, { status: BOOKING_STATUS[e.code] });
+      if (e instanceof BookingError) return adminJson(req, { error: e.code, message: e.message }, { status: BOOKING_ERROR_STATUS[e.code] });
       if (e instanceof ZodError) return adminJson(req, { error: "VALIDATION", message: "Validation failed", errors: e.flatten().fieldErrors }, { status: 422 });
       console.error(e);
       return adminJson(req, { error: "SERVER", message: "Server error" }, { status: 500 });

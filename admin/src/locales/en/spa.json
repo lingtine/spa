@@ -20,7 +20,11 @@
     "CANCELLED": "Cancel booking",
     "NO_SHOW": "No-show"
   },
-  "source": { "WEB": "Website", "MINIAPP": "Zalo Mini App", "ADMIN": "Admin" },
+  "source": {
+    "WEB": "Website",
+    "MINIAPP": "Zalo Mini App",
+    "ADMIN": "Admin"
+  },
   "common": {
     "all": "All",
     "today": "Today",
@@ -42,7 +46,10 @@
     "NOT_FOUND": "Not found",
     "SLUG_TAKEN": "Slug is already used",
     "VALIDATION": "Invalid data",
-    "default": "Something went wrong"
+    "default": "Something went wrong",
+    "TOO_FAR": "Too far ahead",
+    "TOO_LATE": "Too late",
+    "RESCHEDULE_LIMIT": "Reschedule limit reached"
   },
   "overview": {
     "title": "Overview",
@@ -82,7 +89,9 @@
       "time": "Use HH:mm",
       "name": "At least 2 characters",
       "phone": "10 digits starting with 0"
-    }
+    },
+    "reschedule": "Reschedule",
+    "rescheduled": "Rescheduled {{code}}"
   },
   "services": {
     "title": "Services",
@@ -126,7 +135,19 @@
     "dayOffReason": "Reason",
     "addDayOff": "Add day off",
     "noDayOffs": "No days off",
-    "hoursInvalid": "Opening time must be before closing time"
+    "hoursInvalid": "Opening time must be before closing time",
+    "bufferMin": "Cleanup buffer (min)",
+    "bufferMinHelp": "Blocked after each booking",
+    "maxAdvanceDays": "Book up to (days ahead)",
+    "pendingExpireMin": "Release unconfirmed after (min)",
+    "pendingExpireMinHelp": "0 = never",
+    "autoConfirm": "Auto-confirm customer bookings",
+    "weeklyHours": "Opening hours by weekday",
+    "weeklyHoursHelp": "Optional lunch break; leave empty for none",
+    "openDay": "Open",
+    "closedDay": "Closed",
+    "breakStart": "Break from",
+    "breakEnd": "Break to"
   },
   "notifications": {
     "title": "ZNS notifications",
@@ -140,7 +161,24 @@
     "type": "Type",
     "result": "Result",
     "payload": "Details",
-    "types": { "CONFIRM": "Confirm", "REMIND": "Reminder", "CANCEL": "Cancel" }
+    "types": {
+      "CONFIRM": "Confirm",
+      "REMIND": "Reminder",
+      "CANCEL": "Cancel",
+      "CREATED": "Received",
+      "RESCHEDULE": "Rescheduled"
+    }
   },
-  "account": { "website": "Open website" }
+  "account": {
+    "website": "Open website"
+  },
+  "weekday": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  }
 }

@@ -2,9 +2,10 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getSettings } from "./settings";
-import { isSlotFree } from "./availability";
 import { nowInSpa, spaDateTime, toHHMM, toMin } from "./time";
-import { onBookingCancelled, onBookingConfirmed } from "./zns/events";
+import { checkSlot, type SlotReason } from "./scheduling/engine";
+import { loadDay } from "./scheduling/load";
+import { onBookingCancelled, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
 
 export const phoneSchema = z.string().trim().regex(/^0\d{9}$/, "phone");
 
@@ -22,9 +23,37 @@ export const createBookingSchema = z.object({
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
+export const rescheduleSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+});
+
+/** Customer self-service reschedules per booking. */
+export const MAX_RESCHEDULES = 2;
+
+export type BookingErrorCode =
+  | "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_FAR" | "TOO_LATE"
+  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT";
+
 export class BookingError extends Error {
-  constructor(public code: "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_LATE" | "NOT_FOUND" | "INVALID_STATE", message?: string) {
+  constructor(public code: BookingErrorCode, message?: string) {
     super(message ?? code);
+  }
+}
+
+/** HTTP status for each business error (public and admin APIs). */
+export const BOOKING_ERROR_STATUS: Record<BookingErrorCode, number> = {
+  SLOT_TAKEN: 409, DAY_OFF: 409, PAST: 409, TOO_FAR: 409, TOO_LATE: 409, INVALID_STATE: 409, RESCHEDULE_LIMIT: 409,
+  SERVICE_NOT_FOUND: 404, NOT_FOUND: 404,
+};
+
+function errorFor(reason: SlotReason | undefined): BookingError {
+  switch (reason) {
+    case "DAY_OFF":
+    case "CLOSED": return new BookingError("DAY_OFF");
+    case "PAST": return new BookingError("PAST");
+    case "TOO_FAR": return new BookingError("TOO_FAR");
+    default: return new BookingError("SLOT_TAKEN");
   }
 }
 
@@ -35,28 +64,31 @@ function genCode() {
   return `SPA-${s}`;
 }
 
+/**
+ * D1 has no interactive transactions: check, write, then re-check with our own row
+ * excluded and undo the write if a concurrent request took the last place. D1
+ * serialises writes, so the post-write check is authoritative.
+ */
+async function stillFits(id: string, date: string, serviceId: string, startTime: string) {
+  const day = await loadDay(date, serviceId, { excludeBookingId: id, ignoreLead: true });
+  return !!day && checkSlot(day.input, startTime).ok;
+}
+
 export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean } = {}) {
-  const [settings, service, dayOff] = await Promise.all([
-    getSettings(),
-    prisma.service.findUnique({ where: { id: input.serviceId } }),
-    prisma.dayOff.findUnique({ where: { date: input.date } }),
-  ]);
-  if (!service || !service.active) throw new BookingError("SERVICE_NOT_FOUND");
-  if (dayOff) throw new BookingError("DAY_OFF");
+  const day = await loadDay(input.date, input.serviceId, { ignoreLead: opts.skipLeadCheck });
+  if (!day) throw new BookingError("SERVICE_NOT_FOUND");
+  const { settings, service } = day;
+  const check = checkSlot(day.input, input.startTime);
+  if (!check.ok) throw errorFor(check.reason);
 
-  const startMin = toMin(input.startTime);
-  const endMin = startMin + service.durationMin;
-  if (startMin < toMin(settings.openTime) || endMin > toMin(settings.closeTime)) throw new BookingError("SLOT_TAKEN");
-  if (!opts.skipLeadCheck) {
-    const { date: today, minutes } = nowInSpa();
-    if (input.date < today || (input.date === today && startMin < minutes + settings.bookingLeadMin)) throw new BookingError("PAST");
+  const endTime = toHHMM(toMin(input.startTime) + service.durationMin);
+  const status = input.source === "ADMIN" || settings.autoConfirm ? "CONFIRMED" : "PENDING";
+  let expiresAt: Date | null = null;
+  if (status === "PENDING" && settings.pendingExpireMin > 0) {
+    const hold = Date.now() + settings.pendingExpireMin * 60_000;
+    expiresAt = new Date(Math.min(hold, spaDateTime(input.date, input.startTime).getTime()));
   }
-  const endTime = toHHMM(endMin);
 
-  // D1 has no interactive transactions: check, insert, then re-check and roll back
-  // our own row if a concurrent request filled the slot first. D1 serialises writes,
-  // so the post-insert count is authoritative.
-  if (!(await isSlotFree(prisma, input.date, input.startTime, endTime, settings.capacity))) throw new BookingError("SLOT_TAKEN");
   let created;
   for (let attempt = 0; attempt < 5 && !created; attempt++) {
     try {
@@ -74,7 +106,8 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
           locale: input.locale,
           source: input.source,
           zaloUserId: input.zaloUserId ?? null,
-          status: input.source === "ADMIN" ? "CONFIRMED" : "PENDING",
+          status,
+          expiresAt,
         },
         include: { service: true },
       });
@@ -84,13 +117,12 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
     }
   }
   if (!created) throw new Error("code collision");
-  const overlapping = await prisma.booking.count({
-    where: { date: input.date, status: { in: ["PENDING", "CONFIRMED"] }, startTime: { lt: endTime }, endTime: { gt: input.startTime } },
-  });
-  if (overlapping > settings.capacity) {
+  if (!(await stillFits(created.id, created.date, created.serviceId, created.startTime))) {
     await prisma.booking.delete({ where: { id: created.id } });
     throw new BookingError("SLOT_TAKEN");
   }
+  if (status === "CONFIRMED") await onBookingConfirmed(created);
+  else await onBookingCreated(created);
   return created;
 }
 
@@ -104,13 +136,24 @@ const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   NO_SHOW: [],
 };
 
-export async function changeStatus(id: string, next: BookingStatus) {
+export async function changeStatus(id: string, next: BookingStatus, opts: { cancelReason?: string; notify?: boolean } = {}) {
   const booking = await prisma.booking.findUnique({ where: { id }, include: { service: true } });
   if (!booking) throw new BookingError("NOT_FOUND");
   if (!TRANSITIONS[booking.status as BookingStatus].includes(next)) throw new BookingError("INVALID_STATE", `${booking.status} → ${next}`);
-  const updated = await prisma.booking.update({ where: { id }, data: { status: next }, include: { service: true } });
-  if (next === "CONFIRMED") await onBookingConfirmed(updated);
-  if (next === "CANCELLED") await onBookingCancelled(updated);
+  const updated = await prisma.booking.update({
+    where: { id },
+    data: {
+      status: next,
+      // Confirmed bookings hold their slot for good.
+      ...(next === "CONFIRMED" ? { expiresAt: null } : {}),
+      ...(next === "CANCELLED" ? { cancelReason: opts.cancelReason ?? "ADMIN" } : {}),
+    },
+    include: { service: true },
+  });
+  if (opts.notify !== false) {
+    if (next === "CONFIRMED") await onBookingConfirmed(updated);
+    if (next === "CANCELLED") await onBookingCancelled(updated);
+  }
   return updated;
 }
 
@@ -118,12 +161,85 @@ export async function lookupBooking(code: string, phone: string) {
   return prisma.booking.findFirst({ where: { code: code.trim().toUpperCase(), phone: phone.trim() }, include: { service: true } });
 }
 
+async function assertBeforeCutoff(date: string, startTime: string) {
+  const settings = await getSettings();
+  const startsAt = spaDateTime(date, startTime).getTime();
+  if (startsAt - Date.now() < settings.cancelLeadMin * 60_000) throw new BookingError("TOO_LATE");
+}
+
 /** Customer self-cancel: must be before cancelLeadMin ahead of start. */
 export async function customerCancel(code: string, phone: string) {
   const booking = await lookupBooking(code, phone);
   if (!booking) throw new BookingError("NOT_FOUND");
-  const settings = await getSettings();
-  const startsAt = spaDateTime(booking.date, booking.startTime).getTime();
-  if (startsAt - Date.now() < settings.cancelLeadMin * 60_000) throw new BookingError("TOO_LATE");
-  return changeStatus(booking.id, "CANCELLED");
+  await assertBeforeCutoff(booking.date, booking.startTime);
+  return changeStatus(booking.id, "CANCELLED", { cancelReason: "CUSTOMER" });
+}
+
+/**
+ * Move a booking to another date/time. Customers: same cutoff as cancelling and at most
+ * MAX_RESCHEDULES times. Admin: no cutoff, lead time or limit.
+ */
+export async function rescheduleBooking(id: string, to: { date: string; startTime: string }, opts: { admin?: boolean } = {}) {
+  const booking = await prisma.booking.findUnique({ where: { id }, include: { service: true } });
+  if (!booking) throw new BookingError("NOT_FOUND");
+  if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") throw new BookingError("INVALID_STATE");
+  if (!opts.admin) {
+    await assertBeforeCutoff(booking.date, booking.startTime);
+    if (booking.rescheduleCount >= MAX_RESCHEDULES) throw new BookingError("RESCHEDULE_LIMIT");
+  }
+
+  const day = await loadDay(to.date, booking.serviceId, { excludeBookingId: id, ignoreLead: opts.admin });
+  if (!day) throw new BookingError("SERVICE_NOT_FOUND");
+  const check = checkSlot(day.input, to.startTime);
+  if (!check.ok) throw errorFor(check.reason);
+
+  const previous = { date: booking.date, startTime: booking.startTime, endTime: booking.endTime, rescheduleCount: booking.rescheduleCount, reminderSentAt: booking.reminderSentAt };
+  const updated = await prisma.booking.update({
+    where: { id },
+    data: {
+      date: to.date,
+      startTime: to.startTime,
+      endTime: toHHMM(toMin(to.startTime) + booking.service.durationMin),
+      rescheduleCount: opts.admin ? booking.rescheduleCount : booking.rescheduleCount + 1,
+      reminderSentAt: null,
+    },
+    include: { service: true },
+  });
+  if (!(await stillFits(id, updated.date, updated.serviceId, updated.startTime))) {
+    await prisma.booking.update({ where: { id }, data: previous });
+    throw new BookingError("SLOT_TAKEN");
+  }
+  await onBookingRescheduled(updated);
+  return updated;
+}
+
+export async function customerReschedule(code: string, phone: string, to: { date: string; startTime: string }) {
+  const booking = await lookupBooking(code, phone);
+  if (!booking) throw new BookingError("NOT_FOUND");
+  return rescheduleBooking(booking.id, to);
+}
+
+/**
+ * Cancel PENDING bookings whose hold expired (customer is told) and PENDING bookings
+ * nobody confirmed before they started (silently).
+ */
+export async function expirePending(now = new Date()) {
+  const { date: today, minutes } = nowInSpa(now);
+  const nowHHMM = toHHMM(minutes);
+  const stale = await prisma.booking.findMany({
+    where: {
+      status: "PENDING",
+      OR: [{ expiresAt: { lte: now } }, { date: { lt: today } }, { date: today, startTime: { lte: nowHHMM } }],
+    },
+    select: { id: true, expiresAt: true },
+  });
+  for (const b of stale) {
+    const held = !!b.expiresAt && b.expiresAt <= now;
+    try {
+      await changeStatus(b.id, "CANCELLED", { cancelReason: "EXPIRED", notify: held });
+    } catch (e) {
+      if (!(e instanceof BookingError)) throw e; // confirmed meanwhile
+    }
+  }
+  return { expired: stale.length };
 }

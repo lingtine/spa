@@ -90,6 +90,8 @@ export async function saveSettingsAction(formData: FormData) {
     cancelLeadMin: z.coerce.number().int().min(0),
   }).parse(Object.fromEntries(formData.entries()));
   await prisma.setting.upsert({ where: { id: 1 }, update: s, create: { id: 1, ...s } });
+  // This legacy form has a single open/close pair: apply it to every weekday.
+  await prisma.businessHours.updateMany({ data: { openTime: s.openTime, closeTime: s.closeTime } });
   revalidatePath(`/${locale}`, "layout");
 }
 

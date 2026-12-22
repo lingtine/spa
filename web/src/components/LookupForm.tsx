@@ -3,8 +3,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatDateLong, formatVND } from "@/lib/time";
 import type { PublicBooking } from "@/lib/serialize";
+import SlotPicker, { todayStr } from "./SlotPicker";
 
-export default function LookupForm({ locale, hotline }: { locale: string; hotline: string }) {
+const MAX_RESCHEDULES = 2;
+
+export default function LookupForm({ locale, hotline, maxAdvanceDays }: { locale: string; hotline: string; maxAdvanceDays?: number }) {
   const t = useTranslations("booking");
   const st = useTranslations("status");
   const [code, setCode] = useState("");
@@ -13,6 +16,9 @@ export default function LookupForm({ locale, hotline }: { locale: string; hotlin
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [newDate, setNewDate] = useState(todayStr());
+  const [newStart, setNewStart] = useState<string | null>(null);
 
   async function lookup(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null); setBooking(null);
@@ -31,12 +37,25 @@ export default function LookupForm({ locale, hotline }: { locale: string; hotlin
     else if (data.error === "TOO_LATE") setMsg(t("cancelTooLate", { phone: hotline }));
     else setMsg(t("errGeneric"));
   }
+  async function reschedule() {
+    if (!booking || !newStart) return;
+    setBusy(true); setMsg(null);
+    const res = await fetch(`/api/bookings/${booking.code}/reschedule`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, date: newDate, startTime: newStart }) });
+    const data = (await res.json()) as { booking: PublicBooking; error?: string };
+    setBusy(false);
+    if (res.ok) { setBooking(data.booking); setMoving(false); setNewStart(null); setMsg(t("rescheduled")); }
+    else if (data.error === "TOO_LATE") setMsg(t("rescheduleTooLate", { phone: hotline }));
+    else if (data.error === "RESCHEDULE_LIMIT") setMsg(t("rescheduleLimit", { phone: hotline }));
+    else if (res.status === 409) { setMsg(t("errSlotTaken")); setNewStart(null); }
+    else setMsg(t("errGeneric"));
+  }
   const canCancel = booking && (booking.status === "PENDING" || booking.status === "CONFIRMED");
+  const canMove = canCancel && booking.rescheduleCount < MAX_RESCHEDULES;
   return (
     <div>
       <h1 className="font-display text-3xl font-bold">{t("lookupTitle")}</h1>
       <p className="mt-2 text-muted">{t("lookupLede")}</p>
-      <form onSubmit={lookup} className="card mt-6 grid gap-4 p-5">
+      <form onSubmit={lookup} className="card mt-6 grid max-w-lg gap-4 p-5">
         <div><label htmlFor="code" className="label">{t("code")}</label><input id="code" className="input uppercase" value={code} onChange={(e) => setCode(e.target.value)} placeholder="SPA-XXXX" required /></div>
         <div><label htmlFor="phone" className="label">{t("phone")}</label><input id="phone" className="input tabular" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} required /></div>
         <button className="btn-primary" disabled={busy}>{t("lookupBtn")}</button>
@@ -50,11 +69,25 @@ export default function LookupForm({ locale, hotline }: { locale: string; hotlin
             <div className="flex justify-between"><dt className="text-muted">{t("step2")}</dt><dd className="font-medium">{formatDateLong(booking.date, locale)} · {booking.startTime}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold">{formatVND(booking.service.price)}</dd></div>
           </dl>
-          {canCancel && !confirming && <button type="button" className="btn-danger mt-4" onClick={() => setConfirming(true)}>{t("cancelBooking")}</button>}
+          {canCancel && !confirming && !moving && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {canMove && <button type="button" className="btn-primary" onClick={() => { setMoving(true); setNewDate(booking.date < todayStr() ? todayStr() : booking.date); setNewStart(null); }}>{t("reschedule")}</button>}
+              <button type="button" className="btn-danger" onClick={() => setConfirming(true)}>{t("cancelBooking")}</button>
+            </div>
+          )}
+          {moving && (
+            <div className="mt-4 border-t border-line pt-4">
+              <SlotPicker serviceId={booking.serviceId} date={newDate} onDate={(d) => { setNewDate(d); setNewStart(null); }} start={newStart} onStart={setNewStart} locale={locale} maxAdvanceDays={maxAdvanceDays} />
+              <div className="mt-4 flex gap-2">
+                <button type="button" className="btn-primary" disabled={!newStart || busy} onClick={reschedule}>{t("rescheduleConfirm")}{newStart ? `: ${formatDateLong(newDate, locale)} · ${newStart}` : ""}</button>
+                <button type="button" className="btn-ghost" onClick={() => setMoving(false)}>{t("keep")}</button>
+              </div>
+            </div>
+          )}
           {canCancel && confirming && (
             <div className="mt-4 rounded-xl border border-bad/40 bg-bad/5 p-4">
               <p>{t("cancelConfirm")}</p>
-              <div className="mt-3 flex gap-2"><button type="button" className="btn-danger" disabled={busy} onClick={cancel}>{t("cancelBooking")}</button><button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>Không</button></div>
+              <div className="mt-3 flex gap-2"><button type="button" className="btn-danger" disabled={busy} onClick={cancel}>{t("cancelBooking")}</button><button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>{t("keep")}</button></div>
             </div>
           )}
         </div>

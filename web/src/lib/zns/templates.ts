@@ -1,13 +1,15 @@
 import type { Booking, Service, Setting } from "@prisma/client";
 import { formatDateLong, formatVND } from "../time";
 
-export type ZnsType = "CONFIRM" | "REMIND" | "CANCEL";
+export type ZnsType = "CREATED" | "CONFIRM" | "REMIND" | "CANCEL" | "RESCHEDULE";
 
 export function templateIdFor(type: ZnsType): string | undefined {
   const map: Record<ZnsType, string | undefined> = {
+    CREATED: process.env.ZALO_ZNS_TEMPLATE_CREATED,
     CONFIRM: process.env.ZALO_ZNS_TEMPLATE_CONFIRM,
     REMIND: process.env.ZALO_ZNS_TEMPLATE_REMIND,
     CANCEL: process.env.ZALO_ZNS_TEMPLATE_CANCEL,
+    RESCHEDULE: process.env.ZALO_ZNS_TEMPLATE_RESCHEDULE,
   };
   return map[type] || undefined;
 }

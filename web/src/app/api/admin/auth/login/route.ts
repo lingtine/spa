@@ -10,7 +10,7 @@ const schema = z.object({ username: z.string().max(100), password: z.string().ma
 
 export const POST = adminRoute(async (req) => {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (!rateLimit(`admin-login:${ip}`, 10)) return adminJson(req, { error: "RATE_LIMITED", message: "Too many attempts" }, { status: 429 });
+  if (!(await rateLimit(`admin-login:${ip}`, 10))) return adminJson(req, { error: "RATE_LIMITED", message: "Too many attempts" }, { status: 429 });
 
   const { username, password } = schema.parse(await readJson(req));
   const result = checkCredentials(username, password);
