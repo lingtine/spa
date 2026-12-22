@@ -106,6 +106,14 @@ const MuiDataGrid: Components<Theme>['MuiDataGrid'] = {
         scrollbarColor: `${varAlpha(theme.vars.palette.text.disabledChannel, 0.4)} ${varAlpha(theme.vars.palette.text.disabledChannel, 0.08)}`,
         '& .MuiDataGrid-filler > div': { borderTopStyle: 'dashed' },
         '& .MuiDataGrid-topContainer::after': { height: 0 },
+        // Auto-height rows (getRowHeight={() => 'auto'}): centre every cell vertically with even
+        // padding, so one-line cells line up with two-line ones (name + phone, service + price).
+        '& .MuiDataGrid-row--dynamicHeight > .MuiDataGrid-cell': {
+          display: 'flex',
+          alignItems: 'center',
+          paddingTop: theme.spacing(1.5),
+          paddingBottom: theme.spacing(1.5),
+        },
         '& .MuiDataGrid-virtualScrollerContent': {
           '& .MuiDataGrid-row': {
             '&:hover': {

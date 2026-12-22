@@ -243,7 +243,7 @@ export default function NotificationsPage() {
             minWidth: 170,
             valueGetter: (_v, r) => r.booking?.customerName,
             renderCell: ({ row }) => (
-              <Stack sx={{ py: 1, lineHeight: 1.4 }}>
+              <Stack sx={{ lineHeight: 1.4 }}>
                 <Typography variant="body2">{row.booking?.customerName}</Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   {row.booking?.phone}
@@ -258,7 +258,7 @@ export default function NotificationsPage() {
             minWidth: 200,
             valueGetter: (_v, r) => r.booking?.code,
             renderCell: ({ row }) => (
-              <Stack sx={{ py: 1, lineHeight: 1.4 }}>
+              <Stack sx={{ lineHeight: 1.4 }}>
                 <Typography variant="body2">{serviceName(row.booking?.service)}</Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   {formatDate(row.booking?.date)} {row.booking?.startTime} · {row.booking?.code}

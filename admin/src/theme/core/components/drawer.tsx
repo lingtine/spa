@@ -9,6 +9,11 @@ const MuiDrawer: Components<Theme>['MuiDrawer'] = {
    * STYLE
    *************************************** */
   styleOverrides: {
+    // The dashboard nav sits at zIndex.drawer + 1 (layouts/core/css-vars.ts), so a temporary
+    // drawer (booking detail, account, settings) must go above it or the nav stays undimmed on top.
+    root: ({ ownerState, theme }) => ({
+      ...((ownerState.variant ?? 'temporary') === 'temporary' && { zIndex: theme.zIndex.drawer + 2 }),
+    }),
     paperAnchorRight: ({ ownerState, theme }) => ({
       ...(ownerState.variant === 'temporary' && {
         ...theme.mixins.paperStyles(theme),

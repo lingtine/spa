@@ -233,7 +233,7 @@ export default function BookingsPage() {
 
   const deposit = (row: Booking) =>
     row.depositAmount > 0 ? (
-      <Stack sx={{ py: 1, lineHeight: 1.4 }} alignItems="flex-start">
+      <Stack sx={{ lineHeight: 1.4 }} alignItems="flex-start">
         <Label variant="soft" color={PAYMENT_COLOR[row.paymentStatus]}>
           {t(`payment.${row.paymentStatus}`)}
         </Label>
@@ -376,9 +376,9 @@ export default function BookingsPage() {
             {
               field: 'code',
               headerName: t('bookings.code'),
-              width: 110,
+              width: 124,
               renderCell: ({ value }) => (
-                <Typography variant="subtitle2" sx={{ fontFamily: 'monospace' }}>
+                <Typography variant="subtitle2" noWrap sx={{ fontFamily: 'monospace' }}>
                   {value}
                 </Typography>
               ),
@@ -386,23 +386,23 @@ export default function BookingsPage() {
             {
               field: 'date',
               headerName: t('bookings.date'),
-              width: 110,
+              width: 108,
               valueFormatter: (v: string) => formatDate(v),
             },
             {
               field: 'startTime',
               headerName: t('bookings.time'),
-              width: 110,
+              width: 112,
               valueGetter: (_v, r) => `${r.startTime}–${r.endTime}`,
             },
             {
               field: 'customerName',
               headerName: t('bookings.customer'),
               flex: 1,
-              minWidth: 180,
+              minWidth: 170,
               renderCell: ({ row }) => (
-                <Stack sx={{ py: 1, lineHeight: 1.4 }}>
-                  <Typography variant="body2">{row.customerName}</Typography>
+                <Stack sx={{ minWidth: 0, lineHeight: 1.4 }}>
+                  <Typography variant="body2" noWrap title={row.customerName}>{row.customerName}</Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {row.phone}
                   </Typography>
@@ -413,11 +413,11 @@ export default function BookingsPage() {
               field: 'service',
               headerName: t('bookings.service'),
               flex: 1,
-              minWidth: 180,
+              minWidth: 200,
               valueGetter: (_v, r) => serviceName(r.service),
               renderCell: ({ row }) => (
-                <Stack sx={{ py: 1, lineHeight: 1.4 }}>
-                  <Typography variant="body2">{serviceName(row.service)}</Typography>
+                <Stack sx={{ minWidth: 0, lineHeight: 1.4 }}>
+                  <Typography variant="body2" noWrap title={serviceName(row.service)}>{serviceName(row.service)}</Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {formatVND(row.service?.price ?? 0)}
                   </Typography>
@@ -450,7 +450,26 @@ export default function BookingsPage() {
               width: 140,
               renderCell: ({ row }) => <BookingStatusLabel status={row.status} />,
             },
-            { field: 'note', headerName: t('bookings.note'), flex: 1, minWidth: 140 },
+            {
+              field: 'note',
+              headerName: t('bookings.note'),
+              flex: 1,
+              minWidth: 160,
+              renderCell: ({ value }) =>
+                value ? (
+                  <Typography
+                    variant="body2"
+                    title={value}
+                    sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                  >
+                    {value}
+                  </Typography>
+                ) : (
+                  <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+                    —
+                  </Typography>
+                ),
+            },
             {
               field: 'actions',
               headerName: '',
