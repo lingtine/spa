@@ -297,7 +297,18 @@
     "manageBooking": "Look up / reschedule / cancel",
     "calendarEvent": "{service} at {spa}",
     "calendarDetails": "Booking code: {code}. Hotline: {phone}",
-    "emailLabel": "Email"
+    "emailLabel": "Email",
+    "helpTitle": "Need help?",
+    "helpWhere": "Where is my booking code?",
+    "helpWhereText": "In the confirmation sent via Zalo and on the booking success page, in the form SPA-XXXXXX.",
+    "helpForgot": "Forgot your code?",
+    "helpForgotText": "Call our hotline and we will look it up with the phone number you booked with.",
+    "helpNew": "No booking yet?",
+    "helpNewText": "Booking online takes about 2 minutes.",
+    "lookupAnother": "Look up another",
+    "lookingUp": "Searching…",
+    "resultTitle": "Your booking",
+    "manage": "Change or cancel"
   },
   "review": {
     "title": "Rate your visit",
