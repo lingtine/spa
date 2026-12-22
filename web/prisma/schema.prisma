@@ -103,6 +103,9 @@ model Setting {
   depositValue         Int     @default(30)
   /// Unpaid deposit holds release the slot after this many minutes.
   depositExpireMin     Int     @default(15)
+  /// Shown in the Mini App (Profile > Privacy policy / Terms of use). Plain text, blank lines split paragraphs.
+  privacyPolicy        String  @default("")
+  termsOfUse           String  @default("")
 }
 
 /// Opening hours per weekday (0 = Sunday … 6 = Saturday).
@@ -213,6 +216,9 @@ model Customer {
   name        String
   email       String?
   zaloUserId  String?
+  /// Self-service profile from the Mini App: YYYY-MM-DD, FEMALE | MALE | OTHER.
+  birthday    String?
+  gender      String?
   note        String?
   visitCount  Int       @default(0)
   noShowCount Int       @default(0)

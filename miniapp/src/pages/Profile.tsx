@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Page, Header, Button, Icon, useSnackbar } from "zmp-ui";
-import { spaToday } from "../api";
+import { useEffect, useState } from "react";
+import { Page, Header, Button, Icon, useNavigate, useSnackbar } from "zmp-ui";
+import { api, getSession, spaToday } from "../api";
 import { useStore } from "../store";
-import { fmt, vnd } from "../i18n";
 import LangSwitch from "../components/LangSwitch";
 import { Skeleton } from "../components/States";
 import { callHotline, chatWithOA, followSpaOA, loginWithZalo, openMaps, ZaloLoginError } from "../zalo";
@@ -12,18 +11,23 @@ const VERSION = "1.1.0";
 export default function Profile() {
   const { tr, settings, profile, setProfile } = useStore();
   const { openSnackbar } = useSnackbar();
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  // Signed in from an earlier visit: load the full saved profile (email, birthday…).
+  useEffect(() => { if (getSession()) api.profile().then((r) => { if (r.ok && r.data.profile) setProfile(r.data.profile); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const today = spaToday().weekday;
 
   async function signIn() {
     setBusy(true);
-    try { setProfile((await loginWithZalo(true)).profile); }
+    try {
+      setProfile((await loginWithZalo(true)).profile);
+      const r = await api.profile();
+      if (r.ok && r.data.profile) setProfile(r.data.profile);
+    }
     catch (e) { openSnackbar({ type: "error", text: e instanceof ZaloLoginError && e.reason === "token" ? tr.zaloTokenFail : tr.zaloAuthFail }); }
     finally { setBusy(false); }
   }
 
-  const lead = (m: number) => (m % 60 === 0 ? `${m / 60} ${tr.hoursUnit}` : `${m} ${tr.minUnit}`);
-  const dep = settings?.deposit;
   // Monday first, like a printed opening-hours board.
   const week = settings?.weekHours ? [...settings.weekHours].sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7)) : [];
 
@@ -34,7 +38,10 @@ export default function Profile() {
       <section className="card me">
         <span className="me-av">{profile ? profile.name.trim().charAt(0).toUpperCase() : <Icon icon="zi-user" size={26} />}</span>
         {profile ? (
-          <span className="me-text"><b>{profile.name}</b><span className="muted">{profile.phone || "—"}</span></span>
+          <span className="me-text">
+            <b>{profile.name}</b><span className="muted">{profile.phone || "—"}</span>
+            <Button size="small" variant="secondary" style={{ marginTop: 10, alignSelf: "flex-start" }} onClick={() => navigate("/profile/edit")}>{tr.editProfile}</Button>
+          </span>
         ) : (
           <span className="me-text">
             <b>{tr.guest}</b>
@@ -43,6 +50,25 @@ export default function Profile() {
           </span>
         )}
       </section>
+
+      {profile && (
+        <>
+          <h2 className="h2">{tr.account}</h2>
+          <button type="button" className="card menu menu-card" onClick={() => navigate("/profile/edit")}>
+            {[
+              { icon: "zi-call", label: tr.phone, value: profile.phone },
+              { icon: "zi-chat", label: tr.email, value: profile.email },
+              { icon: "zi-calendar", label: tr.birthday, value: profile.birthday ? profile.birthday.split("-").reverse().join("/") : null },
+              { icon: "zi-user", label: tr.gender, value: profile.gender ? { FEMALE: tr.genderF, MALE: tr.genderM, OTHER: tr.genderO }[profile.gender] : null },
+            ].map((r) => (
+              <span key={r.label} className="menu-row">
+                <span className="info-ic"><Icon icon={r.icon as "zi-call"} size={18} /></span>
+                <span className="menu-text"><span className="muted">{r.label}</span><b className={r.value ? "" : "unset"}>{r.value || tr.notSet}</b></span>
+              </span>
+            ))}
+          </button>
+        </>
+      )}
 
       <h2 className="h2">{tr.contact}</h2>
       {!settings ? <Skeleton rows={1} height={180} /> : (
@@ -84,16 +110,16 @@ export default function Profile() {
         </>
       )}
 
-      {settings && (
-        <>
-          <h2 className="h2">{tr.policy}</h2>
-          <ul className="card policy">
-            <li>{fmt(tr.policyCancel, { lead: lead(settings.cancelLeadMin) })}</li>
-            <li>{fmt(tr.policyReschedule, { n: settings.maxReschedules })}</li>
-            <li>{dep?.mode === "ALL" ? fmt(tr.policyDeposit, { value: dep.type === "PERCENT" ? `${dep.value}%` : vnd(dep.value), min: dep.expireMin }) : dep?.mode === "NO_SHOW" ? tr.depositMaybe : tr.policyNoDeposit}</li>
-          </ul>
-        </>
-      )}
+      <h2 className="h2">{tr.policies}</h2>
+      <div className="card menu">
+        {([["booking", "zi-calendar", tr.policy], ["privacy", "zi-lock", tr.privacy], ["terms", "zi-note", tr.terms]] as const).map(([k, icon, label]) => (
+          <button key={k} type="button" className="menu-row" onClick={() => navigate(`/policy/${k}`)}>
+            <span className="info-ic"><Icon icon={icon} size={18} /></span>
+            <span className="menu-text"><b>{label}</b></span>
+            <Icon icon="zi-chevron-right" size={18} className="svc-go" />
+          </button>
+        ))}
+      </div>
 
       <h2 className="h2">{tr.prefs}</h2>
       <div className="card menu">

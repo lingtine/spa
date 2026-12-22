@@ -44,8 +44,8 @@ import { todayISO, formatDate, useApiErrorMessage } from '../utils';
 
 // ----------------------------------------------------------------------
 
-type TabKey = 'general' | 'rules' | 'hours' | 'deposit' | 'notifications';
-const TABS: TabKey[] = ['general', 'rules', 'hours', 'deposit', 'notifications'];
+type TabKey = 'general' | 'rules' | 'hours' | 'deposit' | 'notifications' | 'policies';
+const TABS: TabKey[] = ['general', 'rules', 'hours', 'deposit', 'notifications', 'policies'];
 
 /** Trường nào nằm ở tab nào (để nhảy tới tab có lỗi khi bấm Lưu). */
 const FIELD_TAB: Record<string, TabKey> = {
@@ -66,6 +66,8 @@ const FIELD_TAB: Record<string, TabKey> = {
   depositValue: 'deposit',
   depositExpireMin: 'deposit',
   reminderHoursBefore: 'notifications',
+  privacyPolicy: 'policies',
+  termsOfUse: 'policies',
 };
 
 type Values = Omit<Settings, 'id' | 'openTime' | 'closeTime'>;
@@ -192,6 +194,8 @@ function SettingsForm({
       depositType: zod.enum(['FIXED', 'PERCENT']),
       depositValue: int(0, 100_000_000),
       depositExpireMin: int(5, 1440),
+      privacyPolicy: zod.string().max(20000),
+      termsOfUse: zod.string().max(20000),
     })
     .refine((v) => v.depositType !== 'PERCENT' || v.depositValue <= 100, {
       path: ['depositValue'],
@@ -402,6 +406,14 @@ function SettingsForm({
                 {num('reminderHoursBefore', 'reminderHoursBefore', t('units.hours'))}
               </Grid>
             </Grid>
+          </Box>
+
+          <Box sx={show('policies')}>
+            <CardHeader title={t('settings.policiesTitle')} subheader={t('settings.policiesHelp')} />
+            <Stack spacing={3} sx={{ p: 3 }}>
+              <Field.Text name="privacyPolicy" label={t('settings.privacyPolicy')} multiline minRows={8} maxRows={24} />
+              <Field.Text name="termsOfUse" label={t('settings.termsOfUse')} multiline minRows={8} maxRows={24} />
+            </Stack>
           </Box>
 
           <Stack

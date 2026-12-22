@@ -37,6 +37,8 @@ export const settingsSchema = z.object({
   depositType: z.enum(["FIXED", "PERCENT"]).optional(),
   depositValue: z.coerce.number().int().min(0).max(100_000_000).optional(),
   depositExpireMin: z.coerce.number().int().min(5).max(1440).optional(),
+  privacyPolicy: z.string().max(20_000).optional(),
+  termsOfUse: z.string().max(20_000).optional(),
 });
 
 export const customerSchema = z.object({

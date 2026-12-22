@@ -240,7 +240,8 @@
       "rules": "Booking rules",
       "hours": "Opening hours & days off",
       "deposit": "Deposit",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "policies": "Policies"
     },
     "unsavedTitle": "Unsaved changes",
     "unsavedText": "You have unsaved changes in Settings. Leaving will discard them.",
@@ -271,7 +272,11 @@
     "dayOffHasBookings": "{{date}} has {{n}} bookings. Marking it as a day off does not cancel them — you need to reschedule or cancel and tell the customers. Add the day off anyway?",
     "addAnyway": "Add anyway",
     "removeDayOff": "Remove day off",
-    "removeDayOffConfirm": "Remove the day off on {{date}}? Customers will be able to book that day."
+    "removeDayOffConfirm": "Remove the day off on {{date}}? Customers will be able to book that day.",
+    "policiesTitle": "Policies shown in the Mini App",
+    "policiesHelp": "Customers read these under Profile in the Mini App. Plain text; leave a blank line between paragraphs.",
+    "privacyPolicy": "Privacy policy",
+    "termsOfUse": "Terms of use"
   },
   "notifications": {
     "title": "ZNS notifications",

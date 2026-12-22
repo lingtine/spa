@@ -240,7 +240,8 @@
       "rules": "Quy tắc đặt lịch",
       "hours": "Giờ mở cửa & ngày nghỉ",
       "deposit": "Đặt cọc",
-      "notifications": "Thông báo"
+      "notifications": "Thông báo",
+      "policies": "Chính sách"
     },
     "unsavedTitle": "Thay đổi chưa lưu",
     "unsavedText": "Bạn có thay đổi chưa lưu trong Cài đặt. Rời trang sẽ mất các thay đổi này.",
@@ -271,7 +272,11 @@
     "dayOffHasBookings": "{{date}} đang có {{n}} lịch. Đánh dấu nghỉ không tự huỷ các lịch này — bạn cần đổi lịch hoặc huỷ và báo khách. Vẫn thêm ngày nghỉ?",
     "addAnyway": "Vẫn thêm",
     "removeDayOff": "Xoá ngày nghỉ",
-    "removeDayOffConfirm": "Xoá ngày nghỉ {{date}}? Khách sẽ đặt được lịch vào ngày này."
+    "removeDayOffConfirm": "Xoá ngày nghỉ {{date}}? Khách sẽ đặt được lịch vào ngày này.",
+    "policiesTitle": "Chính sách hiển thị trong Mini App",
+    "policiesHelp": "Khách xem ở mục Cá nhân của Mini App. Viết văn bản thường, để một dòng trống giữa các đoạn.",
+    "privacyPolicy": "Chính sách bảo mật",
+    "termsOfUse": "Điều khoản sử dụng"
   },
   "notifications": {
     "title": "Thông báo ZNS",

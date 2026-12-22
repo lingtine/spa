@@ -6,6 +6,10 @@ import { dateLabel, errorText, fmt, vnd } from "../i18n";
 import { fetchMyBookings, openPayment } from "../zalo";
 import SlotPick from "../components/SlotPick";
 import { ErrorCard, HotlineButton, Skeleton } from "../components/States";
+import BookingCalendar from "../components/BookingCalendar";
+
+type View = "calendar" | "list";
+const VIEW_KEY = "spa_bookings_view";
 
 type Mode = "loading" | "ok" | "loginFailed" | "error";
 
@@ -26,6 +30,10 @@ export default function MyBookings() {
   const [keepStaff, setKeepStaff] = useState(true);
   const [newDate, setNewDate] = useState(() => spaToday().date);
   const [newStart, setNewStart] = useState<string | null>(null);
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "calendar"));
+  const setView = (v: View) => { setViewState(v); localStorage.setItem(VIEW_KEY, v); };
+  const [selDate, setSelDate] = useState<string | null>(null);
+  const [month, setMonth] = useState<string | null>(null);
   const maxReschedules = settings?.maxReschedules ?? 2;
   const leadMin = settings?.cancelLeadMin ?? 0;
 
@@ -144,6 +152,41 @@ export default function MyBookings() {
     );
   };
 
+  // Calendar opens on today, or on the next upcoming booking when today has none.
+  const focus = selDate ?? (source.some((b) => b.date === today) ? today : [...upcoming].sort((a, b) => a.date.localeCompare(b.date))[0]?.date ?? today);
+  const shownMonth = month ?? focus.slice(0, 7);
+  const dayList = source.filter((b) => b.date === focus).sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+  const Toggle = () => (
+    <div className="seg" role="tablist" aria-label={tr.mine}>
+      {(["calendar", "list"] as const).map((v) => (
+        <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>
+          {v === "calendar" ? tr.viewCalendar : tr.viewList}
+        </button>
+      ))}
+    </div>
+  );
+
+  const CalendarView = () => (
+    <>
+      <BookingCalendar bookings={source} month={shownMonth} onMonth={setMonth} selected={focus} onSelect={(d) => { setSelDate(d); setMonth(d.slice(0, 7)); }} today={today} tr={tr} lang={lang} />
+      <h2 className="h2">{dateLabel(focus, lang)}</h2>
+      {dayList.length > 0 ? dayList.map((b) => <Item key={b.code} b={b} />) : (
+        <div className="card state-card">
+          <div className="muted">{tr.noBookingsDay}</div>
+          {focus >= today && <Button size="small" variant="secondary" style={{ marginTop: 10 }} onClick={() => navigate("/booking")}>{tr.newBooking}</Button>}
+        </div>
+      )}
+    </>
+  );
+
+  const Bookings = () => (
+    <>
+      <Toggle />
+      {view === "calendar" ? <CalendarView /> : <Lists />}
+    </>
+  );
+
   const Lists = () => (
     <>
       {upcoming.length > 0 && <h2 className="h2">{tr.upcoming}</h2>}{upcoming.map((b) => <Item key={b.code} b={b} />)}
@@ -168,7 +211,7 @@ export default function MyBookings() {
           <div style={{ marginTop: 8 }}>{tr.noBookings}</div>
           <Button size="medium" style={{ marginTop: 14 }} onClick={() => navigate("/booking")}>{tr.bookNow}</Button>
         </div>
-      ) : <><Lists /><Button fullWidth variant="secondary" style={{ marginTop: 16 }} prefixIcon={<span aria-hidden="true">＋</span>} onClick={() => navigate("/booking")}>{tr.newBooking}</Button></>)}
+        ) : <><Bookings /><Button fullWidth variant="secondary" style={{ marginTop: 16 }} prefixIcon={<span aria-hidden="true">＋</span>} onClick={() => navigate("/booking")}>{tr.newBooking}</Button></>)}
       {mode === "loginFailed" && (
         <>
           <div className="card state-card">
@@ -183,7 +226,7 @@ export default function MyBookings() {
             {lookupErr && <div className="err">{lookupErr}</div>}
             <Button fullWidth size="medium" style={{ marginTop: 10 }} loading={busy} onClick={lookup}>{tr.lookupBtn}</Button>
           </div>
-          {found.length > 0 && <Lists />}
+          {found.length > 0 && <Bookings />}
         </>
       )}
       <Modal visible={!!target} title={tr.cancel}
