@@ -18,8 +18,8 @@ export default async function ServiceCard({ s, locale }: { s: Service; locale: s
       </div>
       <p className="line-clamp-2 text-sm text-muted">{desc}</p>
       <div className="mt-auto flex gap-2 pt-1">
-        <Link href={`/services/${s.slug}`} className="btn-ghost px-3 py-1.5 text-xs">{locale === "en" ? "Details" : "Chi tiết"}</Link>
-        <Link href={`/booking?service=${s.slug}`} className="btn-primary px-3 py-1.5 text-xs">{c("bookNow")}</Link>
+        <Link href={`/services/${s.slug}`} className="btn-ghost min-h-10 px-3 py-1.5 text-xs" aria-label={`${c("details")}: ${name}`}>{c("details")}</Link>
+        <Link href={`/booking?service=${s.slug}`} className="btn-primary min-h-10 px-3 py-1.5 text-xs" aria-label={`${c("bookNow")}: ${name}`}>{c("bookNow")}</Link>
       </div>
     </article>
   );

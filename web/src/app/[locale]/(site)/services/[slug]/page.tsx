@@ -1,8 +1,26 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { pageMetadata } from "@/lib/client-seo";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
 import { formatVND } from "@/lib/time";
+
+const findService = cache((slug: string) => prisma.service.findUnique({ where: { slug } }));
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const s = await findService(slug);
+  if (!s || !s.active) return { title: t("notFoundTitle"), robots: { index: false } };
+  const name = locale === "en" ? s.nameEn : s.nameVi;
+  const desc = (locale === "en" ? s.descEn : s.descVi).trim();
+  return pageMetadata({
+    locale, path: `/services/${s.slug}`, title: name,
+    description: desc ? desc.slice(0, 160) : t("serviceDescription", { name, duration: s.durationMin, price: formatVND(s.price) }),
+  });
+}
 
 export default async function ServiceDetail({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
@@ -10,7 +28,7 @@ export default async function ServiceDetail({ params }: { params: Promise<{ loca
   const t = await getTranslations("services");
   const c = await getTranslations("common");
   const cat = await getTranslations("category");
-  const s = await prisma.service.findUnique({ where: { slug } });
+  const s = await findService(slug);
   if (!s || !s.active) notFound();
   const name = locale === "en" ? s.nameEn : s.nameVi;
   const desc = locale === "en" ? s.descEn : s.descVi;

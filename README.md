@@ -1,8 +1,8 @@
-# Sen Spa – Hệ thống đặt lịch (Web + Mini admin + Zalo Mini App + ZNS)
+# Sen Spa – Hệ thống đặt lịch (Web + Admin SPA + Zalo Mini App + ZNS)
 
 ```
 booking_spa/
-  web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu, mini admin, API, ZNS
+  web/       Next.js 15: landing song ngữ, wizard đặt lịch, tra cứu/đổi/hủy, API (cả `/api/admin/*`), ZNS
   admin/     Admin SPA (Vite + React + MUI, starter dùng lại cho dự án khác) — gọi /api/admin/*
   miniapp/   Zalo Mini App (ZMP + React + zmp-ui): đặt lịch trong Zalo, "Lịch của tôi"
 ```
@@ -26,7 +26,7 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 
 - Landing: `http://localhost:3000/vi` (hoặc `/en`)
 - Đặt lịch: `/vi/booking`, tra cứu: `/vi/booking/lookup`
-- Admin: `/vi/admin` (local: `admin` / `admin123` từ `.dev.vars`; production không có mật khẩu mặc định)
+- Admin: chạy app `admin/` (xem mục *Admin* bên dưới). Đường dẫn cũ `/vi/admin` chỉ chuyển hướng tới `NEXT_PUBLIC_ADMIN_URL` (chưa đặt thì hiện thông báo trang quản trị đã chuyển).
 
 ### API dùng chung (web + Mini App)
 
@@ -49,9 +49,9 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 
 CORS: đặt `CORS_ORIGINS` trong `.env` (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
 
-### Admin mới (`admin/`)
+### Admin (`admin/`)
 
-Admin SPA dựng từ lõi dicar, chạy song song với mini admin cũ trong `web`. Chạy `npm run dev` trong `web` rồi trong `admin` (xem `admin/README.md`). API riêng cho admin, xác thực `Authorization: Bearer <token>`:
+Admin SPA dựng từ lõi dicar, là trang quản trị duy nhất (mini admin cũ trong `web` đã gỡ). Chạy `npm run dev` trong `web` rồi trong `admin` (xem `admin/README.md`). API riêng cho admin, xác thực `Authorization: Bearer <token>`:
 
 | Method | Path | Mô tả |
 |---|---|---|
@@ -126,7 +126,7 @@ Cài đặt một lần trên GitHub (Settings → Environments → `production`
    - `ADMIN_PASSWORD`: chưa đặt thì admin bị khoá đăng nhập.
    - `SESSION_SECRET`, `CRON_SECRET`: không đặt thì CI tự sinh một lần và giữ nguyên các lần sau.
    - `ZALO_OA_ACCESS_TOKEN`, `ZALO_APP_SECRET`: khi bật ZNS / Mini App thật.
-3. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
+3. **Variables** (Settings → Secrets and variables → Actions → Variables): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ZALO_OA_URL`, `NEXT_PUBLIC_ZALO_MINIAPP_URL`, `NEXT_PUBLIC_ADMIN_URL` (URL admin SPA, để `/vi/admin` chuyển hướng), `API_BASE_URL` (URL Worker cho Mini App), `ZALO_OA_ID`.
 
 Job deploy: tạo D1 nếu chưa có → áp migration → nạp dịch vụ mẫu nếu bảng trống → `wrangler deploy` → đồng bộ secret → in URL ở trang tóm tắt của run.
 
@@ -187,7 +187,7 @@ Khi chạy ngoài Zalo (dev), Mini App gửi `devUserId` tới `/api/zalo/auth`;
 
 ## 5. Kiểm tra nhanh
 
-- Đặt lịch web → có mã `SPA-XXXX`, trạng thái Chờ xác nhận.
+- Đặt lịch web → có mã `SPA-XXXXXX`, trạng thái Chờ xác nhận.
 - Admin → Xác nhận → Thông báo ZNS có dòng CONFIRM (MOCK).
 - Admin → "Chạy nhắc lịch ngay" với booking đã xác nhận trong 24h → REMIND, chạy lần hai không gửi lại.
 - Đặt quá sức chứa cùng khung giờ → 409 `SLOT_TAKEN`.

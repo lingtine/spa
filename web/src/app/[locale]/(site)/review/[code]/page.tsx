@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { verifyReviewToken } from "@/lib/review";
@@ -5,6 +6,12 @@ import { formatDateLong } from "@/lib/time";
 import ReviewForm from "@/components/ReviewForm";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "meta" });
+  return { title: t("reviewTitle"), robots: { index: false, follow: false } };
+}
 
 export default async function ReviewPage({ params, searchParams }: { params: Promise<{ locale: string; code: string }>; searchParams: Promise<{ t?: string }> }) {
   const { locale, code } = await params;

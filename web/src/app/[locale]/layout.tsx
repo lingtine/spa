@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -9,10 +9,19 @@ import "../globals.css";
 const body = Be_Vietnam_Pro({ subsets: ["vietnamese", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
 const display = Playfair_Display({ subsets: ["vietnamese", "latin"], weight: ["600", "700"], variable: "--font-display" });
 
-export const metadata: Metadata = {
-  title: { default: "Sen Spa", template: "%s · Sen Spa" },
-  description: "Đặt lịch massage, chăm sóc da, gội đầu dưỡng sinh tại Sen Spa.",
-};
+function siteUrl() {
+  try { return new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"); } catch { return new URL("http://localhost:3000"); }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale, namespace: "meta" });
+  return {
+    metadataBase: siteUrl(),
+    title: { default: "Sen Spa", template: "%s · Sen Spa" },
+    description: t("siteDescription"),
+  };
+}
 
 export const dynamic = "force-dynamic";
 

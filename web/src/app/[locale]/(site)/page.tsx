@@ -1,24 +1,31 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { pageMetadata } from "@/lib/client-seo";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { Link } from "@/i18n/navigation";
 import ServiceCard from "@/components/ServiceCard";
 
-const reviews = [
-  { name: "Hương N.", text: "Sạch sẽ, KTV tay nghề tốt, nhắc lịch qua Zalo rất tiện." },
-  { name: "Minh T.", text: "Đặt online 2 phút là xong, đến đúng giờ không phải chờ." },
-  { name: "Lan A.", text: "Gội đầu dưỡng sinh ở đây là chỗ mình quay lại nhiều nhất." },
-];
+const REVIEW_KEYS = ["r1", "r2", "r3"] as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "meta" });
+  return pageMetadata({ locale, path: "/", title: t("homeTitle"), description: t("homeDescription"), absoluteTitle: true });
+}
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
   const c = await getTranslations("common");
+  const zaloOA = process.env.NEXT_PUBLIC_ZALO_OA_URL;
+  const miniApp = process.env.NEXT_PUBLIC_ZALO_MINIAPP_URL;
   const [featured, settings] = await Promise.all([
     prisma.service.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
     getSettings(),
   ]);
+  const tel = `tel:${settings.hotline.replace(/[^\d+]/g, "")}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -29,7 +36,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <p className="mt-4 max-w-prose text-lg text-muted">{t("lede")}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/booking" className="btn-primary">{c("bookNow")}</Link>
-            <a href={process.env.NEXT_PUBLIC_ZALO_OA_URL || "#"} className="btn-outline">{c("zaloChat")}</a>
+            {zaloOA && <a href={zaloOA} target="_blank" rel="noopener noreferrer" className="btn-outline">{c("zaloChat")}</a>}
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
             <li>✓ {t("trust1")}</li><li>✓ {t("trust2")}</li><li>✓ {t("trust3")}</li>
@@ -43,7 +50,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <p className="mt-3 text-lg font-semibold">{t("promo")}</p>
             <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
               <div><dt className="text-muted">{t("infoTitle")}</dt><dd className="font-medium">{settings.openTime} – {settings.closeTime}</dd></div>
-              <div><dt className="text-muted">Hotline</dt><dd className="font-medium">{settings.hotline}</dd></div>
+              <div><dt className="text-muted">{c("hotline")}</dt><dd className="font-medium"><a href={tel} className="hover:text-jade">{settings.hotline}</a></dd></div>
             </dl>
           </div>
         </div>
@@ -72,23 +79,23 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </ol>
       </section>
 
-      <section className="card grid gap-6 bg-jade p-8 text-white md:grid-cols-[1fr_auto] md:items-center">
+      {miniApp && <section className="card grid gap-6 bg-jade p-8 text-white md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <h2 className="font-display text-2xl font-bold">{t("zaloTitle")}</h2>
-          <p className="mt-2 max-w-prose text-white/85">{t("zaloLede")}</p>
+          <p className="mt-2 max-w-prose text-white/90">{t("zaloLede")}</p>
         </div>
-        <a href={process.env.NEXT_PUBLIC_ZALO_MINIAPP_URL || "#"} className="btn bg-white text-jade hover:bg-jade-soft">{c("openMiniApp")}</a>
-      </section>
+        <a href={miniApp} target="_blank" rel="noopener noreferrer" className="btn bg-white text-jade hover:bg-jade-soft">{c("openMiniApp")}</a>
+      </section>}
 
       <section className="py-10">
         <h2 className="font-display text-2xl font-bold">{t("reviewsTitle")}</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {reviews.map((r) => (
-            <blockquote key={r.name} className="card p-5">
-              <div className="text-gold" aria-label="5 sao">★★★★★</div>
-              <p className="mt-2 text-sm">“{r.text}”</p>
-              <footer className="mt-3 text-xs text-muted">— {r.name}</footer>
-            </blockquote>
+          {REVIEW_KEYS.map((k) => (
+            <figure key={k} className="card p-5">
+              <div className="text-gold" role="img" aria-label={t("fiveStars")}>★★★★★</div>
+              <blockquote className="mt-2 text-sm">“{t(`reviews.${k}.text`)}”</blockquote>
+              <figcaption className="mt-3 text-xs text-muted">— {t(`reviews.${k}.name`)}</figcaption>
+            </figure>
           ))}
         </div>
       </section>
@@ -97,8 +104,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <h2 className="font-display text-2xl font-bold">{t("infoTitle")}</h2>
         <div className="card mt-4 grid gap-4 p-6 md:grid-cols-3">
           <div><div className="text-sm text-muted">{t("infoTitle")}</div><div className="font-medium">{t("hours", { open: settings.openTime, close: settings.closeTime })}</div></div>
-          <div><div className="text-sm text-muted">Địa chỉ</div><div className="font-medium">{settings.address}</div><div className="text-sm text-muted">{t("parking")}</div></div>
-          <div><div className="text-sm text-muted">Hotline</div><a href={`tel:${settings.hotline.replace(/\s/g, "")}`} className="font-medium text-jade">{settings.hotline}</a></div>
+          <div><div className="text-sm text-muted">{c("address")}</div><div className="font-medium">{settings.address}</div><div className="text-sm text-muted">{t("parking")}</div></div>
+          <div><div className="text-sm text-muted">{c("hotline")}</div><a href={tel} className="font-medium text-jade">{settings.hotline}</a></div>
         </div>
       </section>
     </div>

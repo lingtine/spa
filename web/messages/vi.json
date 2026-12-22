@@ -21,7 +21,11 @@
     "status": "Trạng thái",
     "today": "Hôm nay",
     "yes": "Có",
-    "no": "Không"
+    "no": "Không",
+    "hotline": "Hotline",
+    "address": "Địa chỉ",
+    "details": "Chi tiết",
+    "close": "Đóng"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -43,7 +47,10 @@
     "services": "Dịch vụ",
     "booking": "Đặt lịch",
     "lookup": "Tra cứu",
-    "admin": "Quản trị"
+    "admin": "Quản trị",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "mainMenu": "Menu chính"
   },
   "home": {
     "eyebrow": "Spa thư giãn tại Quận 1",
@@ -68,7 +75,22 @@
     "zaloTitle": "Đặt lịch nhanh hơn trên Zalo",
     "zaloLede": "Mở Mini App Sen Spa trong Zalo: không cần nhập số, đặt lại lịch trong 20 giây, nhận nhắc lịch tự động.",
     "promoTag": "Ưu đãi tháng này",
-    "promo": "Giảm 10% combo thư giãn trọn gói cho khách đặt online."
+    "promo": "Giảm 10% combo thư giãn trọn gói cho khách đặt online.",
+    "fiveStars": "Đánh giá 5 trên 5 sao",
+    "reviews": {
+      "r1": {
+        "name": "Hương N.",
+        "text": "Sạch sẽ, KTV tay nghề tốt, nhắc lịch qua Zalo rất tiện."
+      },
+      "r2": {
+        "name": "Minh T.",
+        "text": "Đặt online 2 phút là xong, đến đúng giờ không phải chờ."
+      },
+      "r3": {
+        "name": "Lan A.",
+        "text": "Gội đầu dưỡng sinh ở đây là chỗ mình quay lại nhiều nhất."
+      }
+    }
   },
   "services": {
     "title": "Bảng giá dịch vụ",
@@ -145,47 +167,65 @@
       "REFUND_PENDING": "Chờ hoàn cọc",
       "REFUNDED": "Đã hoàn cọc",
       "FORFEITED": "Không hoàn (không đến)"
-    }
-  },
-  "admin": {
-    "title": "Quản trị Sen Spa",
-    "login": "Đăng nhập",
-    "username": "Tên đăng nhập",
-    "password": "Mật khẩu",
-    "loginError": "Sai tên đăng nhập hoặc mật khẩu.",
-    "logout": "Đăng xuất",
-    "dashboard": "Tổng quan",
-    "bookings": "Lịch hẹn",
-    "services": "Dịch vụ",
-    "settings": "Cài đặt",
-    "notifications": "Thông báo ZNS",
-    "todayBookings": "Lịch hôm nay",
-    "pendingCount": "Chờ xác nhận",
-    "upcoming": "Sắp tới (2 giờ)",
-    "znsFailed": "ZNS lỗi hôm nay",
-    "noBookings": "Không có lịch nào.",
-    "actions": {
-      "confirm": "Xác nhận",
-      "cancel": "Hủy",
-      "complete": "Hoàn thành",
-      "noShow": "Không đến",
-      "resend": "Gửi lại"
     },
-    "filterAll": "Tất cả",
-    "source": {
-      "WEB": "Web",
-      "MINIAPP": "Mini App",
-      "ADMIN": "Lễ tân"
+    "fullSlot": "{time}, đã kín",
+    "nearestFree": "Tìm ngày trống gần nhất",
+    "searchingFree": "Đang tìm ngày trống…",
+    "noFreeFound": "Không tìm thấy ngày trống trong {n} ngày tới. Vui lòng gọi hotline {phone}.",
+    "stepCurrent": "Bước hiện tại",
+    "depositNotice": "Đặt cọc {amount} qua VNPay, giữ chỗ {min} phút. Quá thời gian chưa cọc, chỗ sẽ được nhả cho khách khác.",
+    "depositMayApply": "Spa có thể yêu cầu đặt cọc {amount} qua VNPay (ví dụ với khách từng lỡ hẹn). Nếu cần, bạn sẽ được chuyển sang trang thanh toán.",
+    "submitDeposit": "Đặt cọc & giữ chỗ",
+    "errEmail": "Email chưa đúng định dạng.",
+    "errNote": "Ghi chú quá dài.",
+    "err": {
+      "SLOT_TAKEN": "Khung giờ này vừa có người đặt. Vui lòng chọn giờ khác.",
+      "PAST": "Khung giờ này đã qua hoặc quá sát giờ. Vui lòng chọn giờ khác.",
+      "TOO_FAR": "Spa chỉ nhận đặt trước tối đa {days} ngày. Vui lòng chọn ngày gần hơn.",
+      "DAY_OFF": "Spa nghỉ vào ngày này. Vui lòng chọn ngày khác.",
+      "BLOCKED": "Số điện thoại này cần liên hệ spa để đặt lịch. Vui lòng gọi hotline {phone}.",
+      "rate_limited": "Bạn thao tác quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
+      "validation": "Một số thông tin chưa hợp lệ. Vui lòng kiểm tra lại.",
+      "TOO_LATE": "Đã quá thời hạn tự hủy/đổi lịch. Vui lòng gọi hotline {phone}.",
+      "INVALID_STATE": "Lịch này không còn đổi hoặc hủy được (có thể đã hủy hoặc đã hoàn thành). Vui lòng tra cứu lại.",
+      "RESCHEDULE_LIMIT": "Lịch này đã đổi tối đa số lần cho phép. Vui lòng gọi hotline {phone}.",
+      "NOT_FOUND": "Không tìm thấy lịch với mã và số điện thoại này.",
+      "SERVICE_NOT_FOUND": "Dịch vụ này hiện không còn nhận đặt. Vui lòng chọn dịch vụ khác.",
+      "generic": "Có lỗi xảy ra, vui lòng thử lại. Nếu vẫn lỗi, gọi hotline {phone}."
     },
-    "newBooking": "Tạo lịch thủ công",
-    "customer": "Khách",
-    "service": "Dịch vụ",
-    "time": "Giờ",
-    "date": "Ngày",
-    "runReminders": "Chạy nhắc lịch ngay",
-    "znsMode": "Chế độ ZNS",
-    "noNotifications": "Chưa có tin nào được gửi.",
-    "loginNotConfigured": "Admin chưa được cấu hình: thiếu ADMIN_PASSWORD hoặc SESSION_SECRET trên server."
+    "codeHint": "Có thể nhập không cần “SPA-”, chữ hoa hay thường đều được.",
+    "paymentInvalid": "Không xác minh được kết quả thanh toán. Vui lòng tra cứu lịch bên dưới để kiểm tra trạng thái, hoặc gọi hotline {phone}.",
+    "reschedulesLeft": "Còn {n} lần đổi lịch",
+    "selfServiceUntil": "Tự hủy/đổi trước {time} ngày {date}",
+    "selfServicePassed": "Đã quá hạn tự hủy/đổi lịch online. Cần thay đổi, vui lòng gọi hotline {phone}.",
+    "rescheduleStaff": "Kỹ thuật viên",
+    "keepStaff": "Giữ {name}",
+    "staffChanged": "Kỹ thuật viên mới: {name}",
+    "cancelConfirmPaid": "Lịch này đã đặt cọc {amount}. Sau khi hủy, spa sẽ liên hệ với bạn về tiền cọc.",
+    "cancelledTitle": "Lịch đã bị hủy",
+    "noShowTitle": "Lịch được ghi nhận không đến",
+    "reasonExpired": "Lịch đã tự hủy vì hết thời gian giữ chỗ mà chưa nhận được tiền cọc.",
+    "reasonUnconfirmed": "Lịch đã tự hủy vì chưa được spa xác nhận kịp thời.",
+    "reasonPaidLate": "Thanh toán đến sau khi hết thời gian giữ chỗ nên lịch đã bị hủy. Spa sẽ liên hệ với bạn về tiền cọc.",
+    "reasonCustomer": "Bạn đã hủy lịch này.",
+    "reasonCancelled": "Lịch này đã bị hủy.",
+    "reasonNoShow": "Spa đã ghi nhận bạn không đến buổi hẹn này. Bạn có thể đặt lịch mới bất cứ lúc nào.",
+    "rebook": "Đặt lại",
+    "paymentConfirming": "Đang xác nhận thanh toán…",
+    "paymentConfirmingLede": "Vui lòng chờ trong giây lát, trang sẽ tự cập nhật.",
+    "paymentStillPending": "Chưa nhận được xác nhận từ VNPay. Vui lòng tải lại trang sau ít phút hoặc gọi hotline {phone}.",
+    "holdCountdown": "Giữ chỗ còn {time}",
+    "confirmedLede": "Lịch của bạn đã được xác nhận. Tin nhắn sẽ gửi qua Zalo theo số {phone}.",
+    "pendingConfirmBy": "Spa sẽ xác nhận trước {time} ngày {date}. Nếu chưa được xác nhận trước thời điểm đó, khung giờ sẽ được nhả cho khách khác. Cần gấp, gọi hotline {phone}.",
+    "copyCode": "Sao chép mã",
+    "copied": "Đã sao chép",
+    "addToCalendar": "Thêm vào lịch",
+    "googleCalendar": "Google Calendar",
+    "downloadIcs": "Tải file .ics (Apple, Outlook)",
+    "manageBooking": "Tra cứu / đổi / hủy lịch",
+    "calendarEvent": "{service} tại {spa}",
+    "calendarDetails": "Mã đặt lịch: {code}. Hotline: {phone}",
+    "emailLabel": "Email"
   },
   "review": {
     "title": "Đánh giá buổi làm",
@@ -195,6 +235,41 @@
     "commentPh": "KTV, không gian, dịch vụ…",
     "submit": "Gửi đánh giá",
     "thanks": "Cảm ơn bạn đã đánh giá!",
-    "error": "Không gửi được, vui lòng thử lại."
+    "error": "Không gửi được, vui lòng thử lại.",
+    "stars": "{n} trên 5 sao"
+  },
+  "meta": {
+    "siteDescription": "Đặt lịch massage, chăm sóc da, gội đầu dưỡng sinh online tại Sen Spa, xác nhận qua Zalo.",
+    "homeTitle": "Sen Spa – Đặt lịch massage & chăm sóc da online",
+    "homeDescription": "Massage trị liệu, chăm sóc da và gội đầu dưỡng sinh tại Quận 1. Xem giờ trống và đặt lịch online trong 2 phút.",
+    "servicesTitle": "Bảng giá dịch vụ",
+    "servicesDescription": "Bảng giá massage, chăm sóc da, gội đầu dưỡng sinh và combo tại Sen Spa. Giá niêm yết, đã gồm VAT.",
+    "serviceDescription": "{name} – {duration} phút, giá {price}. Đặt lịch online tại Sen Spa.",
+    "bookingTitle": "Đặt lịch online",
+    "bookingDescription": "Chọn dịch vụ, kỹ thuật viên và giờ trống, đặt lịch tại Sen Spa chỉ trong vài bước.",
+    "lookupTitle": "Tra cứu lịch hẹn",
+    "lookupDescription": "Tra cứu, đổi hoặc hủy lịch hẹn tại Sen Spa bằng mã đặt lịch và số điện thoại.",
+    "successTitle": "Lịch hẹn của bạn",
+    "reviewTitle": "Đánh giá buổi làm",
+    "notFoundTitle": "Không tìm thấy trang",
+    "adminTitle": "Quản trị"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "lede": "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.",
+    "home": "Về trang chủ",
+    "services": "Xem dịch vụ"
+  },
+  "adminMoved": {
+    "title": "Trang quản trị đã chuyển",
+    "lede": "Trang quản trị không còn ở địa chỉ này. Vui lòng dùng ứng dụng quản trị mới mà spa đã cung cấp.",
+    "open": "Mở trang quản trị"
+  },
+  "calendar": {
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "closed": "spa nghỉ",
+    "unavailable": "không đặt được",
+    "selected": "đang chọn"
   }
 }

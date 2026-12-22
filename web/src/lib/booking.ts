@@ -1,3 +1,4 @@
+import { normalizeCode, normalizePhone } from "./client-format";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
@@ -41,7 +42,9 @@ export const MAX_RESCHEDULES = 2;
 
 export type BookingErrorCode =
   | "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_FAR" | "TOO_LATE"
-  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED";
+  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED"
+  /** Admin-only detail behind SLOT_TAKEN (public APIs keep SLOT_TAKEN). */
+  | "OUTSIDE_HOURS" | "BREAK" | "STAFF_BUSY" | "FULL";
 
 export class BookingError extends Error {
   constructor(public code: BookingErrorCode, message?: string) {
@@ -52,24 +55,36 @@ export class BookingError extends Error {
 /** HTTP status for each business error (public and admin APIs). */
 export const BOOKING_ERROR_STATUS: Record<BookingErrorCode, number> = {
   SLOT_TAKEN: 409, DAY_OFF: 409, PAST: 409, TOO_FAR: 409, TOO_LATE: 409, INVALID_STATE: 409, RESCHEDULE_LIMIT: 409,
+  OUTSIDE_HOURS: 409, BREAK: 409, STAFF_BUSY: 409, FULL: 409,
   BLOCKED: 403,
   SERVICE_NOT_FOUND: 404, NOT_FOUND: 404,
 };
 
-function errorFor(reason: SlotReason | undefined): BookingError {
+/** `detailed`: admin callers get why the slot is refused; public callers only SLOT_TAKEN. */
+function errorFor(reason: SlotReason | undefined, detailed = false): BookingError {
   switch (reason) {
     case "DAY_OFF":
     case "CLOSED": return new BookingError("DAY_OFF");
     case "PAST": return new BookingError("PAST");
     case "TOO_FAR": return new BookingError("TOO_FAR");
-    default: return new BookingError("SLOT_TAKEN");
   }
+  if (detailed) {
+    switch (reason) {
+      case "OUT_OF_HOURS": return new BookingError("OUTSIDE_HOURS");
+      case "BREAK": return new BookingError("BREAK");
+      case "NO_STAFF": return new BookingError("STAFF_BUSY");
+      case "FULL": return new BookingError("FULL");
+    }
+  }
+  return new BookingError("SLOT_TAKEN");
 }
 
+/** SPA- + 6 chars from a 32-letter alphabet (~1 billion codes), from a CSPRNG: the code alone opens the success page. */
 function genCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
   let s = "";
-  for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  for (const b of bytes) s += chars[b % chars.length];
   return `SPA-${s}`;
 }
 
@@ -111,7 +126,7 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
   if (!day) throw new BookingError("SERVICE_NOT_FOUND");
   const { settings, service } = day;
   const check = checkSlot(day.input, input.startTime);
-  if (!check.ok) throw errorFor(check.reason);
+  if (!check.ok) throw errorFor(check.reason, input.source === "ADMIN");
 
   // Online bookings only: manual block refuses; crossing the no-show limit refuses,
   // or requires a deposit when deposits are switched on and a gateway is configured.
@@ -225,8 +240,14 @@ export async function settleDeposit(id: string, next: "REFUNDED" | "FORFEITED") 
   return prisma.booking.update({ where: { id }, data: { paymentStatus: next }, include: bookingInclude });
 }
 
+/** Customers type codes without the prefix and phones as +84…/84…/with spaces: accept all of them. */
+export function normalizeLookup(code: string, phone: string) {
+  return { code: normalizeCode(code), phone: normalizePhone(phone) };
+}
+
 export async function lookupBooking(code: string, phone: string) {
-  return prisma.booking.findFirst({ where: { code: code.trim().toUpperCase(), phone: phone.trim() }, include: bookingInclude });
+  const n = normalizeLookup(code, phone);
+  return prisma.booking.findFirst({ where: { code: n.code, phone: n.phone }, include: bookingInclude });
 }
 
 async function assertBeforeCutoff(date: string, startTime: string) {
@@ -256,12 +277,13 @@ export async function rescheduleBooking(id: string, to: { date: string; startTim
     if (booking.rescheduleCount >= MAX_RESCHEDULES) throw new BookingError("RESCHEDULE_LIMIT");
   }
 
-  // Customers cannot pick another therapist here; admins can.
-  const requested = opts.admin ? to.staffId : undefined;
+  // Admins may pick any therapist. Customers may only insist on keeping their current one
+  // (the "same therapist" toggle); otherwise the current one is preferred when free.
+  const requested = opts.admin ? to.staffId : to.staffId && to.staffId === booking.staffId ? to.staffId : undefined;
   const day = await loadDay(to.date, booking.serviceId, { excludeBookingId: id, ignoreLead: opts.admin, staffId: requested });
   if (!day) throw new BookingError("SERVICE_NOT_FOUND");
   const check = checkSlot(day.input, to.startTime);
-  if (!check.ok) throw errorFor(check.reason);
+  if (!check.ok) throw errorFor(check.reason, opts.admin);
   const staffId = assignStaff(day.input.staff.length > 0, check.staffIds, day.input.bookings, requested, booking.staffId);
 
   const previous = { date: booking.date, startTime: booking.startTime, endTime: booking.endTime, staffId: booking.staffId, rescheduleCount: booking.rescheduleCount, reminderSentAt: booking.reminderSentAt };
@@ -285,10 +307,10 @@ export async function rescheduleBooking(id: string, to: { date: string; startTim
   return updated;
 }
 
-export async function customerReschedule(code: string, phone: string, to: { date: string; startTime: string }) {
+export async function customerReschedule(code: string, phone: string, to: { date: string; startTime: string; staffId?: string }) {
   const booking = await lookupBooking(code, phone);
   if (!booking) throw new BookingError("NOT_FOUND");
-  return rescheduleBooking(booking.id, { date: to.date, startTime: to.startTime });
+  return rescheduleBooking(booking.id, { date: to.date, startTime: to.startTime, staffId: to.staffId });
 }
 
 /**

@@ -1,78 +1,246 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { formatVND, formatDateLong } from "@/lib/time";
-import SlotPicker, { todayStr } from "./SlotPicker";
+import { toHHMM, toMin } from "@/lib/scheduling/engine";
+import { depositValueFor } from "@/lib/payments/policy";
+import { bookingErrorCode, isValidPhone, normalizePhone, weekdayOf } from "@/lib/client-format";
+import { closedWeekdays as closedOf, type PublicSettings } from "@/lib/client-settings";
+import SlotPicker, { addDaysStr, firstOpenDate, todayStr } from "./SlotPicker";
 import StaffPicker, { type StaffOption } from "./StaffPicker";
 
 type Svc = { id: string; slug: string; name: string; category: string; price: number; durationMin: number };
+type Form = { customerName: string; phone: string; email: string; note: string };
+type FieldKey = keyof Form;
+type ServerError = { step: number; text: string; call?: boolean };
 
-export default function BookingWizard({ services, initialServiceId, locale, hotline, maxAdvanceDays }: { services: Svc[]; initialServiceId: string | null; locale: string; hotline: string; maxAdvanceDays?: number }) {
+const FORM_KEY = "sen-spa:booking-form";
+const EMPTY_FORM: Form = { customerName: "", phone: "", email: "", note: "" };
+const FIELD_IDS: Record<FieldKey, string> = { customerName: "name", phone: "phone", email: "email", note: "note" };
+const FIELD_ORDER: FieldKey[] = ["customerName", "phone", "email", "note"];
+
+/** Update the query string without a server round trip; `push` adds a history entry so Back returns to the previous step. */
+function writeUrl(patch: Record<string, string | null>, push = false) {
+  const qs = new URLSearchParams(window.location.search);
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null || v === "") qs.delete(k);
+    else qs.set(k, v);
+  }
+  const url = `${window.location.pathname}${qs.size ? `?${qs}` : ""}`;
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+}
+
+export default function BookingWizard({ services, locale, settings }: { services: Svc[]; locale: string; settings: PublicSettings }) {
   const t = useTranslations("booking");
   const c = useTranslations("common");
   const cat = useTranslations("category");
   const router = useRouter();
+  const sp = useSearchParams();
+  const { hotline, maxAdvanceDays, deposit } = settings;
+  const closedWeekdays = useMemo(() => closedOf(settings.weekHours), [settings.weekHours]);
+  const telHref = `tel:${hotline.replace(/[^\d+]/g, "")}`;
 
-  const [step, setStep] = useState(initialServiceId ? 2 : 1);
-  const [serviceId, setServiceId] = useState<string | null>(initialServiceId);
-  const [staffId, setStaffId] = useState<string | null>(null);
+  // ---- Wizard state lives in the URL (step, service, date, time, staff) ----
+  const today = todayStr();
+  const service = useMemo(() => services.find((s) => s.slug === sp.get("service")) ?? null, [services, sp]);
+  const date = useMemo(() => {
+    const d = sp.get("date");
+    const max = addDaysStr(today, maxAdvanceDays);
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today && d <= max && !closedWeekdays.includes(weekdayOf(d))) return d;
+    return firstOpenDate(closedWeekdays, maxAdvanceDays);
+  }, [sp, today, maxAdvanceDays, closedWeekdays]);
+  const start = sp.get("time");
+  const staffId = sp.get("staff");
+  const rawStep = Math.min(4, Math.max(1, Number(sp.get("step")) || (service ? 2 : 1)));
+
+  // ---- Form fields live in sessionStorage ----
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(FORM_KEY);
+      if (saved) setForm({ ...EMPTY_FORM, ...(JSON.parse(saved) as Partial<Form>) });
+    } catch { /* storage unavailable */ }
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    try { sessionStorage.setItem(FORM_KEY, JSON.stringify(form)); } catch { /* storage unavailable */ }
+  }, [form, hydrated]);
+
   const [staffList, setStaffList] = useState<StaffOption[]>([]);
-  const [date, setDate] = useState(todayStr());
-  const [start, setStart] = useState<string | null>(null);
-  const [form, setForm] = useState({ customerName: "", phone: "", email: "", note: "" });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ServerError | null>(null);
 
-  const service = useMemo(() => services.find((s) => s.id === serviceId) || null, [services, serviceId]);
+  const validateFields = useCallback((f: Form) => {
+    const e: Partial<Record<FieldKey, string>> = {};
+    if (f.customerName.trim().length < 2) e.customerName = t("errName");
+    if (!isValidPhone(f.phone)) e.phone = t("errPhone");
+    if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = t("errEmail");
+    if (f.note.trim().length > 500) e.note = t("errNote");
+    return e;
+  }, [t]);
 
-  function validate() {
-    const e: Record<string, string> = {};
-    if (form.customerName.trim().length < 2) e.customerName = t("errName");
-    if (!/^0\d{9}$/.test(form.phone.trim())) e.phone = t("errPhone");
-    setErrors(e);
-    return Object.keys(e).length === 0;
+  // Effective step: never past what has been filled in.
+  let step = rawStep;
+  if (!service) step = 1;
+  else if (step >= 3 && !start) step = 2;
+  else if (step === 4 && hydrated && Object.keys(validateFields(form)).length > 0) step = 3;
+
+  // A field to focus once it is rendered (it may be on the step we are moving to).
+  const pendingField = useRef<FieldKey | null>(null);
+  function focusField(key: FieldKey) {
+    pendingField.current = key;
+    requestAnimationFrame(() => {
+      const el = pendingField.current && document.getElementById(FIELD_IDS[pendingField.current]);
+      if (el) { el.focus(); pendingField.current = null; }
+    });
   }
+
+  function showFieldErrors(e: Partial<Record<FieldKey, string>>) {
+    setErrors(e);
+    const first = FIELD_ORDER.find((k) => e[k]);
+    if (first) focusField(first);
+  }
+
+  function goStep(n: number, patch: Record<string, string | null> = {}, error: ServerError | null = null) {
+    setServerError(error);
+    writeUrl({ ...patch, step: String(n) }, n !== step);
+  }
+
+  // Scroll to top and move focus to the step heading whenever the step changes.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const prevStep = useRef(step);
+  useEffect(() => {
+    if (prevStep.current === step) return;
+    prevStep.current = step;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const field = pendingField.current && document.getElementById(FIELD_IDS[pendingField.current]);
+    if (field) { pendingField.current = null; field.focus({ preventScroll: true }); }
+    else headingRef.current?.focus({ preventScroll: true });
+    // Errors belong to the step they were raised on (also covers browser Back).
+    setServerError((e) => (e && e.step !== step ? null : e));
+  }, [step]);
+
+  // Drop a therapist from the URL that does not do this service.
+  function onStaffLoaded(list: StaffOption[]) {
+    setStaffList(list);
+    if (staffId && !list.some((s) => s.id === staffId)) writeUrl({ staff: null, time: null });
+  }
+
+  const depositAmount = service && deposit.mode !== "NONE" ? depositValueFor({ depositMode: deposit.mode, depositType: deposit.type, depositValue: deposit.value }, service.price) : 0;
+  const depositAll = deposit.mode === "ALL" && depositAmount > 0;
 
   async function submit() {
     if (!service || !start) return;
+    const fieldErrors = validateFields(form);
+    if (Object.keys(fieldErrors).length) { goStep(3); showFieldErrors(fieldErrors); return; }
     setSubmitting(true); setServerError(null);
+    const fail = (e: ServerError) => setServerError(e);
     try {
       const res = await fetch("/api/bookings", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, ...form, locale, source: "WEB" }),
+        body: JSON.stringify({
+          serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start,
+          customerName: form.customerName.trim(), phone: normalizePhone(form.phone), email: form.email.trim(), note: form.note.trim(),
+          locale, source: "WEB",
+        }),
       });
-      const data = (await res.json()) as { booking: { code: string }; payUrl?: string | null };
-      if (res.status === 201 && data.payUrl) { window.location.href = data.payUrl; return; }
-      if (res.status === 201) { router.push(`/booking/success/${data.booking.code}`); return; }
-      if (res.status === 409) { setServerError(t("errSlotTaken")); setStep(2); setStart(null); return; }
-      if (res.status === 403) { setServerError(t("errBlocked", { phone: hotline })); return; }
-      setServerError(t("errGeneric"));
-    } catch { setServerError(t("errGeneric")); }
-    finally { setSubmitting(false); }
+      const data = (await res.json().catch(() => ({}))) as { booking?: { code: string }; payUrl?: string | null; error?: string; issues?: Record<string, string[]> };
+      if (res.status === 201 && data.booking) {
+        try { sessionStorage.removeItem(FORM_KEY); } catch { /* ignore */ }
+        if (data.payUrl) { window.location.href = data.payUrl; return; }
+        router.push(`/booking/success/${data.booking.code}`);
+        return;
+      }
+      const code = res.status === 429 ? "rate_limited" : bookingErrorCode(data.error);
+      switch (code) {
+        case "SLOT_TAKEN":
+        case "PAST":
+          goStep(2, { time: null }, { step: 2, text: t(`err.${code}`) });
+          break;
+        case "TOO_FAR":
+          goStep(2, { time: null }, { step: 2, text: t("err.TOO_FAR", { days: maxAdvanceDays }) });
+          break;
+        case "DAY_OFF":
+          goStep(2, { time: null }, { step: 2, text: t("err.DAY_OFF") });
+          break;
+        case "SERVICE_NOT_FOUND":
+          goStep(1, { service: null, time: null, staff: null }, { step: 1, text: t("err.SERVICE_NOT_FOUND") });
+          break;
+        case "BLOCKED":
+          fail({ step: 4, text: t("err.BLOCKED", { phone: hotline }), call: true });
+          break;
+        case "rate_limited":
+          fail({ step: 4, text: t("err.rate_limited") });
+          break;
+        case "validation": {
+          const issues = data.issues || {};
+          const e: Partial<Record<FieldKey, string>> = {};
+          if (issues.customerName) e.customerName = t("errName");
+          if (issues.phone) e.phone = t("errPhone");
+          if (issues.email) e.email = t("errEmail");
+          if (issues.note) e.note = t("errNote");
+          if (Object.keys(e).length) { goStep(3, {}, { step: 3, text: t("err.validation") }); showFieldErrors(e); }
+          else fail({ step: 4, text: t("err.generic", { phone: hotline }), call: true });
+          break;
+        }
+        default:
+          fail({ step: 4, text: t("err.generic", { phone: hotline }), call: true });
+      }
+    } catch {
+      fail({ step: 4, text: t("err.generic", { phone: hotline }), call: true });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const steps = [t("step1"), t("step2"), t("step3"), t("step4")];
+  const staffName = staffList.find((s) => s.id === staffId)?.name ?? t("anyStaff");
+  const endTime = service && start ? toHHMM(toMin(start) + service.durationMin) : null;
+  const fieldProps = (key: FieldKey, hintId?: string) => ({
+    id: FIELD_IDS[key],
+    "aria-invalid": errors[key] ? true : undefined,
+    "aria-describedby": [hintId, errors[key] ? `${FIELD_IDS[key]}-error` : null].filter(Boolean).join(" ") || undefined,
+  });
+  const fieldError = (key: FieldKey) => errors[key] && <div id={`${FIELD_IDS[key]}-error`} className="mt-1 text-xs text-bad">{errors[key]}</div>;
+  const setField = (key: FieldKey, value: string) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  };
+  const headingCls = "mt-3 text-lg font-semibold focus:outline-none";
 
   return (
     <div>
       <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
       <ol className="mt-5 grid grid-cols-4 gap-2 text-xs font-medium">
         {steps.map((label, i) => (
-          <li key={label} className={`border-t-4 pt-2 ${i + 1 <= step ? "border-jade text-jade" : "border-line text-muted"}`}>{i + 1}. {label}</li>
+          <li key={label} aria-current={i + 1 === step ? "step" : undefined}
+            className={`border-t-4 pt-2 ${i + 1 <= step ? "border-jade text-jade" : "border-line text-muted"} ${i + 1 === step ? "font-bold" : ""}`}>
+            {i + 1}. {label}
+          </li>
         ))}
       </ol>
 
-      {serverError && <div className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">{serverError}</div>}
+      {serverError && serverError.step === step && (
+        <div role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">
+          <p>{serverError.text}</p>
+          {serverError.call && <a href={telHref} className="mt-2 inline-flex font-semibold underline">{c("call", { phone: hotline })}</a>}
+        </div>
+      )}
 
       {step === 1 && (
         <section className="mt-6">
-          <h2 className="text-lg font-semibold">{t("pickService")}</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold focus:outline-none">{t("pickService")}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {services.map((s) => (
-              <button key={s.id} type="button" onClick={() => { setServiceId(s.id); setStaffId(null); setStart(null); setStep(2); }}
-                className={`card flex items-start justify-between gap-3 p-4 text-left transition hover:border-jade ${serviceId === s.id ? "border-jade ring-2 ring-jade/25" : ""}`}>
+              <button key={s.id} type="button" aria-pressed={service?.id === s.id}
+                onClick={() => goStep(2, { service: s.slug, staff: service?.id === s.id ? staffId : null, time: service?.id === s.id ? start : null })}
+                className={`card flex items-start justify-between gap-3 p-4 text-left transition hover:border-jade ${service?.id === s.id ? "border-jade ring-2 ring-jade/25" : ""}`}>
                 <div>
                   <div className="text-xs text-muted">{cat.has(s.category) ? cat(s.category as "massage") : s.category}</div>
                   <div className="font-semibold">{s.name}</div>
@@ -87,67 +255,88 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
 
       {step === 2 && service && (
         <section className="mt-6">
-          <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
+          <h2 ref={headingRef} tabIndex={-1} className="sr-only">{t("step2")}</h2>
+          <button type="button" className="min-h-10 text-sm text-muted hover:text-jade" onClick={() => goStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
           <div className="mt-3">
-            <StaffPicker serviceId={service.id} value={staffId} onChange={(id) => { setStaffId(id); setStart(null); }} onLoaded={setStaffList} />
-            <SlotPicker serviceId={service.id} staffId={staffId} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} locale={locale} maxAdvanceDays={maxAdvanceDays} />
+            <StaffPicker serviceId={service.id} value={staffId} onChange={(id) => writeUrl({ staff: id, time: null })} onLoaded={onStaffLoaded} />
+            <SlotPicker serviceId={service.id} staffId={staffId} date={date} onDate={(d) => writeUrl({ date: d, time: null })} start={start}
+              onStart={(s) => writeUrl({ time: s, date })} locale={locale} maxAdvanceDays={maxAdvanceDays} closedWeekdays={closedWeekdays} hotline={hotline} />
           </div>
           <div className="md:ml-[344px]">
             <div className="card mt-6 p-4 text-sm">
               <div className="font-semibold">{t("summary")}</div>
               <div className="mt-1 flex justify-between"><span>{service.name}</span><span className="tabular font-bold">{formatVND(service.price)}</span></div>
-              <div className="text-muted">{formatDateLong(date, locale)}{start ? ` · ${start}` : ""}</div>
+              <div className="text-muted">{formatDateLong(date, locale)}{start ? ` · ${start}–${endTime}` : ""}</div>
             </div>
-            <button type="button" disabled={!start} onClick={() => setStep(3)} className="btn-primary mt-4 w-full sm:w-auto">{c("next")}: {t("step3")}</button>
+            <button type="button" disabled={!start} onClick={() => goStep(3)} className="btn-primary mt-4 w-full sm:w-auto">{c("next")}: {t("step3")}</button>
           </div>
         </section>
       )}
 
-      {step === 3 && service && (
+      {step === 3 && service && start && (
         <section className="mt-6 max-w-lg">
-          <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(2)}>‹ {formatDateLong(date, locale)} · {start}</button>
-          <h2 className="mt-3 text-lg font-semibold">{t("yourInfo")}</h2>
-          <form className="mt-4 grid gap-4" onSubmit={(e) => { e.preventDefault(); if (validate()) setStep(4); }}>
+          <button type="button" className="min-h-10 text-sm text-muted hover:text-jade" onClick={() => goStep(2)}>‹ {formatDateLong(date, locale)} · {start}</button>
+          <h2 ref={headingRef} tabIndex={-1} className={headingCls}>{t("yourInfo")}</h2>
+          <form className="mt-4 grid gap-4" noValidate onSubmit={(e) => {
+            e.preventDefault();
+            const fe = validateFields(form);
+            if (Object.keys(fe).length) { showFieldErrors(fe); return; }
+            setErrors({});
+            setForm((f) => ({ ...f, phone: normalizePhone(f.phone) }));
+            goStep(4);
+          }}>
             <div>
               <label htmlFor="name" className="label">{t("name")} *</label>
-              <input id="name" className="input" value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} autoComplete="name" />
-              {errors.customerName && <div className="mt-1 text-xs text-bad">{errors.customerName}</div>}
+              <input {...fieldProps("customerName")} className="input" value={form.customerName} maxLength={80} required
+                onChange={(e) => setField("customerName", e.target.value)} autoComplete="name" />
+              {fieldError("customerName")}
             </div>
             <div>
               <label htmlFor="phone" className="label">{t("phone")} *</label>
-              <input id="phone" className="input tabular" inputMode="numeric" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} autoComplete="tel" placeholder="09xx xxx xxx" />
-              <div className="mt-1 text-xs text-muted">{t("phoneHint")}</div>
-              {errors.phone && <div className="mt-1 text-xs text-bad">{errors.phone}</div>}
+              <input {...fieldProps("phone", "phone-hint")} type="tel" className="input tabular" inputMode="tel" value={form.phone} maxLength={16} required
+                onChange={(e) => setField("phone", e.target.value.replace(/[^\d+\s.\-]/g, ""))} onBlur={() => isValidPhone(form.phone) && setField("phone", normalizePhone(form.phone))}
+                autoComplete="tel" placeholder="09xx xxx xxx" />
+              <div id="phone-hint" className="mt-1 text-xs text-muted">{t("phoneHint")}</div>
+              {fieldError("phone")}
             </div>
             <div>
               <label htmlFor="email" className="label">{t("email")}</label>
-              <input id="email" type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
+              <input {...fieldProps("email")} type="email" className="input" value={form.email} onChange={(e) => setField("email", e.target.value)} autoComplete="email" />
+              {fieldError("email")}
             </div>
             <div>
               <label htmlFor="note" className="label">{t("note")}</label>
-              <textarea id="note" className="input" rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t("notePlaceholder")} />
+              <textarea {...fieldProps("note")} className="input" rows={3} maxLength={500} value={form.note} onChange={(e) => setField("note", e.target.value)} placeholder={t("notePlaceholder")} />
+              {fieldError("note")}
             </div>
             <button type="submit" className="btn-primary">{c("next")}: {t("step4")}</button>
           </form>
         </section>
       )}
 
-      {step === 4 && service && start && (
+      {rawStep === 4 && !hydrated && service && start && <div className="mt-6 text-sm text-muted" role="status">{c("loading")}</div>}
+
+      {step === 4 && hydrated && service && start && (
         <section className="mt-6 max-w-lg">
-          <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(3)}>‹ {c("back")}</button>
-          <h2 className="mt-3 text-lg font-semibold">{t("summary")}</h2>
+          <button type="button" className="min-h-10 text-sm text-muted hover:text-jade" onClick={() => goStep(3)}>‹ {c("back")}</button>
+          <h2 ref={headingRef} tabIndex={-1} className={headingCls}>{t("summary")}</h2>
           <dl className="card mt-4 grid gap-3 p-5 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("step1")}</dt><dd className="text-right font-medium">{service.name}</dd></div>
-            {staffList.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("staff")}</dt><dd className="text-right font-medium">{staffList.find((s) => s.id === staffId)?.name ?? t("anyStaff")}</dd></div>}
-            <div className="flex justify-between gap-4"><dt className="text-muted">{t("step2")}</dt><dd className="text-right font-medium">{formatDateLong(date, locale)} · {start}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-muted">{c("duration")}</dt><dd className="text-right font-medium">{c("minutes", { n: service.durationMin })}</dd></div>
+            {staffList.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("staff")}</dt><dd className="text-right font-medium">{staffName}</dd></div>}
+            <div className="flex justify-between gap-4"><dt className="text-muted">{t("step2")}</dt><dd className="text-right font-medium">{formatDateLong(date, locale)} · {start}–{endTime}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("name")}</dt><dd className="text-right font-medium">{form.customerName}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-muted">{t("phone")}</dt><dd className="tabular text-right font-medium">{form.phone}</dd></div>
-            {form.note && <div className="flex justify-between gap-4"><dt className="text-muted">{t("note")}</dt><dd className="text-right">{form.note}</dd></div>}
+            <div className="flex justify-between gap-4"><dt className="text-muted">{t("phone")}</dt><dd className="tabular text-right font-medium">{normalizePhone(form.phone)}</dd></div>
+            {form.email.trim() && <div className="flex justify-between gap-4"><dt className="text-muted">{t("emailLabel")}</dt><dd className="break-all text-right font-medium">{form.email.trim()}</dd></div>}
+            {form.note.trim() && <div className="flex justify-between gap-4"><dt className="text-muted">{t("note")}</dt><dd className="text-right">{form.note}</dd></div>}
             <div className="flex justify-between gap-4 border-t border-line pt-3"><dt className="font-semibold">{t("estimate")}</dt><dd className="tabular text-lg font-bold text-jade">{formatVND(service.price)}</dd></div>
+            {depositAll && <div className="flex justify-between gap-4"><dt className="text-muted">{t("deposit")}</dt><dd className="tabular text-right font-semibold">{formatVND(depositAmount)}</dd></div>}
           </dl>
+          {depositAll && <p className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">{t("depositNotice", { amount: formatVND(depositAmount), min: deposit.expireMin })}</p>}
+          {deposit.mode === "NO_SHOW" && depositAmount > 0 && <p className="mt-3 rounded-xl bg-jade-soft px-4 py-3 text-sm">{t("depositMayApply", { amount: formatVND(depositAmount) })}</p>}
           <p className="mt-3 text-xs text-muted">{t("agree")}</p>
-          <button type="button" onClick={submit} disabled={submitting} className="btn-primary mt-4 w-full">{submitting ? t("submitting") : t("submit")}</button>
-          <p className="mt-3 text-center text-xs text-muted">Hotline {hotline}</p>
+          <button type="button" onClick={submit} disabled={submitting} className="btn-primary mt-4 w-full">{submitting ? t("submitting") : depositAll ? t("submitDeposit") : t("submit")}</button>
+          <p className="mt-3 text-center text-xs text-muted">{c("hotline")} <a href={telHref} className="font-medium text-jade">{hotline}</a></p>
         </section>
       )}
     </div>
