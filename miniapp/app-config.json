@@ -4,6 +4,7 @@
     "headerColor": "#1f6f5c",
     "textColor": "white",
     "statusBarType": "transparent",
+    "actionBarHidden": true,
     "leftButton": "back",
     "headerTitle": "Sen Spa"
   },

@@ -3,9 +3,20 @@
   --ink: #1d2a26; --muted: #5f6b67; --line: #dcd8cf; --lotus: #c9557a; --gold: #b58b3c;
   --warn: #b97a16; --ok: #2e7d4f; --bad: #b6403a;
   --zaui-primary-color: var(--jade);
+  /* Layout: zmp-ui Header is fixed (44px + safe-area-top), BottomNavigation is 48px + safe-area-bottom. */
+  --safe-top: var(--zaui-safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--zaui-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --header-h: 44px; --nav-h: 48px; --sticky-h: 70px;
+  --zaui-light-header-background-color: var(--jade);
+  --zaui-light-header-color: #fff;
+  --zaui-light-header-divider: transparent;
 }
 body { background: var(--bg); color: var(--ink); font-family: "Be Vietnam Pro", -apple-system, system-ui, sans-serif; }
-.page { padding: 12px 16px 96px; }
+.page { padding: calc(var(--safe-top) + var(--header-h) + 12px) 16px calc(var(--nav-h) + var(--safe-bottom) + 24px); }
+/* Pages with a fixed bottom action bar above the nav. */
+.page.has-sticky { padding-bottom: calc(var(--nav-h) + var(--sticky-h) + var(--safe-bottom) + 16px); }
+/* Pages without the bottom nav (Success). */
+.page.no-nav { padding-bottom: calc(var(--safe-bottom) + 24px); }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 .card + .card { margin-top: 10px; }
 .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -23,6 +34,8 @@ body { background: var(--bg); color: var(--ink); font-family: "Be Vietnam Pro", 
 .day { flex: none; width: 56px; text-align: center; border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 0; font-size: 12px; }
 .day b { display: block; font-size: 17px; }
 .day.on { background: var(--jade); color: #fff; border-color: var(--jade); }
+.day small { display: block; font-size: 10px; }
+.day:disabled, .day.off { background: transparent; color: #aab3af; border-style: dashed; }
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .slot { border: 1px solid var(--line); background: var(--jade-soft); border-radius: 12px; padding: 10px 0; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
 .slot.on { background: var(--jade); color: #fff; border-color: var(--jade); }
@@ -35,15 +48,29 @@ body { background: var(--bg); color: var(--ink); font-family: "Be Vietnam Pro", 
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 12px; margin: 10px 0 14px; }
 .steps div { border-top: 3px solid var(--line); padding-top: 4px; color: var(--muted); }
 .steps div.on { border-color: var(--jade); color: var(--jade); font-weight: 600; }
-.sticky { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); z-index: 20; }
+.sticky { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--safe-bottom)); padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); z-index: 20; }
 .code { font-size: 32px; font-weight: 800; color: var(--jade); letter-spacing: .04em; }
 .center { text-align: center; }
 .err { color: var(--bad); font-size: 13px; margin-top: 6px; }
+.text-bad { color: var(--bad); }
+.link { background: none; border: 0; padding: 0; color: var(--jade); font-size: 13px; }
+.notice-bad { background: #fbeceb; border-color: #efc4c1; color: var(--bad); font-size: 14px; margin: 10px 0; }
+.state-card { text-align: center; }
+.deposit-row { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f6ead3; color: var(--warn); font-size: 13px; font-weight: 600; }
+.result-icon { width: 56px; height: 56px; border-radius: 28px; background: var(--jade-soft); color: var(--jade); font-size: 26px; display: grid; place-items: center; margin: 24px auto 0; }
+.result-icon.bad { background: #f5dddc; color: var(--bad); }
+.countdown { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: #f6ead3; color: var(--warn); font-weight: 700; font-variant-numeric: tabular-nums; }
+.checking { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.skeleton { border-radius: 16px; margin-bottom: 10px; background: linear-gradient(90deg, #ece9e2 25%, #f5f3ee 50%, #ece9e2 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 12px; }
 .lang button { padding: 4px 10px; background: transparent; border: 0; color: var(--muted); }
 .lang button.on { background: var(--jade); color: #fff; }
 
 /* zmp-ui theme overrides: jade instead of Zalo blue */
+/* Leave room for Zalo's native menu/close capsule, still drawn top-right when actionBarHidden. */
+.zaui-header { background: var(--jade); color: #fff; padding-right: 100px; }
+.zaui-header .zaui-header-back, .zaui-header .zaui-icon { color: #fff; }
 .zaui-btn.zaui-btn-primary { background: var(--jade); }
 .zaui-btn.zaui-btn-primary:active { background: var(--jade-deep); }
 .zaui-btn.zaui-btn-secondary { background: var(--jade-soft); color: var(--jade); }

@@ -1,96 +1,193 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Page, Header, Button, Input, useNavigate, useSnackbar } from "zmp-ui";
 import { useLocation } from "react-router-dom";
-import { api, type Service, type Staff } from "../api";
+import { api, depositValueFor, isPhone, normalizePhone, spaToday, type Staff } from "../api";
 import { useStore } from "../store";
-import { dateLabel, vnd } from "../i18n";
+import { dateLabel, errorText, fmt, vnd } from "../i18n";
 import ServiceItem from "../components/ServiceItem";
-import SlotPick, { nextDays } from "../components/SlotPick";
-import { loginWithZalo, openPayment } from "../zalo";
+import SlotPick from "../components/SlotPick";
+import { ErrorCard, HotlineButton, Skeleton } from "../components/States";
+import { loginWithZalo, openPayment, ZaloLoginError } from "../zalo";
+
+/** Wizard state survives step changes, remounts and hardware back (per app session). */
+type Draft = { serviceId: string | null; date: string; staffId: string | null; start: string | null; name: string; phone: string; note: string; notice: string | null; phoneManual: boolean };
+const KEY = "booking_draft";
+const emptyDraft = (): Draft => ({ serviceId: null, date: spaToday().date, staffId: null, start: null, name: "", phone: "", note: "", notice: null, phoneManual: false });
+function loadDraft(): Draft {
+  try { return { ...emptyDraft(), ...(JSON.parse(sessionStorage.getItem(KEY) || "{}") as Partial<Draft>) }; } catch { return emptyDraft(); }
+}
+const SLOT_ERRORS = ["SLOT_TAKEN", "PAST", "TOO_FAR", "DAY_OFF"];
 
 export default function Booking() {
-  const { tr, lang, services, profile, setProfile } = useStore();
+  const { tr, lang, services, servicesState, reloadServices, settings, profile, setProfile } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const { openSnackbar } = useSnackbar();
-  const preset = new URLSearchParams(useLocation().search).get("service");
-  const [service, setService] = useState<Service | null>(null);
-  const [step, setStep] = useState(1);
-  const [date, setDate] = useState(() => nextDays(1)[0]);
-  const [staffList, setStaffList] = useState<Staff[]>([]);
-  const [staffId, setStaffId] = useState<string | null>(null);
-  const [start, setStart] = useState<string | null>(null);
-  const [name, setName] = useState(profile?.name || "");
-  const [phone, setPhone] = useState(profile?.phone || "");
-  const [note, setNote] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const sp = new URLSearchParams(location.search);
+  const preset = sp.get("service");
+  const step = Math.min(3, Math.max(1, Number(sp.get("step")) || (preset ? 2 : 1)));
+  const pushed = !!(location.state as { pushed?: boolean } | null)?.pushed;
 
-  useEffect(() => { if (preset && !service) { const s = services.find((x) => x.id === preset); if (s) { setService(s); setStep(2); } } }, [preset, services, service]);
-  useEffect(() => { setStaffId(null); setStaffList([]); if (service) api.staff(service.id).then((r) => setStaffList(r.ok ? r.data.staff : [])); }, [service]);
-  useEffect(() => { if (profile) { setName((n) => n || profile.name); setPhone((p) => p || profile.phone || ""); } }, [profile]);
+  const [draft, setDraftState] = useState<Draft>(loadDraft);
+  const setDraft = (patch: Partial<Draft>) => setDraftState((d) => { const n = { ...d, ...patch }; sessionStorage.setItem(KEY, JSON.stringify(n)); return n; });
+  const [staffList, setStaffList] = useState<Staff[]>([]);
+  const [nameErr, setNameErr] = useState<string | null>(null);
+  const [phoneErr, setPhoneErr] = useState<string | null>(null);
+  const [formErr, setFormErr] = useState<{ text: string; hotline?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const formErrRef = useRef<HTMLDivElement>(null);
+  /** Set once a booking is created so the guards below don't fight the navigation to /success. */
+  const doneRef = useRef(false);
+
+  // The URL preset wins on the first render, before the effect below copies it into the draft.
+  const service = services.find((x) => x.id === (preset || draft.serviceId)) || null;
+  const url = (n: number) => `/booking?${preset ? `service=${preset}&` : ""}step=${n}`;
+  const goto = (n: number) => navigate(url(n), { state: { pushed: true } });
+  /** Back one step; history back when this step was pushed (or came from ServiceDetail). */
+  function back() {
+    if (step === 2 && preset) return navigate(-1);
+    if (pushed) return navigate(-1);
+    navigate(url(Math.max(1, step - 1)), { replace: true });
+  }
+
+  // Preset from ServiceDetail: switch the draft to that service.
+  useEffect(() => { if (preset && draft.serviceId !== preset) setDraft({ serviceId: preset, staffId: null, start: null, notice: null }); }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Guard deep links / reloads into a step whose data is missing.
+  // Step 3 without a slot (reload, or the slot was rejected) goes back to step 2.
+  useEffect(() => { if (location.pathname === "/booking") doneRef.current = false; }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (doneRef.current || servicesState === "loading") return;
+    if (step >= 2 && !service && servicesState === "ok") navigate("/booking?step=1", { replace: true }); // unknown/removed service: drop the preset
+    else if (step === 3 && !draft.start) back();
+  }, [step, service, servicesState, draft.start]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setStaffList([]); if (service) api.staff(service.id).then((r) => setStaffList(r.ok ? r.data.staff : [])); }, [service?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (profile) setDraft({ name: draft.name || profile.name, phone: draft.phone || profile.phone || "" }); }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (formErr) formErrRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [formErr]);
+
+  const deposit = settings?.deposit;
+  const depositAmount = service && deposit?.mode === "ALL" ? depositValueFor({ depositType: deposit.type, depositValue: deposit.value }, service.price) : 0;
 
   async function useZalo() {
     setBusy(true);
-    try { const p = await loginWithZalo(true); setProfile(p); } catch { openSnackbar({ type: "error", text: tr.errGeneric }); }
-    finally { setBusy(false); }
-  }
-
-  async function submit() {
-    if (!service || !start) return;
-    if (name.trim().length < 2) return setErr(tr.errName);
-    if (!/^0\d{9}$/.test(phone)) return setErr(tr.errPhone);
-    setErr(null); setBusy(true);
     try {
-      if (!profile) { try { setProfile(await loginWithZalo(false)); } catch { /* continue without session */ } }
-      const r = await api.createBooking({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, customerName: name.trim(), phone, note, locale: lang, source: "MINIAPP" });
-      if (r.status === 201 && r.data.payUrl) { await openPayment(r.data.payUrl); navigate(`/success/${r.data.booking.code}?deposit=${r.data.booking.depositAmount}`); return; }
-      if (r.status === 201) { navigate(`/success/${r.data.booking.code}`); return; }
-      if (r.status === 409) { setErr(tr.slotTaken); setStep(2); setStart(null); return; }
-      if (r.status === 403) { setErr(tr.blocked); return; }
-      setErr(tr.errGeneric);
+      const { profile: p, phoneDenied } = await loginWithZalo(true);
+      setProfile(p);
+      if (phoneDenied) setDraft({ phoneManual: true });
+    } catch (e) {
+      openSnackbar({ type: "error", text: e instanceof ZaloLoginError && e.reason === "token" ? tr.zaloTokenFail : tr.zaloAuthFail });
+      setDraft({ phoneManual: true });
     } finally { setBusy(false); }
   }
 
-  return (
-    <Page className="page">
-      <Header title={tr.book} showBackIcon={step > 1} onBackClick={() => setStep((s) => Math.max(1, s - 1))} />
-      <div className="steps">{[tr.step1, tr.step2, tr.step3].map((l, i) => <div key={l} className={i + 1 <= step ? "on" : ""}>{i + 1}. {l}</div>)}</div>
-      {err && <div className="err" style={{ marginBottom: 8 }}>{err}</div>}
+  async function submit() {
+    if (!service || !draft.start) return;
+    const phone = normalizePhone(draft.phone);
+    const name = draft.name.trim();
+    setDraft({ phone });
+    const nErr = name.length < 2 ? tr.errName : null;
+    const pErr = !isPhone(phone) ? tr.errPhone : null;
+    setNameErr(nErr); setPhoneErr(pErr); setFormErr(null);
+    if (nErr || pErr) return;
+    setBusy(true);
+    try {
+      if (!profile) { try { setProfile((await loginWithZalo(false)).profile); } catch { /* continue without session */ } }
+      const r = await api.createBooking({ serviceId: service.id, ...(draft.staffId ? { staffId: draft.staffId } : {}), date: draft.date, startTime: draft.start, customerName: name, phone, note: draft.note, locale: lang, source: "MINIAPP" });
+      if (r.status === 201 && r.data.booking) {
+        const b = r.data.booking;
+        doneRef.current = true;
+        const cleared: Draft = { ...draft, phone, name, serviceId: null, staffId: null, start: null, note: "", notice: null };
+        sessionStorage.setItem(KEY, JSON.stringify(cleared));
+        if (r.data.payUrl) await openPayment(r.data.payUrl);
+        navigate(`/success/${b.code}`, { replace: true, state: { booking: b, paying: !!r.data.payUrl } });
+        setDraftState(cleared);
+        return;
+      }
+      const code = r.data.error;
+      const text = errorText(tr, r.status, code, { maxAdvanceDays: settings?.maxAdvanceDays });
+      openSnackbar({ type: "error", text });
+      // Clearing the slot sends step 3 back to step 2 (guard above), where the notice is shown.
+      if (code && SLOT_ERRORS.includes(code)) { setDraft({ start: null, notice: text }); return; }
+      if (code === "BLOCKED" || r.status === 403) { setFormErr({ text: tr.blocked, hotline: true }); return; }
+      if (r.status === 422 && r.data.issues) {
+        const is = r.data.issues;
+        if (is.customerName) setNameErr(tr.errName);
+        if (is.phone) setPhoneErr(tr.errPhone);
+        if (!is.customerName && !is.phone) setFormErr({ text: tr.errValidation });
+        return;
+      }
+      setFormErr({ text });
+    } finally { setBusy(false); }
+  }
 
-      {step === 1 && services.map((s) => <ServiceItem key={s.id} s={s} onPick={(x) => { setService(x); setStart(null); setStep(2); }} />)}
+  const showZaloCard = !profile?.phone && !draft.phoneManual;
+  return (
+    <Page className={`page ${step >= 2 ? "has-sticky" : ""}`}>
+      <Header title={tr.book} showBackIcon={step > 1} onBackClick={back} />
+      <div className="steps">{[tr.step1, tr.step2, tr.step3].map((l, i) => <div key={l} className={i + 1 <= step ? "on" : ""}>{i + 1}. {l}</div>)}</div>
+
+      {step === 1 && (services.length === 0
+        ? (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : servicesState === "loading" ? <Skeleton rows={4} /> : <div className="card muted">{tr.noServices}</div>)
+        : services.map((s) => <ServiceItem key={s.id} s={s} onPick={(x) => { if (x.id !== draft.serviceId) setDraft({ serviceId: x.id, staffId: null, start: null, notice: null }); goto(2); }} />))}
+
+      {step >= 2 && !service && servicesState !== "ok" && (servicesState === "error" ? <ErrorCard onRetry={reloadServices} /> : <Skeleton rows={3} />)}
 
       {step === 2 && service && (
         <>
           <div className="card row"><div><b>{service.name}</b><div className="muted">{service.durationMin} {tr.min}</div></div><div className="price">{vnd(service.price)}</div></div>
+          {draft.notice && <div className="card notice-bad" role="alert">{draft.notice}</div>}
           {staffList.length > 0 && (
             <>
               <h2 className="h2">{tr.pickStaff}</h2>
               <div className="chips">
-                <button type="button" className={`chip ${staffId === null ? "on" : ""}`} onClick={() => { setStaffId(null); setStart(null); }}>{tr.anyStaff}</button>
-                {staffList.map((s) => <button type="button" key={s.id} className={`chip ${staffId === s.id ? "on" : ""}`} onClick={() => { setStaffId(s.id); setStart(null); }}>{s.name}</button>)}
+                <button type="button" className={`chip ${draft.staffId === null ? "on" : ""}`} onClick={() => setDraft({ staffId: null, start: null })}>{tr.anyStaff}</button>
+                {staffList.map((s) => <button type="button" key={s.id} className={`chip ${draft.staffId === s.id ? "on" : ""}`} onClick={() => setDraft({ staffId: s.id, start: null })}>{s.name}</button>)}
               </div>
             </>
           )}
-          <SlotPick serviceId={service.id} staffId={staffId} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} />
-          <div className="sticky"><Button fullWidth disabled={!start} onClick={() => setStep(3)}>{tr.next}</Button></div>
+          <SlotPick serviceId={service.id} staffId={draft.staffId} date={draft.date} onDate={(d) => setDraft({ date: d, start: null })} start={draft.start} onStart={(s) => setDraft({ start: s, notice: null })} />
+          <div className="sticky"><Button fullWidth disabled={!draft.start} onClick={() => goto(3)}>{tr.next}{draft.start ? ` · ${draft.start}` : ""}</Button></div>
         </>
       )}
 
-      {step === 3 && service && start && (
+      {step === 3 && service && draft.start && (
         <>
           <div className="card">
             <div style={{ fontWeight: 600 }}>{tr.summary}</div>
             <div className="row" style={{ marginTop: 6 }}><span>{service.name}</span><span className="price">{vnd(service.price)}</span></div>
-            <div className="muted">{dateLabel(date, lang)} · {start}{staffList.length > 0 ? ` · ${staffList.find((s) => s.id === staffId)?.name ?? tr.anyStaff}` : ""}</div>
+            <div className="muted">{dateLabel(draft.date, lang)} · {draft.start}{staffList.length > 0 ? ` · ${staffList.find((s) => s.id === draft.staffId)?.name ?? tr.anyStaff}` : ""}</div>
+            {depositAmount > 0 && deposit && (
+              <div className="deposit-row">{fmt(tr.depositRow, { amount: vnd(depositAmount), min: deposit.expireMin })}</div>
+            )}
+            {deposit?.mode === "NO_SHOW" && <div className="muted" style={{ marginTop: 6 }}>{tr.depositMaybe}</div>}
           </div>
           <h2 className="h2">{tr.yourInfo}</h2>
-          {!profile?.phone && <div className="card" style={{ background: "var(--jade-soft)", borderColor: "var(--jade)" }}><div className="muted" style={{ color: "var(--ink)" }}>{tr.zaloExplain}</div><Button size="small" style={{ marginTop: 8 }} loading={busy} onClick={useZalo}>{tr.getFromZalo}</Button></div>}
+          {showZaloCard && (
+            <div className="card" style={{ background: "var(--jade-soft)", borderColor: "var(--jade)" }}>
+              <div className="muted" style={{ color: "var(--ink)" }}>{tr.zaloExplain}</div>
+              <Button size="small" style={{ marginTop: 8 }} loading={busy} onClick={useZalo}>{tr.getFromZalo}</Button>
+            </div>
+          )}
+          {draft.phoneManual && !profile?.phone && <div className="muted" style={{ marginBottom: 4 }}>{tr.phoneManual}</div>}
           <div style={{ marginTop: 10 }}>
-            <Input label={tr.name} value={name} onChange={(e) => setName(e.target.value)} />
-            <Input label={tr.phone} type="text" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
-            <Input.TextArea label={tr.note} placeholder={tr.notePh} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input label={tr.name} value={draft.name} autoComplete="name" status={nameErr ? "error" : undefined} errorText={nameErr || undefined}
+              onChange={(e) => { setDraft({ name: e.target.value }); if (nameErr) setNameErr(null); }} />
+            <Input label={tr.phone} type="text" inputMode="tel" autoComplete="tel" placeholder={tr.phonePh} value={draft.phone}
+              status={phoneErr ? "error" : undefined} errorText={phoneErr || undefined}
+              onChange={(e) => { setDraft({ phone: e.target.value.replace(/[^\d+\s.-]/g, "").slice(0, 16) }); if (phoneErr) setPhoneErr(null); }}
+              onBlur={() => { const p = normalizePhone(draft.phone); setDraft({ phone: p }); if (p && !isPhone(p)) setPhoneErr(tr.errPhone); }} />
+            <Input.TextArea label={tr.note} placeholder={tr.notePh} value={draft.note} onChange={(e) => setDraft({ note: e.target.value })} />
           </div>
-          <div className="sticky"><Button fullWidth loading={busy} onClick={submit}>{tr.confirm} · {vnd(service.price)}</Button></div>
+          {formErr && (
+            <div ref={formErrRef} className="card notice-bad" role="alert" style={{ marginTop: 10 }}>
+              <div>{formErr.text}</div>
+              {formErr.hotline && <div style={{ marginTop: 8 }}><HotlineButton /></div>}
+            </div>
+          )}
+          <div className="sticky">
+            <Button fullWidth loading={busy} onClick={submit}>
+              {depositAmount > 0 ? fmt(tr.confirmDeposit, { amount: vnd(depositAmount) }) : `${tr.confirm} · ${vnd(service.price)}`}
+            </Button>
+          </div>
         </>
       )}
     </Page>
