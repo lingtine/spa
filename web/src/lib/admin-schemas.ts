@@ -19,8 +19,9 @@ export const settingsSchema = z.object({
   spaName: z.string().trim().min(1),
   hotline: z.string().trim().min(1),
   address: z.string().trim().min(1),
-  openTime: z.string().regex(/^\d{2}:\d{2}$/),
-  closeTime: z.string().regex(/^\d{2}:\d{2}$/),
+  // Derived from weekly business hours now; still accepted from older clients.
+  openTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  closeTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   slotMinutes: z.coerce.number().int().min(10).max(120),
   capacity: z.coerce.number().int().min(1).max(50),
   bookingLeadMin: z.coerce.number().int().min(0),

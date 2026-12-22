@@ -1,21 +1,21 @@
 {
   "common": {
-    "overview": "Tổng quan",
-    "management": "Quản lý",
+    "overview": "Overview",
+    "management": "Management",
     "log": "Lịch sử thao tác",
     "systemLogs": "Lịch sử thao tác hệ thống",
     "system": "Hệ thống",
-    "noData": "(Trống)",
+    "noData": "(Empty)",
     "version": "v",
-    "create": "Tạo",
-    "view": "Xem",
-    "edit": "Sửa",
-    "delete": "Xóa",
-    "cancel": "Hủy",
-    "save": "Lưu",
-    "confirm": "Xác nhận",
-    "actions": "Thao tác",
-    "search": "Tìm kiếm",
+    "create": "Create",
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "confirm": "Confirm",
+    "actions": "Actions",
+    "search": "Search",
     "field": "Trường",
     "value": "Giá trị",
     "allowedFileTypes": "Định dạng được chấp nhận: *.jpeg, *.jpg, *.png, *.gif",
@@ -27,17 +27,17 @@
     "dragOrClickToUpload": "Kéo thả hoặc nhấp để tải lên hình ảnh",
     "dragOrClickToUploadFile": "Kéo thả hoặc nhấp để tải lên tệp",
     "addMoreImages": "Thêm hình ảnh",
-    "update": "Cập nhật",
-    "confirmDelete": "Xác nhận xóa",
-    "close": "Đóng",
-    "add": "Thêm",
-    "loading": "Đang tải...",
+    "update": "Update",
+    "confirmDelete": "Confirm delete",
+    "close": "Close",
+    "add": "Add",
+    "loading": "Loading...",
     "mobilePreview": "Xem trước trên di động",
     "id": "ID",
-    "createNew": "Tạo mới",
+    "createNew": "Create new",
     "languages": {
-      "en": "Tiếng Anh",
-      "vi": "Tiếng Việt"
+      "en": "English",
+      "vi": "Vietnamese"
     },
     "buttons": {
       "addTimeSlot": "Thêm khung giờ",
@@ -638,32 +638,32 @@
   "auth": {
     "signIn": {
       "title": "Sign in",
-      "titleSignIn": "ĐĂNG NHẬP",
+      "titleSignIn": "SIGN IN",
       "labels": {
-        "email": "Địa chỉ email",
-        "password": "Mật khẩu",
+        "email": "Email address",
+        "password": "Password",
         "username": "Username"
       },
       "placeholders": {
-        "password": "6+ ký tự"
+        "password": "6+ characters"
       },
       "buttons": {
-        "signIn": "Đăng nhập"
+        "signIn": "Sign in"
       },
       "validation": {
-        "emailRequired": "Email là bắt buộc!",
-        "emailInvalid": "Email phải là địa chỉ email hợp lệ!",
-        "passwordRequired": "Mật khẩu là bắt buộc!",
-        "passwordMinLength": "Mật khẩu phải có ít nhất 6 ký tự!",
+        "emailRequired": "Email is required!",
+        "emailInvalid": "Email must be a valid address!",
+        "passwordRequired": "Password is required!",
+        "passwordMinLength": "Password must be at least 6 characters!",
         "usernameRequired": "Username is required"
       },
       "errors": {
         "invalidCredentials": "Invalid username or password",
-        "userNotFound": "Không tìm thấy người dùng",
-        "tooManyAttempts": "Quá nhiều lần đăng nhập. Vui lòng thử lại sau.",
+        "userNotFound": "User not found",
+        "tooManyAttempts": "Too many attempts. Please try again later.",
         "notConfigured": "Admin login is not configured on the server"
       },
-      "loading": "Đang đăng nhập..."
+      "loading": "Signing in..."
     },
     "forgotPassword": {
       "title": "Quên mật khẩu?",

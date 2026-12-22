@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
+import Skeleton from '@mui/material/Skeleton';
+import LinearProgress from '@mui/material/LinearProgress';
 import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
@@ -25,20 +28,30 @@ import { Chart, useChart } from 'src/components/chart';
 import { PageHeader } from 'src/components/page-header';
 
 import { spaApi } from '../api/spa';
-import { formatVND } from '../utils';
+import { todayISO, formatVND, formatDate, useServiceName } from '../utils';
 
 // ----------------------------------------------------------------------
 
 const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
-function Kpi({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
+function Kpi({
+  label,
+  value,
+  hint,
+  loading,
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  loading?: boolean;
+}) {
   return (
     <Card sx={{ p: 2.5, height: 1 }}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
       <Typography variant="h4" sx={{ mt: 0.5 }}>
-        {value}
+        {loading ? <Skeleton width={96} /> : value}
       </Typography>
       {hint && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -56,7 +69,18 @@ export default function ReportsPage() {
     from: dayjs().subtract(29, 'day').format('YYYY-MM-DD'),
     to: dayjs().format('YYYY-MM-DD'),
   });
-  const { data } = useRequest(() => spaApi.reports(range.from, range.to), [range.from, range.to]);
+  const serviceName = useServiceName();
+  const { data, loading, error, reload } = useRequest(
+    () => spaApi.reports(range.from, range.to),
+    [range.from, range.to]
+  );
+  const services = useRequest(() => spaApi.services.list(), []);
+  /** Báo cáo trả tên tiếng Việt: đổi theo ngôn ngữ giao diện bằng danh sách dịch vụ. */
+  const nameOf = (serviceId: string, fallback: string) => {
+    const svc = services.data?.find((x) => x.id === serviceId);
+    return svc ? serviceName(svc) : fallback;
+  };
+  const first = loading && !data;
 
   const preset = (days: number) =>
     setRange({
@@ -112,16 +136,31 @@ export default function ReportsPage() {
           type="date"
           label={t('reports.from')}
           value={range.from}
-          onChange={(e) => e.target.value && setRange((r) => ({ ...r, from: e.target.value }))}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(e) =>
+            e.target.value &&
+            setRange((r) => ({
+              from: e.target.value,
+              to: e.target.value > r.to ? e.target.value : r.to,
+            }))
+          }
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: range.to } }}
         />
         <TextField
           size="small"
           type="date"
           label={t('reports.to')}
           value={range.to}
-          onChange={(e) => e.target.value && setRange((r) => ({ ...r, to: e.target.value }))}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(e) =>
+            e.target.value &&
+            setRange((r) => ({
+              to: e.target.value,
+              from: e.target.value < r.from ? e.target.value : r.from,
+            }))
+          }
+          slotProps={{
+            inputLabel: { shrink: true },
+            htmlInput: { min: range.from, max: todayISO() },
+          }}
         />
         <Button size="small" onClick={() => preset(7)}>
           {t('reports.last7')}
@@ -134,9 +173,27 @@ export default function ReportsPage() {
         </Button>
       </Stack>
 
+      {!!error && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button color="inherit" onClick={reload}>
+              {t('common.retry')}
+            </Button>
+          }
+        >
+          {(error as { code?: string })?.code === 'VALIDATION'
+            ? t('reports.rangeInvalid')
+            : t('common.loadError')}
+        </Alert>
+      )}
+      {loading && data && <LinearProgress sx={{ mb: 2 }} />}
+
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
+            loading={first}
             label={t('reports.revenue')}
             value={formatVND(tot?.revenue ?? 0)}
             hint={t('reports.revenueHint', { n: tot?.completed ?? 0 })}
@@ -144,6 +201,7 @@ export default function ReportsPage() {
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
+            loading={first}
             label={t('reports.utilization')}
             value={pct(tot?.utilization ?? null)}
             hint={t('reports.utilizationHint', {
@@ -154,6 +212,7 @@ export default function ReportsPage() {
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
+            loading={first}
             label={t('reports.noShowRate')}
             value={pct(tot?.noShowRate ?? null)}
             hint={t('reports.countHint', { n: tot?.noShow ?? 0 })}
@@ -161,16 +220,18 @@ export default function ReportsPage() {
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
+            loading={first}
             label={t('reports.avgRating')}
             value={tot?.avgRating ? `${tot.avgRating} ★` : '—'}
             hint={t('reports.reviewHint', { n: tot?.reviewCount ?? 0 })}
           />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
-          <Kpi label={t('reports.bookings')} value={tot?.bookings ?? 0} />
+          <Kpi loading={first} label={t('reports.bookings')} value={tot?.bookings ?? 0} />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
+            loading={first}
             label={t('reports.cancelRate')}
             value={pct(tot?.cancelRate ?? null)}
             hint={t('reports.countHint', { n: tot?.cancelled ?? 0 })}
@@ -216,7 +277,7 @@ export default function ReportsPage() {
               <TableBody>
                 {(data?.byService ?? []).map((s) => (
                   <TableRow key={s.serviceId}>
-                    <TableCell>{s.name}</TableCell>
+                    <TableCell>{nameOf(s.serviceId, s.name)}</TableCell>
                     <TableCell align="right">{s.bookings}</TableCell>
                     <TableCell align="right">{formatVND(s.revenue)}</TableCell>
                   </TableRow>
@@ -276,10 +337,10 @@ export default function ReportsPage() {
                       <TableCell>{r.comment || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{r.customerName}</TableCell>
                       <TableCell>
-                        {r.service}
+                        {nameOf(r.serviceId, r.service)}
                         {r.staff ? ` · ${r.staff}` : ''}
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{r.date}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(r.date)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

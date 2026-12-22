@@ -1,13 +1,17 @@
 import type { Booking } from '../api/types';
 
 import dayjs from 'dayjs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Alert from '@mui/material/Alert';
+import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
+import Skeleton from '@mui/material/Skeleton';
+import CardActionArea from '@mui/material/CardActionArea';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
@@ -25,7 +29,8 @@ import { CustomDataGrid } from 'src/components/custom-data-grid';
 import { Chart, useChart } from 'src/components/chart';
 
 import { spaApi } from '../api/spa';
-import { formatVND } from '../utils';
+import { formatVND, formatDate, useServiceName } from '../utils';
+import { BookingDetailDrawer } from '../components/booking-detail-drawer';
 import { BookingActions } from '../components/booking-actions';
 import { BookingStatusLabel } from '../components/booking-status-label';
 
@@ -36,34 +41,56 @@ function StatCard({
   value,
   icon,
   color,
+  href,
+  loading,
 }: {
   label: string;
   value: number;
   icon: React.ComponentProps<typeof Iconify>['icon'];
   color: 'primary' | 'warning' | 'info' | 'error';
+  /** Bấm thẻ mở danh sách đã lọc sẵn. */
+  href: string;
+  loading: boolean;
 }) {
   return (
-    <Card sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
-      <Box
-        sx={(theme) => ({
-          width: 48,
-          height: 48,
-          borderRadius: 1.5,
+    <Card sx={{ height: 1 }}>
+      <CardActionArea
+        component={RouterLink}
+        href={href}
+        sx={{
+          p: 3,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          color: theme.vars.palette[color].main,
-          bgcolor: `rgba(${theme.vars.palette[color].mainChannel} / 0.12)`,
-        })}
+          justifyContent: 'flex-start',
+          gap: 2,
+          height: 1,
+        }}
       >
-        <Iconify icon={icon} width={28} />
-      </Box>
-      <div>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {label}
-        </Typography>
-        <Typography variant="h3">{value}</Typography>
-      </div>
+        <Box
+          sx={(theme) => ({
+            width: 48,
+            height: 48,
+            borderRadius: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: theme.vars.palette[color].main,
+            bgcolor: `rgba(${theme.vars.palette[color].mainChannel} / 0.12)`,
+          })}
+        >
+          <Iconify icon={icon} width={28} />
+        </Box>
+        <div>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {label}
+          </Typography>
+          {loading ? (
+            <Skeleton width={48} height={48} />
+          ) : (
+            <Typography variant="h3">{value}</Typography>
+          )}
+        </div>
+      </CardActionArea>
     </Card>
   );
 }
@@ -71,7 +98,9 @@ function StatCard({
 export default function OverviewPage() {
   const { t } = useTranslation('spa');
   const theme = useTheme();
-  const { data, loading, error, reload, setData } = useRequest(() => spaApi.dashboard(), []);
+  const serviceName = useServiceName();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const { data, loading, error, reload } = useRequest(() => spaApi.dashboard(), []);
 
   const chartOptions = useChart({
     colors: [theme.palette.primary.main, theme.palette.warning.main],
@@ -92,8 +121,10 @@ export default function OverviewPage() {
     plotOptions: { bar: { columnWidth: '40%' } },
   });
 
-  const onChanged = (b: Booking) =>
-    setData((d) => d && { ...d, todays: d.todays.map((x) => (x.id === b.id ? b : x)) });
+  // Một thao tác có thể đổi cả số liệu thẻ và biểu đồ: tải lại toàn bộ.
+  const onChanged = () => reload();
+  const bookingsUrl = (q: Record<string, string>) =>
+    `${paths.dashboard.bookings}?${new URLSearchParams(q)}`;
 
   const stats = data?.stats;
 
@@ -103,11 +134,7 @@ export default function OverviewPage() {
 
       <PageHeader
         title={t('overview.title')}
-        subtitle={
-          data
-            ? `${dayjs(data.today).format('DD/MM/YYYY')} · ${t('overview.znsMode')}: ${data.znsMode}`
-            : undefined
-        }
+        subtitle={data ? formatDate(data.today) : undefined}
         action={
           <Button
             component={RouterLink}
@@ -134,37 +161,68 @@ export default function OverviewPage() {
         </Alert>
       )}
 
+      {data?.znsMode === 'mock' && (
+        <Chip
+          color="warning"
+          variant="soft"
+          icon={<Iconify icon="solar:danger-triangle-bold" />}
+          label={t('overview.znsMock')}
+          component={RouterLink}
+          href={paths.dashboard.notifications}
+          clickable
+          sx={{ mb: 3 }}
+        />
+      )}
+
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
           <StatCard
             label={t('overview.todayBookings')}
             value={stats?.todayBookings ?? 0}
             icon="solar:calendar-date-bold"
             color="primary"
+            href={paths.dashboard.bookings}
+            loading={loading && !data}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
           <StatCard
             label={t('overview.pending')}
             value={stats?.pending ?? 0}
             icon="solar:clock-circle-bold"
             color="warning"
+            href={bookingsUrl({ status: 'PENDING', date: 'all' })}
+            loading={loading && !data}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
           <StatCard
             label={t('overview.upcoming')}
             value={stats?.upcoming ?? 0}
             icon="solar:users-group-rounded-bold"
             color="info"
+            href={paths.dashboard.calendar}
+            loading={loading && !data}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 6, lg: 2.4 }}>
+          <StatCard
+            label={t('overview.refundPending')}
+            value={stats?.refundPending ?? 0}
+            icon="solar:wad-of-money-bold"
+            color="error"
+            href={bookingsUrl({ paymentStatus: 'REFUND_PENDING', date: 'all' })}
+            loading={loading && !data}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 12, md: 6, lg: 2.4 }}>
           <StatCard
             label={t('overview.znsFailed')}
             value={stats?.znsFailed ?? 0}
             icon="solar:bell-bing-bold"
             color="error"
+            href={`${paths.dashboard.notifications}?status=FAILED`}
+            loading={loading && !data}
           />
         </Grid>
 
@@ -203,6 +261,8 @@ export default function OverviewPage() {
             hideFooter
             autoHeight
             localeText={{ noRowsLabel: t('overview.empty') }}
+            onRowClick={({ row }) => setOpenId(row.id)}
+            sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
             columns={[
               {
                 field: 'startTime',
@@ -217,7 +277,7 @@ export default function OverviewPage() {
                 headerName: t('bookings.service'),
                 flex: 1,
                 minWidth: 180,
-                valueGetter: (_v, r) => r.service?.nameVi,
+                valueGetter: (_v, r) => serviceName(r.service),
               },
               {
                 field: 'status',
@@ -236,6 +296,12 @@ export default function OverviewPage() {
           />
         </Grid>
       </Grid>
+
+      <BookingDetailDrawer
+        bookingId={openId}
+        onClose={() => setOpenId(null)}
+        onChanged={onChanged}
+      />
     </DashboardContent>
   );
 }

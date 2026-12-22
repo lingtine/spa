@@ -10,7 +10,8 @@
     "staff": "Therapists",
     "resources": "Rooms / beds",
     "customers": "Customers",
-    "reports": "Reports"
+    "reports": "Reports",
+    "pendingBadge": "{{n}} bookings awaiting confirmation"
   },
   "status": {
     "PENDING": "Pending",
@@ -40,10 +41,17 @@
     "saved": "Saved",
     "minutes": "min",
     "loadError": "Could not load data",
-    "retry": "Retry"
+    "retry": "Retry",
+    "back": "Back",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "clearFilters": "Clear filters"
   },
   "errors": {
-    "SLOT_TAKEN": "This slot is full or outside opening hours",
+    "SLOT_TAKEN": "This time slot is no longer available",
     "DAY_OFF": "The spa is closed on this day",
     "PAST": "This time has passed",
     "SERVICE_NOT_FOUND": "Service not found or inactive",
@@ -56,7 +64,11 @@
     "TOO_LATE": "Too late",
     "RESCHEDULE_LIMIT": "Reschedule limit reached",
     "IN_USE": "In use",
-    "BLOCKED": "Customer is blocked from online booking"
+    "BLOCKED": "Customer is blocked from online booking",
+    "OUTSIDE_HOURS": "Outside opening hours (or ends after closing)",
+    "BREAK": "Overlaps the lunch break",
+    "STAFF_BUSY": "No free therapist for this service at that time",
+    "FULL": "All rooms/beds are taken at that time"
   },
   "overview": {
     "title": "Overview",
@@ -69,7 +81,9 @@
     "chartRevenue": "Expected revenue",
     "todayList": "Today",
     "empty": "No bookings today",
-    "znsMode": "ZNS mode"
+    "znsMode": "ZNS mode",
+    "znsMock": "ZNS is in test mode: messages are only logged, customers receive nothing",
+    "refundPending": "Refund pending"
   },
   "bookings": {
     "title": "Bookings",
@@ -95,12 +109,52 @@
       "date": "Pick a date",
       "time": "Use HH:mm",
       "name": "At least 2 characters",
-      "phone": "10 digits starting with 0"
+      "phone": "10 digits starting with 0",
+      "slot": "Pick a free time slot"
     },
     "reschedule": "Reschedule",
     "rescheduled": "Rescheduled {{code}}",
     "staff": "Therapist",
-    "anyStaff": "Anyone available"
+    "anyStaff": "Anyone available",
+    "actions": "Actions",
+    "notStartedYet": "Not started yet — can only be marked after the start time",
+    "confirm": {
+      "completed": "Mark {{code}} as completed? The customer gets +1 visit and {{amount}} added to total spend.",
+      "completedZns": "The customer will receive a review request via ZNS.",
+      "noShow": "Mark {{code}} as no-show?",
+      "noShowDeposit": "The {{amount}} deposit will be kept (not refunded).",
+      "noShowCountOf": "The customer's no-show count will become {{n}}/{{threshold}}.",
+      "noShowCount": "The customer's no-show count will become {{n}}.",
+      "noShowBlocks": "The customer will reach the threshold and be blocked from booking online (or must pay a deposit if deposits are on).",
+      "refunded": "Confirm the {{amount}} deposit was refunded to {{name}}?",
+      "forfeited": "Keep the {{amount}} deposit from {{name}} without refunding?"
+    },
+    "cancel": {
+      "depositPaid": "The customer paid a {{amount}} deposit: after cancelling, it becomes \"Refund pending\" — refund it, then mark it refunded.",
+      "depositPending": "The deposit is unpaid: the payment hold will be released.",
+      "reason": "Reason (optional)",
+      "reasonPh": "E.g. customer called to cancel, therapist unavailable…",
+      "notify": "Send the customer a ZNS"
+    },
+    "lookingUp": "Looking up customer…",
+    "phoneHelp": "Enter the phone first to fill in a returning customer (+84 becomes 0)",
+    "knownCustomer": "Returning customer: {{name}} · {{visits}} visits",
+    "customerBlocked": "This customer is blocked from booking online.",
+    "customerNoShows": "No-show {{n}} time(s).",
+    "staffFiltered": "Only therapists who do this service",
+    "summary": "Price {{price}} · {{duration}} min",
+    "movedTo": "Moved {{code}} to {{date}}",
+    "currentSlot": "Now: {{date}} · {{time}} · {{staff}}",
+    "newSlot": "New: {{date}} · {{time}}",
+    "detail": "Booking details",
+    "email": "Email",
+    "expiresAt": "Hold expires",
+    "rescheduleCount": "Customer reschedules",
+    "cancelReason": "Cancel reason",
+    "createdAt": "Created",
+    "zns": "ZNS messages for this booking",
+    "noZns": "No messages sent yet",
+    "empty": "No bookings match the filters"
   },
   "services": {
     "title": "Services",
@@ -127,7 +181,10 @@
     },
     "resourceType": "Room/bed type",
     "resourceTypeHelp": "Sets how many can run at once",
-    "noResource": "None (spa-wide capacity)"
+    "noResource": "None (spa-wide capacity)",
+    "deactivateTitle": "Stop selling service",
+    "deactivateConfirm": "\"{{name}}\" has {{n}} upcoming bookings. They stay as they are; new customers can no longer book it. Turn off anyway?",
+    "deactivate": "Turn off anyway"
   },
   "settings": {
     "title": "Settings",
@@ -138,21 +195,21 @@
     "hours": "Hours & booking rules",
     "openTime": "Opens at",
     "closeTime": "Closes at",
-    "slotMinutes": "Slot step (min)",
-    "capacity": "Capacity (services without a room type)",
-    "bookingLeadMin": "Book at least (min) ahead",
-    "cancelLeadMin": "Self-cancel at least (min) ahead",
-    "reminderHoursBefore": "Remind (hours) before",
+    "slotMinutes": "Slot step",
+    "capacity": "Shared capacity",
+    "bookingLeadMin": "Minimum notice",
+    "cancelLeadMin": "Self-cancel/reschedule deadline",
+    "reminderHoursBefore": "Send reminder",
     "dayOffs": "Days off",
     "dayOffReason": "Reason",
     "addDayOff": "Add day off",
     "noDayOffs": "No days off",
     "hoursInvalid": "Opening time must be before closing time",
-    "bufferMin": "Cleanup buffer (min)",
-    "bufferMinHelp": "Blocked after each booking",
-    "maxAdvanceDays": "Book up to (days ahead)",
-    "pendingExpireMin": "Release unconfirmed after (min)",
-    "pendingExpireMinHelp": "0 = never",
+    "bufferMin": "Cleanup time",
+    "bufferMinHelp": "Extra time blocked after each booking",
+    "maxAdvanceDays": "Booking horizon",
+    "pendingExpireMin": "Auto-cancel pending after",
+    "pendingExpireMinHelp": "Unconfirmed bookings are cancelled automatically; 0 = never",
     "autoConfirm": "Auto-confirm customer bookings",
     "weeklyHours": "Opening hours by weekday",
     "weeklyHoursHelp": "Optional lunch break; leave empty for none",
@@ -161,9 +218,9 @@
     "breakStart": "Break from",
     "breakEnd": "Break to",
     "noShowBlockThreshold": "Block after no-shows",
-    "noShowBlockThresholdHelp": "0 = never",
+    "noShowBlockThresholdHelp": "0 = never block",
     "deposit": "Online deposit (VNPay)",
-    "depositHelp": "Needs VNPAY_TMN_CODE and VNPAY_HASH_SECRET. Cancelled in time: refund due; no-show: kept.",
+    "depositHelp": "A technician must configure the VNPay gateway before customers can pay. Cancelled in time: refund pending; no-show: deposit kept.",
     "depositMode": "Applies to",
     "depositModes": {
       "NONE": "Off",
@@ -175,12 +232,49 @@
       "PERCENT": "% of price",
       "FIXED": "Fixed amount (VND)"
     },
-    "depositValue": "Value (% or VND)",
-    "depositExpireMin": "Hold while paying (min)"
+    "depositValue": "Deposit value",
+    "depositExpireMin": "Payment hold",
+    "tabs": {
+      "general": "Spa info",
+      "rules": "Booking rules",
+      "hours": "Opening hours & days off",
+      "deposit": "Deposit",
+      "notifications": "Notifications"
+    },
+    "unsavedTitle": "Unsaved changes",
+    "unsavedText": "You have unsaved changes in Settings. Leaving will discard them.",
+    "leave": "Leave",
+    "unsavedHint": "Unsaved changes",
+    "discard": "Discard",
+    "fixErrors": "Some fields are invalid, please check",
+    "depositPercentMax": "At most 100%",
+    "depositPercentHelp": "Percent of the service price, 0 to 100",
+    "depositExpireMinHelp": "Unpaid holds release the slot after this time",
+    "slotGroup": "Slots & capacity",
+    "slotGroupHelp": "How bookable times are laid out",
+    "slotMinutesHelp": "Gap between bookable times (e.g. 30 → 9:00, 9:30…)",
+    "capacityHelp": "Concurrent customers for services without a room/bed type",
+    "windowGroup": "Booking & cancel windows",
+    "bookingLeadMinHelp": "Customers must book at least this many minutes ahead",
+    "cancelLeadMinHelp": "Customers can cancel/reschedule themselves only this many minutes before",
+    "confirmGroup": "Confirmation & no-shows",
+    "notifyHelp": "ZNS reminders are sent automatically before the appointment",
+    "breakBoth": "Fill in both break start and end (or leave both empty)",
+    "breakOrder": "Break start must be before break end",
+    "breakInside": "The break must be within opening hours",
+    "clearBreak": "Remove break",
+    "dayOffsHelp": "The spa is closed all day; customers cannot book",
+    "dayOffAdded": "Day off added",
+    "dayOffAddedWithBookings": "Day off added. {{n}} bookings remain on this day — reschedule or cancel them and tell the customers.",
+    "dayOffRemoved": "Day off removed",
+    "dayOffHasBookings": "{{date}} has {{n}} bookings. Marking it as a day off does not cancel them — you need to reschedule or cancel and tell the customers. Add the day off anyway?",
+    "addAnyway": "Add anyway",
+    "removeDayOff": "Remove day off",
+    "removeDayOffConfirm": "Remove the day off on {{date}}? Customers will be able to book that day."
   },
   "notifications": {
     "title": "ZNS notifications",
-    "subtitleMock": "Mock mode: Zalo is not called, messages are only logged.",
+    "subtitleMock": "ZNS is in test mode: Zalo is not called, messages are only logged. Customers receive nothing.",
     "subtitleLive": "Live mode: sent through Zalo OA.",
     "runReminders": "Run reminders",
     "remindersDone": "Checked {{checked}} bookings, sent {{sent}} reminders",
@@ -197,7 +291,20 @@
       "CREATED": "Received",
       "RESCHEDULE": "Rescheduled",
       "REVIEW": "Review request"
-    }
+    },
+    "statuses": {
+      "SENT": "Sent",
+      "MOCK": "Test (not sent)",
+      "FAILED": "Failed"
+    },
+    "resendFailed": "Resend failed again — check the response details",
+    "resentMock": "Logged again (test mode, customer receives nothing)",
+    "resendConfirm": "Resend \"{{type}}\" to {{name}} ({{phone}})?",
+    "empty": "No messages yet",
+    "template": "Template",
+    "sentData": "Sent data",
+    "response": "Zalo response",
+    "raw": "Raw data (JSON)"
   },
   "account": {
     "website": "Open website"
@@ -234,7 +341,22 @@
     "timeOff": "Time off",
     "timeOffHelp": "Leave times empty for the whole day",
     "wholeDay": "Whole day",
-    "explain": "Once at least one therapist is active, each slot needs a free therapist who does the service. With no therapists, only rooms/beds are counted."
+    "explain": "Once at least one therapist is active, each slot needs a free therapist who does the service. With no therapists, only rooms/beds are counted.",
+    "inactive": "inactive",
+    "shiftStart": "Start",
+    "shiftEnd": "End",
+    "shiftInvalid": "Start must be before end",
+    "removeShift": "Remove shift",
+    "timeOffAdded": "Time off added",
+    "timeOffRemoved": "Time off removed",
+    "timeOffInstant": "Time off is saved as soon as you add or remove it — no need to press Save.",
+    "removeTimeOff": "Remove time off",
+    "removeTimeOffConfirm": "Remove time off {{what}}?",
+    "activated": "{{name}} activated",
+    "deactivated": "{{name}} deactivated",
+    "deactivateTitle": "Deactivate therapist",
+    "deactivateConfirm": "{{name}} has {{n}} upcoming bookings. They stay assigned to this therapist — reassign or tell the customers if needed. Deactivate anyway?",
+    "deactivate": "Deactivate anyway"
   },
   "resources": {
     "title": "Rooms / beds",
@@ -243,7 +365,16 @@
     "services": "Services using",
     "add": "Add type",
     "inUse": "Used by services",
-    "explain": "Each service occupies one room/bed type; overlapping bookings of a type never exceed its quantity. Services without a type use the spa-wide capacity in Settings."
+    "explain": "Each service occupies one room/bed type. Overlapping bookings of the same type never exceed its quantity. Services without a type use \"Shared capacity\" in Settings › Booking rules.",
+    "nameTooLong": "At most 80 characters",
+    "quantityRange": "From 1 to 100",
+    "added": "Added {{name}}",
+    "removed": "Deleted {{name}}",
+    "empty": "No room/bed types yet",
+    "emptyHelp": "Add the first one below, then attach it to services on the Services page.",
+    "namePh": "E.g. Massage bed",
+    "removeTitle": "Delete room/bed type",
+    "removeConfirm": "Delete \"{{name}}\"?"
   },
   "calendar": {
     "title": "Calendar",
@@ -251,7 +382,11 @@
     "week": "Week",
     "unassigned": "Unassigned",
     "allBookings": "All bookings",
-    "count": "{{n}} bookings"
+    "count": "{{n}} bookings",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "clickHint": "Click an empty cell to create a booking, click a booking for details",
+    "truncated": "More than {{n}} bookings in this range; only the first {{n}} are shown. Use the day view."
   },
   "customers": {
     "title": "Customers",
@@ -268,7 +403,8 @@
     "review": "Review",
     "filter": "Filter",
     "regular": "Regulars (3+ visits)",
-    "hasNoShow": "Has no-shows"
+    "hasNoShow": "Has no-shows",
+    "searchPlaceholder": "Phone / name"
   },
   "reports": {
     "title": "Reports",
@@ -292,7 +428,8 @@
     "byStaff": "By therapist",
     "noStaff": "No therapists yet",
     "reviews": "Recent reviews",
-    "noReviews": "No reviews yet"
+    "noReviews": "No reviews yet",
+    "rangeInvalid": "Invalid date range (at most 366 days, from ≤ to)"
   },
   "payment": {
     "column": "Deposit",
@@ -304,5 +441,88 @@
     "FORFEITED": "Kept",
     "markRefunded": "Mark refunded",
     "markForfeited": "Keep deposit"
+  },
+  "units": {
+    "min": "min",
+    "days": "days",
+    "hours": "hours",
+    "guests": "guests",
+    "times": "times"
+  },
+  "fields": {
+    "spaName": "Spa name",
+    "hotline": "Hotline",
+    "address": "Address",
+    "slotMinutes": "Slot step",
+    "capacity": "Shared capacity",
+    "bookingLeadMin": "Minimum notice",
+    "reminderHoursBefore": "Reminder lead time",
+    "cancelLeadMin": "Self-cancel deadline",
+    "bufferMin": "Cleanup time",
+    "maxAdvanceDays": "Booking horizon",
+    "pendingExpireMin": "Pending auto-cancel",
+    "noShowBlockThreshold": "No-show block threshold",
+    "depositMode": "Deposit applies to",
+    "depositType": "Deposit type",
+    "depositValue": "Deposit value",
+    "depositExpireMin": "Payment hold",
+    "name": "Name",
+    "quantity": "Quantity",
+    "slug": "Slug",
+    "nameVi": "Name (VI)",
+    "nameEn": "Name (EN)",
+    "category": "Category",
+    "price": "Price",
+    "durationMin": "Duration",
+    "imageUrl": "Image (URL)",
+    "avatarUrl": "Image (URL)",
+    "phone": "Phone",
+    "customerName": "Customer name",
+    "date": "Date",
+    "startTime": "Start time",
+    "email": "Email",
+    "note": "Note",
+    "bio": "Bio",
+    "shifts": "Shifts",
+    "openTime": "Opening time",
+    "closeTime": "Closing time",
+    "start": "Start",
+    "end": "End",
+    "reason": "Reason",
+    "serviceIds": "Services"
+  },
+  "zod": {
+    "required": "Required",
+    "number": "Enter a number",
+    "integer": "Enter a whole number",
+    "invalid": "Invalid value",
+    "minChars": "At least {{n}} characters",
+    "maxChars": "At most {{n}} characters",
+    "min": "Minimum {{n}}",
+    "max": "Maximum {{n}}",
+    "url": "Invalid link (must start with https://)",
+    "email": "Invalid email"
+  },
+  "layout": {
+    "themeSettings": "Appearance"
+  },
+  "auth": {
+    "subtitle": "Booking administration"
+  },
+  "cancelReason": {
+    "ADMIN": "Cancelled by spa",
+    "CUSTOMER": "Cancelled by customer",
+    "EXPIRED": "Hold expired",
+    "PAID_AFTER_EXPIRY": "Paid after the hold expired"
+  },
+  "slots": {
+    "pickService": "Pick a service and date to see free times",
+    "dayOff": "The spa is closed this day {{reason}}",
+    "closed": "The spa is closed this day",
+    "summary": "{{free}}/{{total}} slots free · struck through = full",
+    "none": "No slot fits this service's duration",
+    "past": "Already passed (admins can still book)",
+    "free": "{{n}} place(s) left",
+    "full": "Full"
   }
 }

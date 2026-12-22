@@ -1,17 +1,25 @@
 import type { NotificationLog, NotificationStatus } from '../api/types';
 
-import dayjs from 'dayjs';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
+import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
+import Collapse from '@mui/material/Collapse';
 import MenuItem from '@mui/material/MenuItem';
+import TableRow from '@mui/material/TableRow';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
+import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
 import { useRequest } from 'src/hooks';
@@ -22,48 +30,107 @@ import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { useSnackbar } from 'src/components/snackbar';
 import { PageHeader } from 'src/components/page-header';
+import ConfirmDialog from 'src/components/confirm-dialog';
 import { CustomDataGrid } from 'src/components/custom-data-grid';
 
 import { spaApi } from '../api/spa';
-import { NOTIFICATION_COLOR, useApiErrorMessage } from '../utils';
+import {
+  formatDate,
+  formatDateTime,
+  useServiceName,
+  NOTIFICATION_COLOR,
+  useApiErrorMessage,
+} from '../utils';
 
 // ----------------------------------------------------------------------
 
 const STATUSES: NotificationStatus[] = ['SENT', 'MOCK', 'FAILED'];
 
-const pretty = (s: string | null) => {
-  if (!s) return '';
+const parse = (s: string | null): unknown => {
+  if (!s) return null;
   try {
-    return JSON.stringify(JSON.parse(s), null, 2);
+    return JSON.parse(s);
   } catch {
     return s;
   }
 };
 
+const pretty = (s: string | null) => {
+  const v = parse(s);
+  return typeof v === 'string' || v === null ? (s ?? '') : JSON.stringify(v, null, 2);
+};
+
+/** Bảng khoá → giá trị cho một object JSON phẳng (object lồng thì in gọn). */
+function KeyValues({ value }: { value: unknown }) {
+  if (!value || typeof value !== 'object') {
+    return (
+      <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+        {String(value ?? '—')}
+      </Typography>
+    );
+  }
+  return (
+    <Table size="small">
+      <TableBody>
+        {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
+          <TableRow key={k}>
+            <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap', width: '35%', pl: 0 }}>
+              {k}
+            </TableCell>
+            <TableCell sx={{ wordBreak: 'break-word' }}>
+              {v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—')}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 export default function NotificationsPage() {
   const { t } = useTranslation('spa');
   const { enqueueSnackbar } = useSnackbar();
   const errorMessage = useApiErrorMessage();
-  const [params, setParams] = useState({
-    status: '' as NotificationStatus | '',
-    page: 0,
-    pageSize: 20,
-  });
+  const serviceName = useServiceName();
+  const [sp, setSp] = useSearchParams();
+  const status = (sp.get('status') as NotificationStatus) || '';
+  const [paging, setPaging] = useState({ page: 0, pageSize: 20 });
+  const params = { status, ...paging };
   const [detail, setDetail] = useState<NotificationLog | null>(null);
+  const [showRaw, setShowRaw] = useState(false);
   const [running, setRunning] = useState(false);
+  const [confirming, setConfirming] = useState<NotificationLog | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const { data, loading, error, reload } = useRequest(
     () => spaApi.notifications.list(params),
-    [params]
+    [status, paging.page, paging.pageSize]
   );
 
+  const setStatus = (s: NotificationStatus | '') => {
+    setPaging((p) => ({ ...p, page: 0 }));
+    setSp(s ? { status: s } : {}, { replace: true });
+  };
+
   const resend = async (n: NotificationLog) => {
+    setConfirming(null);
+    setBusyId(n.id);
     try {
-      await spaApi.notifications.resend(n.id);
-      enqueueSnackbar(t('notifications.resent'), { variant: 'success' });
+      const r = await spaApi.notifications.resend(n.id);
+      const s = r.notification.status;
+      enqueueSnackbar(
+        s === 'FAILED'
+          ? t('notifications.resendFailed')
+          : s === 'MOCK'
+            ? t('notifications.resentMock')
+            : t('notifications.resent'),
+        { variant: s === 'FAILED' ? 'error' : 'success' }
+      );
       reload();
     } catch (e) {
       enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -80,18 +147,18 @@ export default function NotificationsPage() {
     }
   };
 
+  const payload = parse(detail?.payload ?? null) as
+    | { phone?: string; template_id?: string | null; template_data?: Record<string, unknown> }
+    | string
+    | null;
+  const response = parse(detail?.response ?? null);
+
   return (
     <DashboardContent maxWidth="xl">
       <title>{`${t('notifications.title')} | ${CONFIG.appName}`}</title>
 
       <PageHeader
         title={t('notifications.title')}
-        subtitle={
-          data &&
-          (data.znsMode === 'mock'
-            ? t('notifications.subtitleMock')
-            : t('notifications.subtitleLive'))
-        }
         action={
           <Button
             variant="outlined"
@@ -103,6 +170,12 @@ export default function NotificationsPage() {
           </Button>
         }
       />
+
+      {data?.znsMode === 'mock' && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          {t('notifications.subtitleMock')}
+        </Alert>
+      )}
 
       {!!error && (
         <Alert
@@ -123,31 +196,29 @@ export default function NotificationsPage() {
         rowCount={data?.total ?? 0}
         loading={loading}
         paginationMode="server"
-        paginationModel={{ page: params.page, pageSize: params.pageSize }}
-        onPaginationModelChange={(m) => setParams((p) => ({ ...p, ...m }))}
-        onView={({ row }) => setDetail(row)}
+        paginationModel={paging}
+        onPaginationModelChange={(m) => setPaging(m)}
+        onView={({ row }) => {
+          setShowRaw(false);
+          setDetail(row);
+        }}
         autoHeight
         getRowHeight={() => 'auto'}
         disableColumnSorting
+        localeText={{ noRowsLabel: t('notifications.empty') }}
         filters={
           <TextField
             select
             size="small"
             label={t('notifications.result')}
-            value={params.status}
-            onChange={(e) =>
-              setParams((p) => ({
-                ...p,
-                page: 0,
-                status: e.target.value as NotificationStatus | '',
-              }))
-            }
-            sx={{ width: 160 }}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as NotificationStatus | '')}
+            sx={{ width: 180 }}
           >
             <MenuItem value="">{t('common.all')}</MenuItem>
             {STATUSES.map((s) => (
               <MenuItem key={s} value={s}>
-                {s}
+                {t(`notifications.statuses.${s}`)}
               </MenuItem>
             ))}
           </TextField>
@@ -157,12 +228,12 @@ export default function NotificationsPage() {
             field: 'createdAt',
             headerName: t('notifications.at'),
             width: 150,
-            valueFormatter: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm'),
+            valueFormatter: (v: string) => formatDateTime(v),
           },
           {
             field: 'type',
             headerName: t('notifications.type'),
-            width: 120,
+            width: 130,
             valueFormatter: (v: string) => t(`notifications.types.${v}`),
           },
           {
@@ -188,9 +259,9 @@ export default function NotificationsPage() {
             valueGetter: (_v, r) => r.booking?.code,
             renderCell: ({ row }) => (
               <Stack sx={{ py: 1, lineHeight: 1.4 }}>
-                <Typography variant="body2">{row.booking?.service?.nameVi}</Typography>
+                <Typography variant="body2">{serviceName(row.booking?.service)}</Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {row.booking?.date} {row.booking?.startTime} · {row.booking?.code}
+                  {formatDate(row.booking?.date)} {row.booking?.startTime} · {row.booking?.code}
                 </Typography>
               </Stack>
             ),
@@ -198,10 +269,10 @@ export default function NotificationsPage() {
           {
             field: 'status',
             headerName: t('notifications.result'),
-            width: 110,
+            width: 130,
             renderCell: ({ row }) => (
               <Label variant="soft" color={NOTIFICATION_COLOR[row.status]}>
-                {row.status}
+                {t(`notifications.statuses.${row.status}`)}
               </Label>
             ),
           },
@@ -210,52 +281,140 @@ export default function NotificationsPage() {
             headerName: '',
             width: 110,
             sortable: false,
-            renderCell: ({ row }) => (
-              <Button size="small" onClick={() => resend(row)}>
-                {t('notifications.resend')}
-              </Button>
-            ),
+            renderCell: ({ row }) =>
+              row.status === 'FAILED' ? (
+                <Button
+                  size="small"
+                  loading={busyId === row.id}
+                  disabled={!!busyId && busyId !== row.id}
+                  onClick={() => setConfirming(row)}
+                >
+                  {t('notifications.resend')}
+                </Button>
+              ) : null,
           },
         ]}
       />
 
+      <ConfirmDialog
+        open={!!confirming}
+        onClose={() => setConfirming(null)}
+        title={t('notifications.resend')}
+        content={
+          confirming
+            ? t('notifications.resendConfirm', {
+                type: t(`notifications.types.${confirming.type}`),
+                name: confirming.booking?.customerName ?? '',
+                phone: confirming.booking?.phone ?? '',
+              })
+            : ''
+        }
+        action={
+          <Button variant="contained" onClick={() => confirming && resend(confirming)}>
+            {t('notifications.resend')}
+          </Button>
+        }
+      />
+
       <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="sm">
         <DialogTitle>
-          {t('notifications.payload')} · {detail && t(`notifications.types.${detail.type}`)} ·{' '}
-          {detail?.booking?.code}
+          {detail && t(`notifications.types.${detail.type}`)} · {detail?.booking?.code}
         </DialogTitle>
         <DialogContent>
-          <Typography
-            component="pre"
-            variant="caption"
-            sx={{
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-all',
-              bgcolor: 'background.neutral',
-              p: 2,
-              borderRadius: 1,
-              mb: 2,
-            }}
-          >
-            {pretty(detail?.payload ?? null)}
-          </Typography>
-          {detail?.response && (
-            <Typography
-              component="pre"
-              variant="caption"
-              sx={{
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-all',
-                bgcolor: 'background.neutral',
-                p: 2,
-                borderRadius: 1,
-                mb: 2,
-              }}
-            >
-              {pretty(detail.response)}
-            </Typography>
+          {detail && (
+            <Stack spacing={2.5}>
+              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Label variant="soft" color={NOTIFICATION_COLOR[detail.status]}>
+                  {t(`notifications.statuses.${detail.status}`)}
+                </Label>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {formatDateTime(detail.createdAt)}
+                </Typography>
+                {detail.templateId && (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={`${t('notifications.template')}: ${detail.templateId}`}
+                  />
+                )}
+              </Stack>
+
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                  {t('notifications.sentData')}
+                </Typography>
+                {payload && typeof payload === 'object' ? (
+                  <>
+                    <Typography variant="body2" sx={{ mb: 1 }}>
+                      {t('bookings.phone')}: {payload.phone ?? '—'}
+                    </Typography>
+                    <KeyValues value={payload.template_data ?? {}} />
+                  </>
+                ) : (
+                  <KeyValues value={payload} />
+                )}
+              </Box>
+
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                  {t('notifications.response')}
+                </Typography>
+                <KeyValues value={response} />
+              </Box>
+
+              <Box>
+                <Button
+                  size="small"
+                  color="inherit"
+                  onClick={() => setShowRaw((v) => !v)}
+                  endIcon={
+                    <Iconify
+                      icon={showRaw ? 'eva:arrow-ios-upward-fill' : 'eva:arrow-ios-downward-fill'}
+                    />
+                  }
+                >
+                  {t('notifications.raw')}
+                </Button>
+                <Collapse in={showRaw}>
+                  {[detail.payload, detail.response].filter(Boolean).map((raw, i) => (
+                    <Typography
+                      key={i}
+                      component="pre"
+                      variant="caption"
+                      sx={{
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-all',
+                        bgcolor: 'background.neutral',
+                        p: 2,
+                        borderRadius: 1,
+                        mt: 1,
+                      }}
+                    >
+                      {pretty(raw)}
+                    </Typography>
+                  ))}
+                </Collapse>
+              </Box>
+            </Stack>
           )}
         </DialogContent>
+        <DialogActions>
+          {detail?.status === 'FAILED' && (
+            <Button
+              variant="contained"
+              onClick={() => {
+                const d = detail;
+                setDetail(null);
+                setConfirming(d);
+              }}
+            >
+              {t('notifications.resend')}
+            </Button>
+          )}
+          <Button variant="outlined" color="inherit" onClick={() => setDetail(null)}>
+            {t('common.close')}
+          </Button>
+        </DialogActions>
       </Dialog>
     </DashboardContent>
   );

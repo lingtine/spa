@@ -43,7 +43,7 @@ export const GET = adminRoute(async (req) => {
     ...report,
     reviews: reviews.slice(0, 30).map((r) => ({
       id: r.id, rating: r.rating, comment: r.comment, createdAt: r.createdAt,
-      code: r.booking.code, customerName: r.booking.customerName, service: r.booking.service.nameVi, staff: r.booking.staff?.name ?? null, date: r.booking.date,
+      code: r.booking.code, customerName: r.booking.customerName, service: r.booking.service.nameVi, serviceId: r.booking.serviceId, staff: r.booking.staff?.name ?? null, date: r.booking.date,
     })),
   });
 });

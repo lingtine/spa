@@ -59,7 +59,7 @@ export default function CustomersPage() {
         paginationModel={{ page: params.page, pageSize: params.pageSize }}
         onPaginationModelChange={(m) => setParams((p) => ({ ...p, ...m }))}
         onSearch={(q) => setParams((p) => ({ ...p, q, page: 0 }))}
-        searchPlaceholder={t('bookings.searchPlaceholder')}
+        searchPlaceholder={t('customers.searchPlaceholder')}
         onView={({ row }) => setOpenId(row.id)}
         autoHeight
         disableColumnSorting

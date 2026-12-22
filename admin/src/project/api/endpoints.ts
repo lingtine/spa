@@ -13,7 +13,9 @@ export const endpoints = {
   bookings: {
     list: '/admin/bookings',
     byId: (id: string) => `/admin/bookings/${id}`,
+    counts: '/admin/bookings/counts',
   },
+  availability: '/admin/availability',
   services: {
     list: '/admin/services',
     byId: (id: string) => `/admin/services/${id}`,

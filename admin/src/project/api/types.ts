@@ -56,6 +56,39 @@ export type Booking = {
   updatedAt: string;
 };
 
+export type BookingNotification = Omit<NotificationLog, 'booking'>;
+
+/** GET /admin/bookings/:id — booking with its customer and ZNS log. */
+export type BookingDetail = Booking & {
+  customer: Customer | null;
+  review: Review | null;
+  notifications: BookingNotification[];
+};
+
+export type BookingCounts = { pending: number; refundPending: number; upcoming: number };
+
+export type AvailabilitySlot = {
+  start: string;
+  end: string;
+  available: boolean;
+  remaining: number;
+  staffIds: string[];
+  past: boolean;
+};
+
+export type Availability = {
+  date: string;
+  closed: boolean;
+  reason?: string;
+  dayOffReason?: string | null;
+  slots: AvailabilitySlot[];
+  /** Active therapists who do this service. */
+  staff: { id: string; name: string }[];
+  /** false = spa has no active staff; the staff select is hidden. */
+  staffTracked: boolean;
+  service?: { id: string; durationMin: number; price: number };
+};
+
 export type ManualBookingInput = {
   serviceId: string;
   date: string;
@@ -173,6 +206,7 @@ export type ReportData = {
     code: string;
     customerName: string;
     service: string;
+    serviceId: string;
     staff: string | null;
     date: string;
   }[];
@@ -207,7 +241,13 @@ export type Paged<T> = { items: T[]; total: number };
 export type DashboardData = {
   today: string;
   znsMode: 'mock' | 'live';
-  stats: { todayBookings: number; pending: number; upcoming: number; znsFailed: number };
+  stats: {
+    todayBookings: number;
+    pending: number;
+    upcoming: number;
+    znsFailed: number;
+    refundPending: number;
+  };
   todays: Booking[];
   last7: { date: string; bookings: number; revenue: number }[];
 };
@@ -219,6 +259,7 @@ export type BookingFilters = {
   staffId?: string;
   status?: BookingStatus | '';
   source?: BookingSource | '';
+  paymentStatus?: PaymentStatus | '';
   q?: string;
   page: number;
   pageSize: number;

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import Grid from '@mui/material/Grid';
+import InputAdornment from '@mui/material/InputAdornment';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -146,10 +147,26 @@ export function ServiceDialog({ open, onClose, service, onSaved }: Props) {
               <Field.Text name="category" label={t('services.category')} />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Field.Text name="price" type="number" label={t('services.price')} />
+              <Field.Text
+                name="price"
+                type="number"
+                label={t('services.price')}
+                slotProps={{
+                  input: { endAdornment: <InputAdornment position="end">đ</InputAdornment> },
+                }}
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Field.Text name="durationMin" type="number" label={t('services.duration')} />
+              <Field.Text
+                name="durationMin"
+                type="number"
+                label={t('services.duration')}
+                slotProps={{
+                  input: {
+                    endAdornment: <InputAdornment position="end">{t('units.min')}</InputAdornment>,
+                  },
+                }}
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
               <Field.Text name="sortOrder" type="number" label={t('services.sortOrder')} />

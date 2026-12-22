@@ -39,7 +39,7 @@ export default function ConfirmDialog({
       <DialogActions>
         {cancel || (
           <Button variant="outlined" color="inherit" onClick={onClose}>
-            {t('common', 'cancel', { defaultValue: 'Cancel' })}
+            {t('common.cancel', { defaultValue: 'Cancel' })}
           </Button>
         )}
 

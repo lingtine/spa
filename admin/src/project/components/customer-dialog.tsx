@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
+import Skeleton from '@mui/material/Skeleton';
 import Grid from '@mui/material/Grid';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
@@ -25,7 +28,7 @@ import { useRequest } from 'src/hooks';
 import { useSnackbar } from 'src/components/snackbar';
 
 import { spaApi } from '../api/spa';
-import { formatVND, useApiErrorMessage } from '../utils';
+import { formatVND, formatDate, useServiceName, useApiErrorMessage } from '../utils';
 import { BookingStatusLabel } from './booking-status-label';
 
 // ----------------------------------------------------------------------
@@ -41,7 +44,8 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
   const { t } = useTranslation('spa');
   const { enqueueSnackbar } = useSnackbar();
   const errorMessage = useApiErrorMessage();
-  const { data } = useRequest(
+  const serviceName = useServiceName();
+  const { data, loading, error, reload } = useRequest(
     () => (customerId ? spaApi.customers.get(customerId) : Promise.resolve(null)),
     [customerId]
   );
@@ -92,13 +96,32 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
         {data?.name ?? '…'} · {data?.phone}
       </DialogTitle>
       <DialogContent>
+        {!!error && (
+          <Alert
+            severity="error"
+            action={
+              <Button color="inherit" size="small" onClick={reload}>
+                {t('common.retry')}
+              </Button>
+            }
+          >
+            {t('common.loadError')}
+          </Alert>
+        )}
+        {!data && loading && (
+          <Stack spacing={1.5}>
+            <Skeleton variant="rounded" height={56} />
+            <Skeleton variant="rounded" height={56} />
+            <Skeleton variant="rounded" height={160} />
+          </Stack>
+        )}
         {data && (
           <>
             <Grid container spacing={2} sx={{ mb: 3 }}>
               {stat(t('customers.visits'), data.visitCount)}
               {stat(t('customers.noShows'), data.noShowCount)}
               {stat(t('customers.spent'), formatVND(data.totalSpent))}
-              {stat(t('customers.since'), data.createdAt.slice(0, 10))}
+              {stat(t('customers.since'), formatDate(data.createdAt))}
             </Grid>
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -151,9 +174,9 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
                   {data.bookings.map((b) => (
                     <TableRow key={b.id}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {b.date} {b.startTime}
+                        {formatDate(b.date)} {b.startTime}
                       </TableCell>
-                      <TableCell>{b.service.nameVi}</TableCell>
+                      <TableCell>{serviceName(b.service)}</TableCell>
                       <TableCell>{b.staff?.name ?? '—'}</TableCell>
                       <TableCell>
                         <BookingStatusLabel status={b.status} />
@@ -175,7 +198,7 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
         <Button variant="outlined" color="inherit" onClick={onClose}>
           {t('common.cancel')}
         </Button>
-        <Button variant="contained" loading={busy} disabled={!data} onClick={save}>
+        <Button variant="contained" loading={busy} disabled={!data || loading} onClick={save}>
           {t('common.save')}
         </Button>
       </DialogActions>

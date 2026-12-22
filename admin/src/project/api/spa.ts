@@ -24,6 +24,9 @@ import type {
   NotificationLog,
   NotificationStatus,
   ManualBookingInput,
+  BookingDetail,
+  BookingCounts,
+  Availability,
 } from './types';
 
 // ----------------------------------------------------------------------
@@ -36,11 +39,21 @@ export const spaApi = {
       axios
         .get<Paged<Booking> & { date: string }>(endpoints.bookings.list, { params: filters })
         .then((r) => r.data),
+    get: (id: string) =>
+      axios
+        .get<{ booking: BookingDetail }>(endpoints.bookings.byId(id))
+        .then((r) => r.data.booking),
+    counts: (params: { staffId?: string; serviceId?: string; date?: string } = {}) =>
+      axios.get<BookingCounts>(endpoints.bookings.counts, { params }).then((r) => r.data),
     create: (input: ManualBookingInput) =>
       axios.post<{ booking: Booking }>(endpoints.bookings.list, input).then((r) => r.data.booking),
-    setStatus: (id: string, status: BookingStatus) =>
+    setStatus: (
+      id: string,
+      status: BookingStatus,
+      opts: { notify?: boolean; reason?: string } = {}
+    ) =>
       axios
-        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status, ...opts })
         .then((r) => r.data.booking),
     settleDeposit: (id: string, paymentStatus: Extract<PaymentStatus, 'REFUNDED' | 'FORFEITED'>) =>
       axios
@@ -51,6 +64,13 @@ export const spaApi = {
         .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { date, startTime, staffId })
         .then((r) => r.data.booking),
   },
+
+  availability: (params: {
+    date: string;
+    serviceId: string;
+    staffId?: string;
+    excludeBookingId?: string;
+  }) => axios.get<Availability>(endpoints.availability, { params }).then((r) => r.data),
 
   services: {
     list: () => axios.get<{ items: Service[] }>(endpoints.services.list).then((r) => r.data.items),
@@ -64,7 +84,7 @@ export const spaApi = {
 
   settings: {
     get: () => axios.get<{ settings: Settings }>(endpoints.settings).then((r) => r.data.settings),
-    update: (input: Omit<Settings, 'id'>) =>
+    update: (input: Partial<Omit<Settings, 'id'>>) =>
       axios.put<{ settings: Settings }>(endpoints.settings, input).then((r) => r.data.settings),
   },
 
@@ -129,8 +149,8 @@ export const spaApi = {
     list: () => axios.get<{ items: DayOff[] }>(endpoints.dayOffs.list).then((r) => r.data.items),
     add: (date: string, reason: string) =>
       axios
-        .post<{ dayOff: DayOff }>(endpoints.dayOffs.list, { date, reason })
-        .then((r) => r.data.dayOff),
+        .post<{ dayOff: DayOff; bookingCount: number }>(endpoints.dayOffs.list, { date, reason })
+        .then((r) => r.data),
     remove: (id: string) => axios.delete(endpoints.dayOffs.byId(id)),
   },
 
@@ -141,7 +161,13 @@ export const spaApi = {
           params,
         })
         .then((r) => r.data),
-    resend: (id: string) => axios.post(endpoints.notifications.resend(id)),
+    resend: (id: string) =>
+      axios
+        .post<{
+          ok: boolean;
+          notification: { id: string; status: NotificationStatus; response: string | null };
+        }>(endpoints.notifications.resend(id))
+        .then((r) => r.data),
     runReminders: () =>
       axios.post<{ checked: number; sent: number }>(endpoints.reminders).then((r) => r.data),
   },

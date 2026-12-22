@@ -10,7 +10,8 @@
     "staff": "Kỹ thuật viên",
     "resources": "Phòng / giường",
     "customers": "Khách hàng",
-    "reports": "Báo cáo"
+    "reports": "Báo cáo",
+    "pendingBadge": "{{n}} lịch chờ xác nhận"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -40,10 +41,17 @@
     "saved": "Đã lưu",
     "minutes": "phút",
     "loadError": "Không tải được dữ liệu",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "back": "Quay lại",
+    "close": "Đóng",
+    "delete": "Xoá",
+    "edit": "Sửa",
+    "prevDay": "Ngày trước",
+    "nextDay": "Ngày sau",
+    "clearFilters": "Xoá bộ lọc"
   },
   "errors": {
-    "SLOT_TAKEN": "Khung giờ đã kín hoặc ngoài giờ mở cửa",
+    "SLOT_TAKEN": "Khung giờ này không còn trống",
     "DAY_OFF": "Ngày này spa nghỉ",
     "PAST": "Thời gian đã qua",
     "SERVICE_NOT_FOUND": "Dịch vụ không tồn tại hoặc đang tắt",
@@ -56,7 +64,11 @@
     "TOO_LATE": "Đã quá hạn",
     "RESCHEDULE_LIMIT": "Đã đổi lịch tối đa số lần",
     "IN_USE": "Đang được dùng",
-    "BLOCKED": "Khách đang bị chặn đặt online"
+    "BLOCKED": "Khách đang bị chặn đặt online",
+    "OUTSIDE_HOURS": "Ngoài giờ mở cửa (hoặc kết thúc sau giờ đóng cửa)",
+    "BREAK": "Trùng giờ nghỉ trưa",
+    "STAFF_BUSY": "Không có KTV rảnh làm được dịch vụ này vào giờ đó",
+    "FULL": "Đã kín phòng/giường vào giờ đó"
   },
   "overview": {
     "title": "Tổng quan",
@@ -69,7 +81,9 @@
     "chartRevenue": "Doanh thu dự kiến",
     "todayList": "Lịch trong ngày",
     "empty": "Hôm nay chưa có lịch",
-    "znsMode": "Chế độ ZNS"
+    "znsMode": "Chế độ ZNS",
+    "znsMock": "ZNS đang ở chế độ thử: tin nhắn chỉ được ghi log, khách không nhận được",
+    "refundPending": "Chờ hoàn cọc"
   },
   "bookings": {
     "title": "Lịch hẹn",
@@ -95,12 +109,52 @@
       "date": "Chọn ngày",
       "time": "Giờ dạng HH:mm",
       "name": "Tên tối thiểu 2 ký tự",
-      "phone": "SĐT 10 số, bắt đầu bằng 0"
+      "phone": "SĐT 10 số, bắt đầu bằng 0",
+      "slot": "Chọn một khung giờ còn trống"
     },
     "reschedule": "Đổi lịch",
     "rescheduled": "Đã đổi lịch {{code}}",
     "staff": "Kỹ thuật viên",
-    "anyStaff": "Ai cũng được"
+    "anyStaff": "Ai cũng được",
+    "actions": "Thao tác",
+    "notStartedYet": "Chưa tới giờ hẹn — chỉ đánh dấu được sau giờ bắt đầu",
+    "confirm": {
+      "completed": "Đánh dấu {{code}} hoàn thành? Khách được cộng 1 lần đến và {{amount}} vào tổng chi tiêu.",
+      "completedZns": "Khách sẽ nhận ZNS mời đánh giá.",
+      "noShow": "Đánh dấu {{code}} là khách không đến?",
+      "noShowDeposit": "Tiền cọc {{amount}} sẽ được giữ lại (không hoàn).",
+      "noShowCountOf": "Số lần không đến của khách sẽ thành {{n}}/{{threshold}}.",
+      "noShowCount": "Số lần không đến của khách sẽ thành {{n}}.",
+      "noShowBlocks": "Khách sẽ đạt ngưỡng và bị chặn đặt online (hoặc phải đặt cọc nếu spa bật đặt cọc).",
+      "refunded": "Xác nhận đã hoàn {{amount}} tiền cọc cho {{name}}?",
+      "forfeited": "Giữ lại {{amount}} tiền cọc của {{name}}, không hoàn?"
+    },
+    "cancel": {
+      "depositPaid": "Khách đã cọc {{amount}}: sau khi huỷ, lịch chuyển sang \"Chờ hoàn cọc\" — nhớ hoàn tiền rồi bấm \"Đã hoàn cọc\".",
+      "depositPending": "Khách chưa thanh toán cọc: giữ chỗ chờ thanh toán sẽ được huỷ.",
+      "reason": "Lý do (không bắt buộc)",
+      "reasonPh": "Vd: khách gọi báo bận, KTV nghỉ đột xuất…",
+      "notify": "Gửi ZNS báo khách"
+    },
+    "lookingUp": "Đang tìm khách…",
+    "phoneHelp": "Nhập SĐT trước để tự điền khách cũ (+84 được tự đổi thành 0)",
+    "knownCustomer": "Khách cũ: {{name}} · {{visits}} lần đến",
+    "customerBlocked": "Khách đang bị chặn đặt online.",
+    "customerNoShows": "Đã không đến {{n}} lần.",
+    "staffFiltered": "Chỉ hiện KTV làm được dịch vụ này",
+    "summary": "Giá {{price}} · {{duration}} phút",
+    "movedTo": "Đã chuyển {{code}} sang {{date}}",
+    "currentSlot": "Hiện tại: {{date}} · {{time}} · {{staff}}",
+    "newSlot": "Lịch mới: {{date}} · {{time}}",
+    "detail": "Chi tiết lịch",
+    "email": "Email",
+    "expiresAt": "Giữ chỗ đến",
+    "rescheduleCount": "Số lần khách đổi lịch",
+    "cancelReason": "Lý do huỷ",
+    "createdAt": "Tạo lúc",
+    "zns": "Tin ZNS của lịch này",
+    "noZns": "Chưa gửi tin nào",
+    "empty": "Không có lịch nào khớp bộ lọc"
   },
   "services": {
     "title": "Dịch vụ",
@@ -127,7 +181,10 @@
     },
     "resourceType": "Loại phòng/giường",
     "resourceTypeHelp": "Quyết định sức chứa của dịch vụ",
-    "noResource": "Không gắn (dùng sức chứa chung)"
+    "noResource": "Không gắn (dùng sức chứa chung)",
+    "deactivateTitle": "Ngừng bán dịch vụ",
+    "deactivateConfirm": "\"{{name}}\" còn {{n}} lịch sắp tới. Các lịch này vẫn giữ nguyên, khách mới sẽ không đặt được. Vẫn tắt?",
+    "deactivate": "Vẫn tắt"
   },
   "settings": {
     "title": "Cài đặt",
@@ -138,21 +195,21 @@
     "hours": "Giờ làm việc & đặt lịch",
     "openTime": "Giờ mở cửa",
     "closeTime": "Giờ đóng cửa",
-    "slotMinutes": "Bước giờ (phút)",
-    "capacity": "Sức chứa chung (dịch vụ không gắn phòng)",
-    "bookingLeadMin": "Đặt trước tối thiểu (phút)",
-    "cancelLeadMin": "Khách tự huỷ trước (phút)",
-    "reminderHoursBefore": "Nhắc lịch trước (giờ)",
+    "slotMinutes": "Bước giờ",
+    "capacity": "Sức chứa chung",
+    "bookingLeadMin": "Đặt trước tối thiểu",
+    "cancelLeadMin": "Hạn khách tự huỷ/đổi",
+    "reminderHoursBefore": "Nhắc lịch trước",
     "dayOffs": "Ngày nghỉ",
     "dayOffReason": "Lý do",
     "addDayOff": "Thêm ngày nghỉ",
     "noDayOffs": "Chưa có ngày nghỉ",
     "hoursInvalid": "Giờ mở cửa phải trước giờ đóng cửa",
-    "bufferMin": "Thời gian dọn phòng (phút)",
+    "bufferMin": "Thời gian dọn phòng",
     "bufferMinHelp": "Khoá thêm sau mỗi lịch",
-    "maxAdvanceDays": "Đặt trước tối đa (ngày)",
-    "pendingExpireMin": "Lịch chờ tự huỷ sau (phút)",
-    "pendingExpireMinHelp": "0 = không tự huỷ",
+    "maxAdvanceDays": "Đặt trước tối đa",
+    "pendingExpireMin": "Lịch chờ tự huỷ sau",
+    "pendingExpireMinHelp": "Lịch chưa được xác nhận sẽ tự huỷ; 0 = không tự huỷ",
     "autoConfirm": "Tự xác nhận lịch khách đặt (không cần lễ tân bấm xác nhận)",
     "weeklyHours": "Giờ mở cửa theo thứ",
     "weeklyHoursHelp": "Có thể đặt giờ nghỉ trưa; để trống nếu không nghỉ",
@@ -163,7 +220,7 @@
     "noShowBlockThreshold": "Chặn sau số lần không đến",
     "noShowBlockThresholdHelp": "0 = không chặn",
     "deposit": "Đặt cọc online (VNPay)",
-    "depositHelp": "Cần cấu hình VNPAY_TMN_CODE và VNPAY_HASH_SECRET. Khách huỷ đúng hạn: chờ hoàn cọc; không đến: giữ cọc.",
+    "depositHelp": "Cần kỹ thuật cấu hình cổng VNPay thì khách mới thanh toán được. Khách huỷ đúng hạn: chờ hoàn cọc; không đến: giữ cọc.",
     "depositMode": "Áp dụng",
     "depositModes": {
       "NONE": "Tắt",
@@ -175,12 +232,49 @@
       "PERCENT": "% giá dịch vụ",
       "FIXED": "Số tiền cố định (đ)"
     },
-    "depositValue": "Giá trị (% hoặc đ)",
-    "depositExpireMin": "Giữ chỗ chờ thanh toán (phút)"
+    "depositValue": "Giá trị cọc",
+    "depositExpireMin": "Giữ chỗ chờ thanh toán",
+    "tabs": {
+      "general": "Thông tin spa",
+      "rules": "Quy tắc đặt lịch",
+      "hours": "Giờ mở cửa & ngày nghỉ",
+      "deposit": "Đặt cọc",
+      "notifications": "Thông báo"
+    },
+    "unsavedTitle": "Thay đổi chưa lưu",
+    "unsavedText": "Bạn có thay đổi chưa lưu trong Cài đặt. Rời trang sẽ mất các thay đổi này.",
+    "leave": "Rời trang",
+    "unsavedHint": "Có thay đổi chưa lưu",
+    "discard": "Bỏ thay đổi",
+    "fixErrors": "Còn ô chưa hợp lệ, vui lòng kiểm tra",
+    "depositPercentMax": "Tối đa 100%",
+    "depositPercentHelp": "Phần trăm giá dịch vụ, từ 0 đến 100",
+    "depositExpireMinHelp": "Quá thời gian này chưa thanh toán thì nhả chỗ",
+    "slotGroup": "Khung giờ & sức chứa",
+    "slotGroupHelp": "Cách chia khung giờ cho khách chọn",
+    "slotMinutesHelp": "Khoảng cách giữa các giờ khách chọn (vd 30 → 9:00, 9:30…)",
+    "capacityHelp": "Số khách cùng lúc cho dịch vụ không gắn phòng/giường",
+    "windowGroup": "Thời hạn đặt & huỷ",
+    "bookingLeadMinHelp": "Khách phải đặt trước ít nhất bấy nhiêu phút",
+    "cancelLeadMinHelp": "Khách chỉ tự huỷ/đổi lịch được trước giờ hẹn bấy nhiêu phút",
+    "confirmGroup": "Xác nhận & khách không đến",
+    "notifyHelp": "Tin ZNS nhắc lịch gửi tự động trước giờ hẹn",
+    "breakBoth": "Nhập đủ cả giờ bắt đầu và kết thúc nghỉ trưa (hoặc để trống cả hai)",
+    "breakOrder": "Giờ bắt đầu nghỉ phải trước giờ kết thúc nghỉ",
+    "breakInside": "Giờ nghỉ phải nằm trong giờ mở cửa",
+    "clearBreak": "Bỏ giờ nghỉ",
+    "dayOffsHelp": "Spa đóng cửa cả ngày, khách không đặt được",
+    "dayOffAdded": "Đã thêm ngày nghỉ",
+    "dayOffAddedWithBookings": "Đã thêm ngày nghỉ. Còn {{n}} lịch trong ngày này — hãy đổi lịch hoặc huỷ và báo khách.",
+    "dayOffRemoved": "Đã xoá ngày nghỉ",
+    "dayOffHasBookings": "{{date}} đang có {{n}} lịch. Đánh dấu nghỉ không tự huỷ các lịch này — bạn cần đổi lịch hoặc huỷ và báo khách. Vẫn thêm ngày nghỉ?",
+    "addAnyway": "Vẫn thêm",
+    "removeDayOff": "Xoá ngày nghỉ",
+    "removeDayOffConfirm": "Xoá ngày nghỉ {{date}}? Khách sẽ đặt được lịch vào ngày này."
   },
   "notifications": {
     "title": "Thông báo ZNS",
-    "subtitleMock": "Chế độ mock: không gọi Zalo, chỉ ghi log.",
+    "subtitleMock": "ZNS đang ở chế độ thử: không gọi Zalo, chỉ ghi log. Khách không nhận được tin.",
     "subtitleLive": "Chế độ live: gửi thật qua Zalo OA.",
     "runReminders": "Chạy nhắc lịch",
     "remindersDone": "Đã kiểm tra {{checked}} lịch, gửi {{sent}} nhắc",
@@ -197,7 +291,20 @@
       "CREATED": "Đã nhận lịch",
       "RESCHEDULE": "Đổi lịch",
       "REVIEW": "Xin đánh giá"
-    }
+    },
+    "statuses": {
+      "SENT": "Đã gửi",
+      "MOCK": "Thử (không gửi)",
+      "FAILED": "Lỗi"
+    },
+    "resendFailed": "Gửi lại vẫn lỗi — xem chi tiết phản hồi",
+    "resentMock": "Đã ghi lại tin (chế độ thử, khách không nhận)",
+    "resendConfirm": "Gửi lại tin \"{{type}}\" cho {{name}} ({{phone}})?",
+    "empty": "Chưa có tin nào",
+    "template": "Mẫu",
+    "sentData": "Nội dung gửi",
+    "response": "Phản hồi từ Zalo",
+    "raw": "Dữ liệu gốc (JSON)"
   },
   "account": {
     "website": "Mở website"
@@ -234,7 +341,22 @@
     "timeOff": "Ngày nghỉ riêng",
     "timeOffHelp": "Để trống giờ = nghỉ cả ngày",
     "wholeDay": "Cả ngày",
-    "explain": "Khi có ít nhất một KTV đang làm, mỗi khung giờ cần một KTV rảnh làm được dịch vụ đó (trong ca, không nghỉ). Chưa thêm KTV nào thì hệ thống chỉ tính theo phòng/giường."
+    "explain": "Khi có ít nhất một KTV đang làm, mỗi khung giờ cần một KTV rảnh làm được dịch vụ đó (trong ca, không nghỉ). Chưa thêm KTV nào thì hệ thống chỉ tính theo phòng/giường.",
+    "inactive": "đã nghỉ",
+    "shiftStart": "Bắt đầu",
+    "shiftEnd": "Kết thúc",
+    "shiftInvalid": "Giờ bắt đầu phải trước giờ kết thúc",
+    "removeShift": "Xoá ca",
+    "timeOffAdded": "Đã thêm ngày nghỉ",
+    "timeOffRemoved": "Đã xoá ngày nghỉ",
+    "timeOffInstant": "Ngày nghỉ được lưu ngay khi thêm/xoá, không cần bấm Lưu.",
+    "removeTimeOff": "Xoá ngày nghỉ",
+    "removeTimeOffConfirm": "Xoá ngày nghỉ {{what}}?",
+    "activated": "Đã bật {{name}}",
+    "deactivated": "Đã tắt {{name}}",
+    "deactivateTitle": "Tắt kỹ thuật viên",
+    "deactivateConfirm": "{{name}} còn {{n}} lịch sắp tới. Các lịch này vẫn giữ KTV này — hãy đổi KTV hoặc báo khách nếu cần. Vẫn tắt?",
+    "deactivate": "Vẫn tắt"
   },
   "resources": {
     "title": "Phòng / giường",
@@ -243,7 +365,16 @@
     "services": "Số dịch vụ dùng",
     "add": "Thêm loại",
     "inUse": "Đang có dịch vụ dùng, bỏ gắn ở trang Dịch vụ trước",
-    "explain": "Mỗi dịch vụ chiếm một loại phòng/giường. Số lịch trùng giờ của cùng loại không vượt quá số lượng. Dịch vụ không gắn loại nào dùng 'Số khách cùng lúc' ở Cài đặt."
+    "explain": "Mỗi dịch vụ chiếm một loại phòng/giường. Số lịch trùng giờ của cùng loại không vượt quá số lượng. Dịch vụ không gắn loại nào dùng \"Sức chứa chung\" ở Cài đặt › Quy tắc đặt lịch.",
+    "nameTooLong": "Tối đa 80 ký tự",
+    "quantityRange": "Từ 1 đến 100",
+    "added": "Đã thêm {{name}}",
+    "removed": "Đã xoá {{name}}",
+    "empty": "Chưa có loại phòng/giường",
+    "emptyHelp": "Thêm loại đầu tiên ở ô bên dưới, sau đó gắn vào dịch vụ ở trang Dịch vụ.",
+    "namePh": "Vd: Giường massage",
+    "removeTitle": "Xoá loại phòng/giường",
+    "removeConfirm": "Xoá \"{{name}}\"?"
   },
   "calendar": {
     "title": "Lịch theo giờ",
@@ -251,7 +382,11 @@
     "week": "Tuần",
     "unassigned": "Chưa phân KTV",
     "allBookings": "Tất cả lịch",
-    "count": "{{n}} lịch"
+    "count": "{{n}} lịch",
+    "prevWeek": "Tuần trước",
+    "nextWeek": "Tuần sau",
+    "clickHint": "Bấm vào ô trống để tạo lịch, bấm vào lịch để xem chi tiết",
+    "truncated": "Có hơn {{n}} lịch trong khoảng này, chỉ hiển thị {{n}} lịch đầu. Hãy xem theo ngày."
   },
   "customers": {
     "title": "Khách hàng",
@@ -268,7 +403,8 @@
     "review": "Đánh giá",
     "filter": "Lọc",
     "regular": "Khách quen (≥3 lần)",
-    "hasNoShow": "Có no-show"
+    "hasNoShow": "Có no-show",
+    "searchPlaceholder": "SĐT / tên"
   },
   "reports": {
     "title": "Báo cáo",
@@ -292,7 +428,8 @@
     "byStaff": "Theo kỹ thuật viên",
     "noStaff": "Chưa có KTV",
     "reviews": "Đánh giá gần đây",
-    "noReviews": "Chưa có đánh giá"
+    "noReviews": "Chưa có đánh giá",
+    "rangeInvalid": "Khoảng ngày không hợp lệ (tối đa 366 ngày, từ ngày ≤ đến ngày)"
   },
   "payment": {
     "column": "Tiền cọc",
@@ -304,5 +441,88 @@
     "FORFEITED": "Giữ cọc",
     "markRefunded": "Đã hoàn cọc cho khách",
     "markForfeited": "Giữ cọc (không hoàn)"
+  },
+  "units": {
+    "min": "phút",
+    "days": "ngày",
+    "hours": "giờ",
+    "guests": "khách",
+    "times": "lần"
+  },
+  "fields": {
+    "spaName": "Tên spa",
+    "hotline": "Hotline",
+    "address": "Địa chỉ",
+    "slotMinutes": "Bước giờ",
+    "capacity": "Sức chứa chung",
+    "bookingLeadMin": "Đặt trước tối thiểu",
+    "reminderHoursBefore": "Nhắc lịch trước",
+    "cancelLeadMin": "Hạn khách tự huỷ",
+    "bufferMin": "Thời gian dọn phòng",
+    "maxAdvanceDays": "Đặt trước tối đa",
+    "pendingExpireMin": "Lịch chờ tự huỷ sau",
+    "noShowBlockThreshold": "Ngưỡng chặn không đến",
+    "depositMode": "Áp dụng đặt cọc",
+    "depositType": "Cách tính cọc",
+    "depositValue": "Giá trị cọc",
+    "depositExpireMin": "Giữ chỗ chờ thanh toán",
+    "name": "Tên",
+    "quantity": "Số lượng",
+    "slug": "Slug",
+    "nameVi": "Tên (VI)",
+    "nameEn": "Tên (EN)",
+    "category": "Nhóm",
+    "price": "Giá",
+    "durationMin": "Thời lượng",
+    "imageUrl": "Ảnh (URL)",
+    "avatarUrl": "Ảnh (URL)",
+    "phone": "Số điện thoại",
+    "customerName": "Tên khách",
+    "date": "Ngày",
+    "startTime": "Giờ bắt đầu",
+    "email": "Email",
+    "note": "Ghi chú",
+    "bio": "Giới thiệu",
+    "shifts": "Ca làm",
+    "openTime": "Giờ mở cửa",
+    "closeTime": "Giờ đóng cửa",
+    "start": "Giờ bắt đầu",
+    "end": "Giờ kết thúc",
+    "reason": "Lý do",
+    "serviceIds": "Dịch vụ"
+  },
+  "zod": {
+    "required": "Bắt buộc",
+    "number": "Nhập một số",
+    "integer": "Nhập số nguyên",
+    "invalid": "Không hợp lệ",
+    "minChars": "Tối thiểu {{n}} ký tự",
+    "maxChars": "Tối đa {{n}} ký tự",
+    "min": "Tối thiểu {{n}}",
+    "max": "Tối đa {{n}}",
+    "url": "Đường dẫn không hợp lệ (cần bắt đầu bằng https://)",
+    "email": "Email không hợp lệ"
+  },
+  "layout": {
+    "themeSettings": "Giao diện"
+  },
+  "auth": {
+    "subtitle": "Trang quản trị lịch hẹn"
+  },
+  "cancelReason": {
+    "ADMIN": "Spa huỷ",
+    "CUSTOMER": "Khách tự huỷ",
+    "EXPIRED": "Quá hạn giữ chỗ",
+    "PAID_AFTER_EXPIRY": "Thanh toán sau khi hết hạn giữ chỗ"
+  },
+  "slots": {
+    "pickService": "Chọn dịch vụ và ngày để xem giờ trống",
+    "dayOff": "Spa nghỉ ngày này {{reason}}",
+    "closed": "Spa không mở cửa ngày này",
+    "summary": "{{free}}/{{total}} khung còn trống · gạch ngang = đã kín",
+    "none": "Không có khung giờ nào vừa với thời lượng dịch vụ",
+    "past": "Giờ đã qua (admin vẫn tạo được)",
+    "free": "Còn {{n}} chỗ",
+    "full": "Đã kín"
   }
 }

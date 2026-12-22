@@ -17,7 +17,9 @@ import { PageHeader } from 'src/components/page-header';
 import { CustomDataGrid } from 'src/components/custom-data-grid';
 
 import { spaApi } from '../api/spa';
-import { useApiErrorMessage } from '../utils';
+import ConfirmDialog from 'src/components/confirm-dialog';
+
+import { useServiceName, useApiErrorMessage } from '../utils';
 import { StaffDialog } from '../components/staff-dialog';
 
 // ----------------------------------------------------------------------
@@ -35,15 +37,49 @@ export default function StaffPage() {
       list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s]
     );
 
-  const toggle = async (s: StaffDetail) => {
+  const nameOf = useServiceName();
+  const [deactivating, setDeactivating] = useState<{ staff: StaffDetail; upcoming: number } | null>(
+    null
+  );
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const setActive = async (s: StaffDetail, active: boolean) => {
+    setBusyId(s.id);
     try {
-      upsert(await spaApi.staff.update(s.id, { active: !s.active }));
+      upsert(await spaApi.staff.update(s.id, { active }));
+      enqueueSnackbar(t(active ? 'staff.activated' : 'staff.deactivated', { name: s.name }), {
+        variant: 'success',
+      });
+      setDeactivating(null);
     } catch (e) {
       enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const serviceName = (id: string) => services.data?.find((s) => s.id === id)?.nameVi ?? id;
+  /** Tắt KTV còn lịch sắp tới: hỏi lại, nêu số lịch (lịch cũ vẫn giữ KTV này). */
+  const toggle = async (s: StaffDetail) => {
+    if (s.active) {
+      setBusyId(s.id);
+      try {
+        const { upcoming } = await spaApi.bookings.counts({ staffId: s.id });
+        if (upcoming > 0) {
+          setDeactivating({ staff: s, upcoming });
+          setBusyId(null);
+          return;
+        }
+      } catch {
+        // Không đếm được thì vẫn cho tắt như cũ.
+      }
+    }
+    await setActive(s, !s.active);
+  };
+
+  const serviceName = (id: string) => {
+    const svc = services.data?.find((s) => s.id === id);
+    return svc ? nameOf(svc) : id;
+  };
   const shiftSummary = (s: StaffDetail) =>
     [1, 2, 3, 4, 5, 6, 0]
       .map((d) => {
@@ -116,7 +152,13 @@ export default function StaffPage() {
             headerName: t('staff.active'),
             width: 110,
             renderCell: ({ row }) => (
-              <Switch checked={row.active} onChange={() => toggle(row)} size="small" />
+              <Switch
+                checked={row.active}
+                disabled={busyId === row.id}
+                onChange={() => toggle(row)}
+                size="small"
+                slotProps={{ input: { 'aria-label': t('staff.active') } }}
+              />
             ),
           },
         ]}
@@ -127,6 +169,32 @@ export default function StaffPage() {
         services={services.data ?? []}
         onClose={() => setEditing(undefined)}
         onSaved={upsert}
+        onTimeOffChange={(id, timeOff) =>
+          setData((list = []) => list.map((x) => (x.id === id ? { ...x, timeOff } : x)))
+        }
+      />
+      <ConfirmDialog
+        open={!!deactivating}
+        onClose={() => setDeactivating(null)}
+        title={t('staff.deactivateTitle')}
+        content={
+          deactivating
+            ? t('staff.deactivateConfirm', {
+                name: deactivating.staff.name,
+                n: deactivating.upcoming,
+              })
+            : ''
+        }
+        action={
+          <Button
+            variant="contained"
+            color="warning"
+            loading={!!busyId}
+            onClick={() => deactivating && setActive(deactivating.staff, false)}
+          >
+            {t('staff.deactivate')}
+          </Button>
+        }
       />
     </DashboardContent>
   );
