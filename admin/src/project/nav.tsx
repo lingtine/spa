@@ -31,7 +31,18 @@ export function useProjectNavData(): NavData {
             path: paths.dashboard.bookings,
             icon: navIcon('ic-calendar'),
           },
+          {
+            title: t('nav.calendar'),
+            path: paths.dashboard.calendar,
+            icon: navIcon('ic-kanban'),
+          },
           { title: t('nav.services'), path: paths.dashboard.services, icon: navIcon('ic-product') },
+          { title: t('nav.staff'), path: paths.dashboard.staff, icon: navIcon('ic-user') },
+          {
+            title: t('nav.resources'),
+            path: paths.dashboard.resources,
+            icon: navIcon('ic-folder'),
+          },
           {
             title: t('nav.notifications'),
             path: paths.dashboard.notifications,

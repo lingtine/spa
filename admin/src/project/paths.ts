@@ -3,6 +3,9 @@
 export const projectPaths = (root: string) => ({
   overview: root,
   bookings: `${root}/bookings`,
+  calendar: `${root}/calendar`,
+  staff: `${root}/staff`,
+  resources: `${root}/resources`,
   services: `${root}/services`,
   notifications: `${root}/notifications`,
   settings: `${root}/settings`,

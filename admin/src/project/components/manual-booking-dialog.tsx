@@ -2,6 +2,8 @@ import type { Booking, Service } from '../api/types';
 
 import { z as zod } from 'zod';
 import { useEffect } from 'react';
+
+import { useRequest } from 'src/hooks';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -45,6 +47,7 @@ export function ManualBookingDialog({ open, onClose, services, defaultDate, onCr
       .trim()
       .regex(/^0\d{9}$/, t('bookings.validation.phone')),
     note: zod.string().trim().max(500).optional(),
+    staffId: zod.string().optional(),
   });
   type Values = zod.infer<typeof schema>;
 
@@ -55,11 +58,14 @@ export function ManualBookingDialog({ open, onClose, services, defaultDate, onCr
     customerName: '',
     phone: '',
     note: '',
+    staffId: '',
   };
+  const staff = useRequest(() => spaApi.staff.list(), [open]);
 
   const methods = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
   const {
     reset,
+    watch,
     handleSubmit,
     formState: { isSubmitting },
   } = methods;
@@ -71,7 +77,10 @@ export function ManualBookingDialog({ open, onClose, services, defaultDate, onCr
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const booking = await spaApi.bookings.create(values);
+      const booking = await spaApi.bookings.create({
+        ...values,
+        staffId: values.staffId || undefined,
+      });
       enqueueSnackbar(t('bookings.created', { code: booking.code }), { variant: 'success' });
       onCreated(booking);
       onClose();
@@ -79,6 +88,11 @@ export function ManualBookingDialog({ open, onClose, services, defaultDate, onCr
       enqueueSnackbar(errorMessage(e), { variant: 'error' });
     }
   });
+
+  const serviceId = watch('serviceId');
+  const staffOptions = (staff.data ?? [])
+    .filter((s) => s.active && (!serviceId || s.serviceIds.includes(serviceId)))
+    .map((s) => ({ value: s.id, label: s.name }));
 
   const options = services
     .filter((s) => s.active)
@@ -91,6 +105,13 @@ export function ManualBookingDialog({ open, onClose, services, defaultDate, onCr
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <Field.Select name="serviceId" label={t('bookings.service')} options={options} />
+            {(staff.data?.length ?? 0) > 0 && (
+              <Field.Select
+                name="staffId"
+                label={t('bookings.staff')}
+                options={[{ value: '', label: t('bookings.anyStaff') }, ...staffOptions]}
+              />
+            )}
             <Stack direction="row" spacing={2}>
               <Field.Text
                 name="date"

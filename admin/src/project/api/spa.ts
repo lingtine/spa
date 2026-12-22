@@ -13,6 +13,10 @@ import type {
   BookingStatus,
   BookingFilters,
   BusinessHours,
+  StaffDetail,
+  StaffInput,
+  StaffTimeOff,
+  ResourceType,
   NotificationLog,
   NotificationStatus,
   ManualBookingInput,
@@ -34,9 +38,9 @@ export const spaApi = {
       axios
         .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
         .then((r) => r.data.booking),
-    reschedule: (id: string, date: string, startTime: string) =>
+    reschedule: (id: string, date: string, startTime: string, staffId?: string) =>
       axios
-        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { date, startTime })
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { date, startTime, staffId })
         .then((r) => r.data.booking),
   },
 
@@ -54,6 +58,38 @@ export const spaApi = {
     get: () => axios.get<{ settings: Settings }>(endpoints.settings).then((r) => r.data.settings),
     update: (input: Omit<Settings, 'id'>) =>
       axios.put<{ settings: Settings }>(endpoints.settings, input).then((r) => r.data.settings),
+  },
+
+  staff: {
+    list: () => axios.get<{ items: StaffDetail[] }>(endpoints.staff.list).then((r) => r.data.items),
+    create: (input: StaffInput) =>
+      axios.post<{ staff: StaffDetail }>(endpoints.staff.list, input).then((r) => r.data.staff),
+    update: (id: string, input: Partial<StaffInput>) =>
+      axios
+        .patch<{ staff: StaffDetail }>(endpoints.staff.byId(id), input)
+        .then((r) => r.data.staff),
+    addTimeOff: (
+      id: string,
+      input: { date: string; start?: string | null; end?: string | null; reason?: string }
+    ) =>
+      axios
+        .post<{ timeOff: StaffTimeOff }>(endpoints.staff.timeOff(id), input)
+        .then((r) => r.data.timeOff),
+    removeTimeOff: (id: string) => axios.delete(endpoints.staff.timeOffById(id)),
+  },
+
+  resources: {
+    list: () =>
+      axios.get<{ items: ResourceType[] }>(endpoints.resources.list).then((r) => r.data.items),
+    create: (input: { name: string; quantity: number }) =>
+      axios
+        .post<{ resource: ResourceType }>(endpoints.resources.list, input)
+        .then((r) => r.data.resource),
+    update: (id: string, input: { name?: string; quantity?: number }) =>
+      axios
+        .patch<{ resource: ResourceType }>(endpoints.resources.byId(id), input)
+        .then((r) => r.data.resource),
+    remove: (id: string) => axios.delete(endpoints.resources.byId(id)),
   },
 
   businessHours: {

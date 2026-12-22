@@ -5,7 +5,10 @@
     "bookings": "Lịch hẹn",
     "services": "Dịch vụ",
     "notifications": "Thông báo ZNS",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "calendar": "Lịch theo giờ",
+    "staff": "Kỹ thuật viên",
+    "resources": "Phòng / giường"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -49,7 +52,8 @@
     "default": "Có lỗi xảy ra",
     "TOO_FAR": "Quá xa so với số ngày cho phép đặt trước",
     "TOO_LATE": "Đã quá hạn",
-    "RESCHEDULE_LIMIT": "Đã đổi lịch tối đa số lần"
+    "RESCHEDULE_LIMIT": "Đã đổi lịch tối đa số lần",
+    "IN_USE": "Đang được dùng"
   },
   "overview": {
     "title": "Tổng quan",
@@ -91,7 +95,9 @@
       "phone": "SĐT 10 số, bắt đầu bằng 0"
     },
     "reschedule": "Đổi lịch",
-    "rescheduled": "Đã đổi lịch {{code}}"
+    "rescheduled": "Đã đổi lịch {{code}}",
+    "staff": "Kỹ thuật viên",
+    "anyStaff": "Ai cũng được"
   },
   "services": {
     "title": "Dịch vụ",
@@ -115,7 +121,10 @@
       "slug": "Chỉ gồm a-z, 0-9, dấu gạch ngang",
       "required": "Bắt buộc",
       "duration": "Từ 15 đến 600 phút"
-    }
+    },
+    "resourceType": "Loại phòng/giường",
+    "resourceTypeHelp": "Quyết định sức chứa của dịch vụ",
+    "noResource": "Không gắn (dùng sức chứa chung)"
   },
   "settings": {
     "title": "Cài đặt",
@@ -127,7 +136,7 @@
     "openTime": "Giờ mở cửa",
     "closeTime": "Giờ đóng cửa",
     "slotMinutes": "Bước giờ (phút)",
-    "capacity": "Số khách cùng lúc",
+    "capacity": "Sức chứa chung (dịch vụ không gắn phòng)",
     "bookingLeadMin": "Đặt trước tối thiểu (phút)",
     "cancelLeadMin": "Khách tự huỷ trước (phút)",
     "reminderHoursBefore": "Nhắc lịch trước (giờ)",
@@ -180,5 +189,47 @@
     "4": "Thứ 5",
     "5": "Thứ 6",
     "6": "Thứ 7"
+  },
+  "weekdayShort": {
+    "0": "CN",
+    "1": "T2",
+    "2": "T3",
+    "3": "T4",
+    "4": "T5",
+    "5": "T6",
+    "6": "T7"
+  },
+  "staff": {
+    "title": "Kỹ thuật viên",
+    "new": "Thêm KTV",
+    "edit": "Sửa KTV",
+    "name": "Tên",
+    "bio": "Giới thiệu ngắn",
+    "active": "Đang làm",
+    "services": "Dịch vụ làm được",
+    "shifts": "Ca làm theo thứ",
+    "addShift": "Thêm ca",
+    "dayOff": "Nghỉ",
+    "timeOff": "Ngày nghỉ riêng",
+    "timeOffHelp": "Để trống giờ = nghỉ cả ngày",
+    "wholeDay": "Cả ngày",
+    "explain": "Khi có ít nhất một KTV đang làm, mỗi khung giờ cần một KTV rảnh làm được dịch vụ đó (trong ca, không nghỉ). Chưa thêm KTV nào thì hệ thống chỉ tính theo phòng/giường."
+  },
+  "resources": {
+    "title": "Phòng / giường",
+    "name": "Loại",
+    "quantity": "Số lượng",
+    "services": "Số dịch vụ dùng",
+    "add": "Thêm loại",
+    "inUse": "Đang có dịch vụ dùng, bỏ gắn ở trang Dịch vụ trước",
+    "explain": "Mỗi dịch vụ chiếm một loại phòng/giường. Số lịch trùng giờ của cùng loại không vượt quá số lượng. Dịch vụ không gắn loại nào dùng 'Số khách cùng lúc' ở Cài đặt."
+  },
+  "calendar": {
+    "title": "Lịch theo giờ",
+    "day": "Ngày",
+    "week": "Tuần",
+    "unassigned": "Chưa phân KTV",
+    "allBookings": "Tất cả lịch",
+    "count": "{{n}} lịch"
   }
 }

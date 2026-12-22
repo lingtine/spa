@@ -125,7 +125,10 @@
     "rescheduled": "Đã đổi lịch. Spa sẽ gửi tin xác nhận qua Zalo.",
     "rescheduleTooLate": "Đã quá thời hạn tự đổi lịch. Vui lòng gọi hotline {phone}.",
     "rescheduleLimit": "Lịch này đã đổi tối đa số lần cho phép. Vui lòng gọi hotline {phone}.",
-    "keep": "Không"
+    "keep": "Không",
+    "pickStaff": "Chọn kỹ thuật viên",
+    "anyStaff": "Ai cũng được",
+    "staff": "Kỹ thuật viên"
   },
   "admin": {
     "title": "Quản trị Sen Spa",

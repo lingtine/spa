@@ -12,7 +12,7 @@ export const GET = adminRoute(async (req) => {
   const from = format(addDays(new Date(`${today}T00:00:00`), -6), "yyyy-MM-dd");
 
   const [todays, pending, failed, week] = await Promise.all([
-    prisma.booking.findMany({ where: { date: today, status: { not: "CANCELLED" } }, include: { service: true }, orderBy: { startTime: "asc" } }),
+    prisma.booking.findMany({ where: { date: today, status: { not: "CANCELLED" } }, include: { service: true, staff: true }, orderBy: { startTime: "asc" } }),
     prisma.booking.count({ where: { status: "PENDING", date: { gte: today } } }),
     prisma.notification.count({ where: { status: "FAILED", createdAt: { gte: new Date(`${today}T00:00:00+07:00`) } } }),
     prisma.booking.findMany({ where: { date: { gte: from, lte: today } }, select: { date: true, status: true, service: { select: { price: true } } } }),

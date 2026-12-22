@@ -7,7 +7,7 @@ export const OPTIONS = adminPreflight;
 
 const schema = z.union([
   z.object({ status: z.enum(["CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"]) }),
-  z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), startTime: z.string().regex(/^\d{2}:\d{2}$/) }),
+  z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), startTime: z.string().regex(/^\d{2}:\d{2}$/), staffId: z.string().min(1).optional() }),
 ]);
 
 /**

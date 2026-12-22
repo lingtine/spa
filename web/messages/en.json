@@ -125,7 +125,10 @@
     "rescheduled": "Your booking was moved. We'll confirm via Zalo.",
     "rescheduleTooLate": "It's too late to reschedule online. Please call {phone}.",
     "rescheduleLimit": "This booking has been rescheduled the maximum number of times. Please call {phone}.",
-    "keep": "No"
+    "keep": "No",
+    "pickStaff": "Choose a therapist",
+    "anyStaff": "Anyone available",
+    "staff": "Therapist"
   },
   "admin": {
     "title": "Sen Spa admin",

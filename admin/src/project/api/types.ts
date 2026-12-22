@@ -17,6 +17,7 @@ export type Service = {
   imageUrl: string | null;
   active: boolean;
   sortOrder: number;
+  resourceTypeId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -39,6 +40,9 @@ export type Booking = {
   locale: string;
   source: BookingSource;
   zaloUserId: string | null;
+  staffId: string | null;
+  staff: Staff | null;
+  resourceTypeId: string | null;
   reminderSentAt: string | null;
   expiresAt: string | null;
   cancelReason: string | null;
@@ -54,7 +58,37 @@ export type ManualBookingInput = {
   customerName: string;
   phone: string;
   note?: string;
+  staffId?: string;
 };
+
+export type StaffShift = { id?: string; weekday: number; start: string; end: string };
+export type StaffTimeOff = {
+  id: string;
+  staffId: string;
+  date: string;
+  start: string | null;
+  end: string | null;
+  reason: string | null;
+};
+
+export type Staff = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  active: boolean;
+  sortOrder: number;
+};
+
+export type StaffDetail = Staff & {
+  serviceIds: string[];
+  shifts: StaffShift[];
+  timeOff: StaffTimeOff[];
+};
+
+export type StaffInput = Omit<Staff, 'id'> & { serviceIds: string[]; shifts: StaffShift[] };
+
+export type ResourceType = { id: string; name: string; quantity: number; serviceCount: number };
 
 export type Settings = {
   id: number;
@@ -110,6 +144,9 @@ export type DashboardData = {
 
 export type BookingFilters = {
   date?: string;
+  from?: string;
+  to?: string;
+  staffId?: string;
   status?: BookingStatus | '';
   source?: BookingSource | '';
   q?: string;

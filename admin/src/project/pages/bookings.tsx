@@ -220,6 +220,12 @@ export default function BookingsPage() {
             ),
           },
           {
+            field: 'staff',
+            headerName: t('bookings.staff'),
+            width: 140,
+            valueGetter: (_v, r) => r.staff?.name ?? '—',
+          },
+          {
             field: 'source',
             headerName: t('bookings.source'),
             width: 130,

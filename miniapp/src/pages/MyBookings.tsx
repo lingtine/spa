@@ -51,7 +51,7 @@ export default function MyBookings() {
   const Item = ({ b }: { b: Booking }) => (
     <div className="card">
       <div className="row"><b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b><span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span></div>
-      <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime} · {b.code}</div>
+      <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime}{b.staff ? ` · ${b.staff.name}` : ""} · {b.code}</div>
       <div className="row" style={{ marginTop: 6 }}><span className="price">{vnd(b.service.price)}</span>
         {(b.status === "PENDING" || b.status === "CONFIRMED") && (
           <span>

@@ -5,7 +5,10 @@
     "bookings": "Bookings",
     "services": "Services",
     "notifications": "ZNS notifications",
-    "settings": "Settings"
+    "settings": "Settings",
+    "calendar": "Calendar",
+    "staff": "Therapists",
+    "resources": "Rooms / beds"
   },
   "status": {
     "PENDING": "Pending",
@@ -49,7 +52,8 @@
     "default": "Something went wrong",
     "TOO_FAR": "Too far ahead",
     "TOO_LATE": "Too late",
-    "RESCHEDULE_LIMIT": "Reschedule limit reached"
+    "RESCHEDULE_LIMIT": "Reschedule limit reached",
+    "IN_USE": "In use"
   },
   "overview": {
     "title": "Overview",
@@ -91,7 +95,9 @@
       "phone": "10 digits starting with 0"
     },
     "reschedule": "Reschedule",
-    "rescheduled": "Rescheduled {{code}}"
+    "rescheduled": "Rescheduled {{code}}",
+    "staff": "Therapist",
+    "anyStaff": "Anyone available"
   },
   "services": {
     "title": "Services",
@@ -115,7 +121,10 @@
       "slug": "Only a-z, 0-9 and dashes",
       "required": "Required",
       "duration": "Between 15 and 600 minutes"
-    }
+    },
+    "resourceType": "Room/bed type",
+    "resourceTypeHelp": "Sets how many can run at once",
+    "noResource": "None (spa-wide capacity)"
   },
   "settings": {
     "title": "Settings",
@@ -127,7 +136,7 @@
     "openTime": "Opens at",
     "closeTime": "Closes at",
     "slotMinutes": "Slot step (min)",
-    "capacity": "Guests at once",
+    "capacity": "Capacity (services without a room type)",
     "bookingLeadMin": "Book at least (min) ahead",
     "cancelLeadMin": "Self-cancel at least (min) ahead",
     "reminderHoursBefore": "Remind (hours) before",
@@ -180,5 +189,47 @@
     "4": "Thursday",
     "5": "Friday",
     "6": "Saturday"
+  },
+  "weekdayShort": {
+    "0": "Su",
+    "1": "Mo",
+    "2": "Tu",
+    "3": "We",
+    "4": "Th",
+    "5": "Fr",
+    "6": "Sa"
+  },
+  "staff": {
+    "title": "Therapists",
+    "new": "Add therapist",
+    "edit": "Edit therapist",
+    "name": "Name",
+    "bio": "Short bio",
+    "active": "Active",
+    "services": "Services",
+    "shifts": "Weekly shifts",
+    "addShift": "Add shift",
+    "dayOff": "Off",
+    "timeOff": "Time off",
+    "timeOffHelp": "Leave times empty for the whole day",
+    "wholeDay": "Whole day",
+    "explain": "Once at least one therapist is active, each slot needs a free therapist who does the service. With no therapists, only rooms/beds are counted."
+  },
+  "resources": {
+    "title": "Rooms / beds",
+    "name": "Type",
+    "quantity": "Quantity",
+    "services": "Services using",
+    "add": "Add type",
+    "inUse": "Used by services",
+    "explain": "Each service occupies one room/bed type; overlapping bookings of a type never exceed its quantity. Services without a type use the spa-wide capacity in Settings."
+  },
+  "calendar": {
+    "title": "Calendar",
+    "day": "Day",
+    "week": "Week",
+    "unassigned": "Unassigned",
+    "allBookings": "All bookings",
+    "count": "{{n}} bookings"
   }
 }

@@ -9,7 +9,7 @@ export default async function Success({ params }: { params: Promise<{ locale: st
   setRequestLocale(locale);
   const t = await getTranslations("booking");
   const st = await getTranslations("status");
-  const b = await prisma.booking.findUnique({ where: { code: code.toUpperCase() }, include: { service: true } });
+  const b = await prisma.booking.findUnique({ where: { code: code.toUpperCase() }, include: { service: true, staff: true } });
   if (!b) notFound();
   const name = locale === "en" ? b.service.nameEn : b.service.nameVi;
   return (

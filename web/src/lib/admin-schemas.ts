@@ -12,6 +12,7 @@ export const serviceSchema = z.object({
   imageUrl: z.string().trim().url().nullable().optional().or(z.literal("").transform(() => null)),
   sortOrder: z.coerce.number().int().default(0),
   active: z.boolean().default(true),
+  resourceTypeId: z.string().min(1).nullable().optional().or(z.literal("").transform(() => null)),
 });
 
 export const settingsSchema = z.object({
@@ -49,3 +50,29 @@ export const businessHoursSchema = z
     }),
   )
   .length(7);
+
+export const staffSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  avatarUrl: z.string().trim().url().nullable().optional().or(z.literal("").transform(() => null)),
+  bio: z.string().trim().max(300).nullable().optional(),
+  active: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().default(0),
+  serviceIds: z.array(z.string().min(1)).default([]),
+  shifts: z
+    .array(z.object({ weekday: z.number().int().min(0).max(6), start: hhmm, end: hhmm }).refine((s) => s.start < s.end, { message: "start must be before end" }))
+    .default([]),
+});
+
+export const timeOffSchema = z
+  .object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    start: hhmm.nullable().optional().or(z.literal("").transform(() => null)),
+    end: hhmm.nullable().optional().or(z.literal("").transform(() => null)),
+    reason: z.string().trim().max(200).nullable().optional(),
+  })
+  .refine((t) => !t.start === !t.end && (!t.start || !t.end || t.start < t.end), { message: "start/end must both be set, start before end" });
+
+export const resourceSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  quantity: z.coerce.number().int().min(1).max(100),
+});

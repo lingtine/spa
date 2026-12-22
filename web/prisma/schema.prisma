@@ -9,65 +9,74 @@ datasource db {
 }
 
 model Service {
-  id          String    @id @default(cuid())
-  slug        String    @unique
-  nameVi      String
-  nameEn      String
-  descVi      String
-  descEn      String
-  category    String
-  price       Int
-  durationMin Int
-  imageUrl    String?
-  active      Boolean   @default(true)
-  sortOrder   Int       @default(0)
-  bookings    Booking[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  nameVi         String
+  nameEn         String
+  descVi         String
+  descEn         String
+  category       String
+  price          Int
+  durationMin    Int
+  imageUrl       String?
+  active         Boolean        @default(true)
+  sortOrder      Int            @default(0)
+  /// Room/bed type this service occupies. Null = spa-wide Setting.capacity.
+  resourceTypeId String?
+  resourceType   ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
+  staff          StaffService[]
+  bookings       Booking[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
 
 model Booking {
-  id             String         @id @default(cuid())
-  code           String         @unique
-  serviceId      String
-  service        Service        @relation(fields: [serviceId], references: [id])
-  date           String
-  startTime      String
-  endTime        String
-  status         String         @default("PENDING")
-  customerName   String
-  phone          String
-  email          String?
-  note           String?
-  locale         String         @default("vi")
-  source         String         @default("WEB")
-  zaloUserId     String?
-  reminderSentAt DateTime?
+  id              String         @id @default(cuid())
+  code            String         @unique
+  serviceId       String
+  service         Service        @relation(fields: [serviceId], references: [id])
+  date            String
+  startTime       String
+  endTime         String
+  status          String         @default("PENDING")
+  customerName    String
+  phone           String
+  email           String?
+  note            String?
+  locale          String         @default("vi")
+  source          String         @default("WEB")
+  zaloUserId      String?
+  staffId         String?
+  staff           Staff?         @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  resourceTypeId  String?
+  resourceType    ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
+  reminderSentAt  DateTime?
   /// PENDING booking stops holding its slot after this time (cron then cancels it).
   expiresAt       DateTime?
   cancelReason    String?
   rescheduleCount Int            @default(0)
-  notifications  Notification[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  notifications   Notification[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([date, status])
   @@index([phone])
   @@index([zaloUserId])
+  @@index([staffId, date])
 }
 
 model Setting {
-  id                  Int    @id @default(1)
-  openTime            String @default("09:00")
-  closeTime           String @default("21:00")
-  slotMinutes         Int    @default(30)
-  capacity            Int    @default(3)
-  bookingLeadMin      Int    @default(60)
-  reminderHoursBefore Int    @default(24)
-  cancelLeadMin       Int    @default(120)
-  spaName             String @default("Sen Spa")
-  hotline             String @default("0909 123 456")
-  address             String @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
+  id                  Int     @id @default(1)
+  openTime            String  @default("09:00")
+  closeTime           String  @default("21:00")
+  slotMinutes         Int     @default(30)
+  capacity            Int     @default(3)
+  bookingLeadMin      Int     @default(60)
+  reminderHoursBefore Int     @default(24)
+  cancelLeadMin       Int     @default(120)
+  spaName             String  @default("Sen Spa")
+  hotline             String  @default("0909 123 456")
+  address             String  @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
   /// Cleanup minutes blocked after each booking.
   bufferMin           Int     @default(0)
   /// How many days ahead customers may book.
@@ -96,8 +105,8 @@ model RateLimit {
 }
 
 model DayOff {
-  id     String @id @default(cuid())
-  date   String @unique
+  id     String  @id @default(cuid())
+  date   String  @unique
   reason String?
 }
 
@@ -115,4 +124,66 @@ model Notification {
 
   @@index([bookingId])
   @@index([status, createdAt])
+}
+
+/// Therapist. Once any active staff exists, every slot needs a free eligible therapist.
+model Staff {
+  id        String         @id @default(cuid())
+  name      String
+  avatarUrl String?
+  bio       String?
+  active    Boolean        @default(true)
+  sortOrder Int            @default(0)
+  services  StaffService[]
+  shifts    StaffShift[]
+  timeOff   StaffTimeOff[]
+  bookings  Booking[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model StaffService {
+  staffId   String
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([staffId, serviceId])
+  @@index([serviceId])
+}
+
+/// Weekly shift: weekday 0 = Sunday … 6 = Saturday. Several rows per day allowed (split shifts).
+model StaffShift {
+  id      String @id @default(cuid())
+  staffId String
+  staff   Staff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  weekday Int
+  start   String
+  end     String
+
+  @@index([staffId, weekday])
+}
+
+/// Leave on one date; null start/end = the whole day.
+model StaffTimeOff {
+  id      String  @id @default(cuid())
+  staffId String
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date    String
+  start   String?
+  end     String?
+  reason  String?
+
+  @@index([staffId, date])
+}
+
+/// Room or bed type with a fixed number of units (e.g. "Giường massage" × 4, "Phòng đôi" × 1).
+model ResourceType {
+  id        String    @id @default(cuid())
+  name      String
+  quantity  Int
+  services  Service[]
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }

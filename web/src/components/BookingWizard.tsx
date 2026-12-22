@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { formatVND, formatDateLong } from "@/lib/time";
 import SlotPicker, { todayStr } from "./SlotPicker";
+import StaffPicker, { type StaffOption } from "./StaffPicker";
 
 type Svc = { id: string; slug: string; name: string; category: string; price: number; durationMin: number };
 
@@ -15,6 +16,8 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
 
   const [step, setStep] = useState(initialServiceId ? 2 : 1);
   const [serviceId, setServiceId] = useState<string | null>(initialServiceId);
+  const [staffId, setStaffId] = useState<string | null>(null);
+  const [staffList, setStaffList] = useState<StaffOption[]>([]);
   const [date, setDate] = useState(todayStr());
   const [start, setStart] = useState<string | null>(null);
   const [form, setForm] = useState({ customerName: "", phone: "", email: "", note: "" });
@@ -38,7 +41,7 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
     try {
       const res = await fetch("/api/bookings", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serviceId: service.id, date, startTime: start, ...form, locale, source: "WEB" }),
+        body: JSON.stringify({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, ...form, locale, source: "WEB" }),
       });
       const data = (await res.json()) as { booking: { code: string } };
       if (res.status === 201) { router.push(`/booking/success/${data.booking.code}`); return; }
@@ -66,7 +69,7 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
           <h2 className="text-lg font-semibold">{t("pickService")}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {services.map((s) => (
-              <button key={s.id} type="button" onClick={() => { setServiceId(s.id); setStart(null); setStep(2); }}
+              <button key={s.id} type="button" onClick={() => { setServiceId(s.id); setStaffId(null); setStart(null); setStep(2); }}
                 className={`card flex items-start justify-between gap-3 p-4 text-left transition hover:border-jade ${serviceId === s.id ? "border-jade ring-2 ring-jade/25" : ""}`}>
                 <div>
                   <div className="text-xs text-muted">{cat.has(s.category) ? cat(s.category as "massage") : s.category}</div>
@@ -84,7 +87,8 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
         <section className="mt-6">
           <button type="button" className="text-sm text-muted hover:text-jade" onClick={() => setStep(1)}>‹ {service.name} · {c("minutes", { n: service.durationMin })}</button>
           <div className="mt-3">
-            <SlotPicker serviceId={service.id} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} locale={locale} maxAdvanceDays={maxAdvanceDays} />
+            <StaffPicker serviceId={service.id} value={staffId} onChange={(id) => { setStaffId(id); setStart(null); }} onLoaded={setStaffList} />
+            <SlotPicker serviceId={service.id} staffId={staffId} date={date} onDate={(d) => { setDate(d); setStart(null); }} start={start} onStart={setStart} locale={locale} maxAdvanceDays={maxAdvanceDays} />
           </div>
           <div className="md:ml-[344px]">
             <div className="card mt-6 p-4 text-sm">
@@ -132,6 +136,7 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
           <h2 className="mt-3 text-lg font-semibold">{t("summary")}</h2>
           <dl className="card mt-4 grid gap-3 p-5 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("step1")}</dt><dd className="text-right font-medium">{service.name}</dd></div>
+            {staffList.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">{t("staff")}</dt><dd className="text-right font-medium">{staffList.find((s) => s.id === staffId)?.name ?? t("anyStaff")}</dd></div>}
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("step2")}</dt><dd className="text-right font-medium">{formatDateLong(date, locale)} · {start}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("name")}</dt><dd className="text-right font-medium">{form.customerName}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">{t("phone")}</dt><dd className="tabular text-right font-medium">{form.phone}</dd></div>

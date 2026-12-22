@@ -66,6 +66,7 @@ export default function LookupForm({ locale, hotline, maxAdvanceDays }: { locale
           <div className="flex items-center justify-between"><div className="font-display text-xl font-bold text-jade">{booking.code}</div><span className={`chip-${booking.status.toLowerCase()}`}>{st(booking.status as "PENDING")}</span></div>
           <dl className="mt-3 grid gap-2">
             <div className="flex justify-between"><dt className="text-muted">{t("step1")}</dt><dd className="font-medium">{locale === "en" ? booking.service.nameEn : booking.service.nameVi}</dd></div>
+            {booking.staff && <div className="flex justify-between"><dt className="text-muted">{t("staff")}</dt><dd className="font-medium">{booking.staff.name}</dd></div>}
             <div className="flex justify-between"><dt className="text-muted">{t("step2")}</dt><dd className="font-medium">{formatDateLong(booking.date, locale)} · {booking.startTime}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold">{formatVND(booking.service.price)}</dd></div>
           </dl>

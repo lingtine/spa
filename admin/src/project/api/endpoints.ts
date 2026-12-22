@@ -20,6 +20,16 @@ export const endpoints = {
   },
   settings: '/admin/settings',
   businessHours: '/admin/business-hours',
+  staff: {
+    list: '/admin/staff',
+    byId: (id: string) => `/admin/staff/${id}`,
+    timeOff: (id: string) => `/admin/staff/${id}/time-off`,
+    timeOffById: (id: string) => `/admin/staff-time-off/${id}`,
+  },
+  resources: {
+    list: '/admin/resources',
+    byId: (id: string) => `/admin/resources/${id}`,
+  },
   dayOffs: {
     list: '/admin/day-offs',
     byId: (id: string) => `/admin/day-offs/${id}`,
