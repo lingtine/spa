@@ -14,7 +14,10 @@ type Store = {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>((localStorage.getItem("lang") as Lang) || "vi");
+  // ?lang=vi|en (admin preview passes its own language) wins over the saved choice.
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  const forcedLang = urlLang === "vi" || urlLang === "en" ? urlLang : null;
+  const [lang, setLangState] = useState<Lang>(forcedLang || (localStorage.getItem("lang") as Lang) || "vi");
   const [services, setServices] = useState<Service[]>([]);
   const [servicesState, setServicesState] = useState<LoadState>("loading");
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -35,7 +38,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  useEffect(() => { if (!localStorage.getItem("lang")) zaloLanguage().then(setLangState); reloadSettings(); }, [reloadSettings]);
+  useEffect(() => { if (!forcedLang && !localStorage.getItem("lang")) zaloLanguage().then(setLangState); reloadSettings(); }, [reloadSettings]);
   useEffect(reloadServices, [reloadServices]);
   const value = useMemo(
     () => ({ lang, setLang, tr: t(lang), services, servicesState, reloadServices, settings, settingsState, reloadSettings, profile, setProfile }),

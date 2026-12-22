@@ -15,6 +15,7 @@ const ReportsPage = lazy(() => import('./pages/reports'));
 const ResourcesPage = lazy(() => import('./pages/resources'));
 const NotificationsPage = lazy(() => import('./pages/notifications'));
 const SettingsPage = lazy(() => import('./pages/settings'));
+const MiniappPreviewPage = lazy(() => import('./pages/miniapp-preview'));
 
 export const projectDashboardRoutes: RouteObject[] = [
   { index: true, element: <OverviewPage /> },
@@ -27,4 +28,5 @@ export const projectDashboardRoutes: RouteObject[] = [
   { path: 'resources', element: <ResourcesPage /> },
   { path: 'notifications', element: <NotificationsPage /> },
   { path: 'settings', element: <SettingsPage /> },
+  { path: 'miniapp-preview', element: <MiniappPreviewPage /> },
 ];

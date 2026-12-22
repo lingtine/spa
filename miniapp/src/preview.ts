@@ -1,0 +1,93 @@
+// Preview mode (opened by the admin "Mini App preview" page with ?preview=1).
+// Reads (services, slots, settings) hit the real API; writes are simulated in the
+// browser so clicking through the flow never creates bookings, sessions or customers.
+import type { Booking, Service } from "./api";
+
+const FLAG = "spa_preview";
+const STORE = "spa_preview_bookings";
+
+function detect(): boolean {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("preview")) sessionStorage.setItem(FLAG, "1");
+    if (q.has("reset")) sessionStorage.removeItem(STORE); // admin "Clear test bookings"
+    return sessionStorage.getItem(FLAG) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export const IS_PREVIEW = typeof window !== "undefined" && detect();
+
+export const PREVIEW_PROFILE = { zaloUserId: "preview", name: "Khách xem trước", phone: "0900000000" };
+
+const load = (): Booking[] => {
+  try { return JSON.parse(sessionStorage.getItem(STORE) || "[]") as Booking[]; } catch { return []; }
+};
+const save = (list: Booking[]) => sessionStorage.setItem(STORE, JSON.stringify(list));
+
+const addMinutes = (hm: string, min: number) => {
+  const [h, m] = hm.split(":").map(Number);
+  const t = h * 60 + m + min;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+
+type Out = { status: number; data: unknown };
+const ok = (data: unknown, status = 200): Out => ({ status, data });
+
+/**
+ * Returns a simulated response for write calls, or null to let the request go to the API.
+ * `services` loads the real service list (to fill the fake booking).
+ */
+export async function previewResponse(path: string, init: RequestInit, services: () => Promise<Service[]>): Promise<Out | null> {
+  const method = (init.method || "GET").toUpperCase();
+  const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {};
+
+  if (path.startsWith("/api/zalo/auth")) return ok({ session: "preview", profile: PREVIEW_PROFILE });
+  if (path.startsWith("/api/zalo/my-bookings")) return ok({ bookings: load() });
+
+  if (method === "POST" && path === "/api/bookings") {
+    const svc = (await services()).find((s) => s.id === body.serviceId);
+    if (!svc) return ok({ error: "SERVICE_NOT_FOUND" }, 404);
+    const booking: Booking = {
+      code: `PREVIEW-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+      serviceId: svc.id,
+      rescheduleCount: 0,
+      depositAmount: 0,
+      paymentStatus: "NONE",
+      expiresAt: null,
+      staff: null,
+      date: body.date,
+      startTime: body.startTime,
+      endTime: addMinutes(body.startTime, svc.durationMin),
+      status: "PENDING",
+      customerName: body.customerName,
+      phone: body.phone,
+      note: body.note || null,
+      service: { nameVi: svc.name, nameEn: svc.name, price: svc.price, durationMin: svc.durationMin, slug: svc.slug },
+    };
+    save([booking, ...load()]);
+    return ok({ booking, payUrl: null }, 201);
+  }
+
+  const code = path.startsWith("/api/bookings/lookup")
+    ? new URLSearchParams(path.split("?")[1] || "").get("code") || ""
+    : decodeURIComponent(path.match(/\/api\/bookings\/([^/?]+)/)?.[1] || "");
+  if (code.startsWith("PREVIEW-")) {
+    const list = load();
+    const b = list.find((x) => x.code === code);
+    if (!b) return ok({ error: "NOT_FOUND" }, 404);
+    if (path.endsWith("/cancel")) b.status = "CANCELLED";
+    if (path.endsWith("/reschedule")) {
+      b.date = body.date;
+      b.endTime = addMinutes(body.startTime, b.service.durationMin);
+      b.startTime = body.startTime;
+      b.rescheduleCount += 1;
+    }
+    save(list);
+    return ok({ booking: b });
+  }
+  // Any other write (pay, review…) is a no-op in preview.
+  if (method !== "GET") return ok({ error: "PREVIEW" }, 409);
+  return null;
+}

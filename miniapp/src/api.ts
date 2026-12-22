@@ -1,3 +1,4 @@
+import { IS_PREVIEW, previewResponse } from "./preview";
 const BASE = (import.meta.env.VITE_API_BASE || "http://localhost:3000").replace(/\/$/, "");
 
 export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number };
@@ -24,6 +25,10 @@ export function setSession(s: string | null) { session = s; if (s) localStorage.
 export type Res<T> = { ok: boolean; status: number; data: T & ApiError };
 
 async function req<T>(path: string, init: RequestInit = {}): Promise<Res<T>> {
+  if (IS_PREVIEW) {
+    const fake = await previewResponse(path, init, async () => (await req<{ services: Service[] }>(`/api/services?locale=vi`)).data.services ?? []);
+    if (fake) return { ok: fake.status < 400, status: fake.status, data: fake.data as T & ApiError };
+  }
   try {
     const res = await fetch(`${BASE}${path}`, {
       ...init,
