@@ -38,9 +38,22 @@
   --color-warn-ink: var(--warn-ink);
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-display), Georgia, serif;
+  /* One motion curve for the whole site: quick start, soft landing */
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+  --animate-page-in: page-in .45s var(--ease-soft) both;
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-float-slow: float 13s ease-in-out infinite reverse;
+  --animate-hero-img: hero-img 1.1s var(--ease-soft) both;
 }
 
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -14px, 0); } }
+@keyframes hero-img { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
 html, body { height: 100%; }
+html { scroll-behavior: smooth; }
 body {
   background: var(--bg);
   color: var(--ink);
@@ -51,17 +64,64 @@ h1, h2, h3 { text-wrap: balance; }
 .font-display { font-family: var(--font-display), Georgia, serif; }
 .tabular { font-variant-numeric: tabular-nums; }
 
-.btn, .btn-primary, .btn-outline, .btn-ghost, .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-jade/50 disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-primary { @apply bg-jade text-white hover:bg-jade-deep; }
-.btn-outline { @apply border border-jade text-jade hover:bg-jade-soft; }
-.btn-ghost { @apply text-ink hover:bg-jade-soft; }
-.btn-danger { @apply border border-bad text-bad hover:bg-bad/10; }
-.card { @apply rounded-2xl border border-line bg-paper; }
-.input { @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25; }
-.label { @apply mb-1 block text-sm font-medium text-ink; }
-.chip, .chip-pending, .chip-confirmed, .chip-completed, .chip-cancelled, .chip-no_show { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-.chip-pending { @apply bg-warn/15 text-warn-ink; }
-.chip-confirmed { @apply bg-jade-soft text-jade; }
-.chip-completed { @apply bg-ok/15 text-ok-ink; }
-.chip-cancelled { @apply bg-bad/15 text-bad; }
-.chip-no_show { @apply bg-muted/15 text-muted; }
+/* Component classes live in the components layer so utilities (bg-jade, px-4…) can override them. */
+@layer components {
+  .btn, .btn-primary, .btn-outline, .btn-ghost, .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 ease-soft active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-jade/50 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply bg-jade text-white shadow-sm shadow-jade/20 hover:bg-jade-deep hover:shadow-md hover:shadow-jade/25; }
+  .btn-outline { @apply border border-jade text-jade hover:bg-jade-soft; }
+  .btn-ghost { @apply text-ink hover:bg-jade-soft; }
+  .btn-danger { @apply border border-bad text-bad hover:bg-bad/10; }
+  .card { @apply rounded-2xl border border-line bg-paper; }
+  .input { @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25; }
+  .label { @apply mb-1 block text-sm font-medium text-ink; }
+  .chip, .chip-pending, .chip-confirmed, .chip-completed, .chip-cancelled, .chip-no_show { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .chip-pending { @apply bg-warn/15 text-warn-ink; }
+  .chip-confirmed { @apply bg-jade-soft text-jade; }
+  .chip-completed { @apply bg-ok/15 text-ok-ink; }
+  .chip-cancelled { @apply bg-bad/15 text-bad; }
+  .chip-no_show { @apply bg-muted/15 text-muted; }
+}
+
+/* ---------- Motion ---------- */
+/* Cards lift on hover (pointer devices only, so taps on phones don't stick). */
+.card-lift { @apply transition duration-300 ease-soft; }
+@media (hover: hover) {
+  .card-lift:hover { @apply -translate-y-1 border-jade/30 shadow-lg shadow-ink/5; }
+}
+
+/* Hero entrance: children rise one after another. */
+.rise > * { animation: rise .7s var(--ease-soft) both; }
+.rise > *:nth-child(2) { animation-delay: .08s; }
+.rise > *:nth-child(3) { animation-delay: .16s; }
+.rise > *:nth-child(4) { animation-delay: .24s; }
+.rise > *:nth-child(5) { animation-delay: .32s; }
+
+/* Scroll reveal (components/MotionRuntime.tsx). Only hidden once JS is ready. */
+.motion-ready .reveal:not(.is-visible) { opacity: 0; transform: translateY(16px); }
+.motion-ready .reveal { transition: opacity .7s var(--ease-soft), transform .7s var(--ease-soft); transition-delay: var(--reveal-delay, 0ms); }
+.motion-ready .reveal.no-anim { transition: none; }
+
+/* FAQ accordion opens smoothly where supported (Chromium 131+), instantly elsewhere. */
+:root { interpolate-size: allow-keywords; }
+.faq::details-content { block-size: 0; overflow: hidden; transition: block-size .35s var(--ease-soft), content-visibility .35s allow-discrete; }
+.faq[open]::details-content { block-size: auto; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq[open] .faq-body { animation: page-in .35s var(--ease-soft) both; }
+
+/* Header: shadow after scrolling; nav links get a soft underline. */
+html[data-scrolled] .site-header { @apply border-line bg-bg/90 shadow-sm shadow-ink/5; }
+.nav-link { @apply relative py-1 transition-colors duration-200 hover:text-jade; }
+.nav-link::after { content: ""; @apply absolute inset-x-0 -bottom-0.5 h-0.5 origin-left scale-x-0 rounded-full bg-jade transition-transform duration-300 ease-soft; }
+.nav-link:hover::after { @apply scale-x-100; }
+
+/* Loading skeletons */
+@layer components { .skeleton { @apply rounded-xl; background: linear-gradient(90deg, var(--line) 0%, #ece9e2 50%, var(--line) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; opacity: .6; } }
+
+/* Top navigation progress bar (components/NavProgress.tsx) */
+.nav-progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 3px; background: linear-gradient(90deg, var(--jade), var(--lotus)); transform-origin: left; box-shadow: 0 0 8px rgb(31 111 92 / .4); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .motion-ready .reveal { opacity: 1 !important; transform: none !important; }
+}

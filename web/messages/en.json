@@ -25,7 +25,8 @@
     "hotline": "Hotline",
     "address": "Address",
     "details": "Details",
-    "close": "Close"
+    "close": "Close",
+    "closed": "Closed"
   },
   "status": {
     "PENDING": "Pending",
@@ -56,7 +57,7 @@
     "eyebrow": "Relaxation spa in District 1",
     "title": "A calm hour in the heart of Saigon",
     "lede": "Therapeutic massage, facials and herbal head spa by certified therapists. Book online and get confirmed on Zalo within minutes.",
-    "trust1": "Open every day incl. Sunday",
+    "trust1": "Open on Sundays",
     "trust2": "Listed prices, no surcharges",
     "trust3": "Confirmed on Zalo",
     "featured": "Popular treatments",
@@ -70,7 +71,7 @@
     "how3d": "Leave your phone number, receive confirmation and reminders on Zalo.",
     "reviewsTitle": "What guests say",
     "infoTitle": "Hours & address",
-    "hours": "Open {open} – {close}, every day",
+    "hours": "Open {open} – {close}",
     "parking": "Free motorbike parking",
     "zaloTitle": "Faster booking on Zalo",
     "zaloLede": "Open the Sen Spa Mini App inside Zalo: no typing, rebook in 20 seconds, automatic reminders.",
@@ -90,6 +91,34 @@
         "name": "Lan A.",
         "text": "The herbal head spa here is the one I keep coming back for."
       }
+    },
+    "trust1Alt": "Certified therapists",
+    "heroAlt": "A calm treatment room at Sen Spa",
+    "rating": "{avg}/5 from {count} reviews",
+    "ratingShort": "{avg}/5 · {count} reviews",
+    "reviewOn": "Service: {service}",
+    "faqTitle": "Frequently asked questions",
+    "faq": {
+      "q1": {
+        "q": "Do I need to book in advance?",
+        "a": "Booking ahead guarantees your time and therapist. It takes 2 minutes online and only free times are shown."
+      },
+      "q2": {
+        "q": "How do I change or cancel?",
+        "a": "Open Find my booking, enter your booking code and phone number to reschedule or cancel. Please cancel at least 2 hours before."
+      },
+      "q3": {
+        "q": "Is VAT included? Any surcharges?",
+        "a": "Listed prices include VAT, with no evening or weekend surcharge."
+      },
+      "q4": {
+        "q": "Can I choose my therapist?",
+        "a": "Yes. Pick a specific therapist when booking, or let us assign the best match for your time."
+      },
+      "q5": {
+        "q": "Is there parking?",
+        "a": "Free motorbike parking at the spa. Cars can use the nearest public car park."
+      }
     }
   },
   "services": {
@@ -97,7 +126,50 @@
     "lede": "Prices include VAT. Duration includes preparation time.",
     "all": "All",
     "bookThis": "Book this treatment",
-    "notFound": "Treatment not found."
+    "notFound": "Treatment not found.",
+    "related": "You may also like",
+    "stepsTitle": "What to expect",
+    "notesTitle": "Before your visit",
+    "notes": "Arrive 10 minutes early to change and enjoy tea. Tell your therapist if you are pregnant, have a medical condition or sensitive skin.",
+    "breadcrumbHome": "Home",
+    "steps": {
+      "massage": [
+        "Agree on pressure and focus areas",
+        "Herbal foot soak to warm up",
+        "Massage as per treatment",
+        "Relax with ginger tea"
+      ],
+      "facial": [
+        "Skin check and advice",
+        "Deep cleanse and exfoliation",
+        "Mask and facial massage",
+        "Moisturiser and sunscreen"
+      ],
+      "hair": [
+        "Relaxing dry scalp massage",
+        "Two herbal washes",
+        "Neck and shoulder massage, eye compress",
+        "Gentle blow-dry"
+      ],
+      "body": [
+        "Steam to open the pores",
+        "Full-body scrub",
+        "Rinse and moisturise",
+        "Relax with tea"
+      ],
+      "nail": [
+        "Pick colour and style",
+        "Cuticle care, filing and shaping",
+        "Gel polish and curing",
+        "Hand moisturising"
+      ],
+      "combo": [
+        "Plan the combined treatment",
+        "Each service in the package in turn",
+        "Tea break in between",
+        "Unwind before you leave"
+      ]
+    }
   },
   "booking": {
     "title": "Book an appointment",
@@ -252,7 +324,8 @@
     "successTitle": "Your booking",
     "reviewTitle": "Rate your visit",
     "notFoundTitle": "Page not found",
-    "adminTitle": "Admin"
+    "adminTitle": "Admin",
+    "keywords": "spa district 1, massage district 1, hot stone massage, facial, head spa, book spa online, Saigon spa"
   },
   "notFound": {
     "title": "Page not found",

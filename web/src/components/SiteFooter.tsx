@@ -1,11 +1,12 @@
-import { getTranslations } from "next-intl/server";
-import { getSettings } from "@/lib/settings";
+import { getLocale, getTranslations } from "next-intl/server";
+import { publicHours, publicSettings } from "@/lib/public-data";
+import { groupHours } from "@/lib/hours-summary";
+import OpeningHours from "./OpeningHours";
 import { Link } from "@/i18n/navigation";
 import MobileStickyBar from "./MobileStickyBar";
 
 export default async function SiteFooter() {
-  const s = await getSettings();
-  const t = await getTranslations("home");
+  const [s, hours, locale] = await Promise.all([publicSettings(), publicHours(), getLocale()]);
   const c = await getTranslations("common");
   const zalo = process.env.NEXT_PUBLIC_ZALO_OA_URL;
   return (
@@ -14,7 +15,7 @@ export default async function SiteFooter() {
         <div>
           <div className="font-display text-lg font-bold text-jade">{s.spaName}</div>
           <p className="mt-2 text-sm text-muted"><span className="sr-only">{c("address")}: </span>{s.address}</p>
-          <p className="text-sm text-muted">{t("hours", { open: s.openTime, close: s.closeTime })}</p>
+          <OpeningHours groups={groupHours(hours, s)} locale={locale} className="mt-3 max-w-60 text-sm" />
         </div>
         <div className="text-sm">
           <div className="font-semibold">{c("hotline")}</div>
