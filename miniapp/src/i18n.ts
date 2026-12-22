@@ -2,7 +2,7 @@ export type Lang = "vi" | "en";
 const vi = {
   home: "Trang chủ", services: "Dịch vụ", book: "Đặt lịch", mine: "Lịch của tôi",
   heroTag: "Chào mừng bạn", heroTitle: "Thư giãn trọn vẹn giữa lòng Sài Gòn", heroLede: "Chọn dịch vụ, giờ hẹn chỉ vài chạm. Tin xác nhận và nhắc lịch gửi qua Zalo.",
-  bookNow: "Đặt lịch ngay", followOA: "Quan tâm OA để nhận nhắc lịch", featured: "Dịch vụ nổi bật", browse: "Chọn theo nhóm", callSpa: "Gọi spa", aboutService: "Về liệu trình", visitUs: "Ghé Sen Spa", seeAll: "Xem tất cả",
+  bookNow: "Đặt lịch ngay", followOA: "Quan tâm OA để nhận nhắc lịch", featured: "Dịch vụ nổi bật", profile: "Cá nhân", directions: "Chỉ đường", signIn: "Đăng nhập bằng Zalo", signInLede: "Xem lịch hẹn của bạn và điền sẵn tên, số điện thoại khi đặt.", guest: "Khách", contact: "Liên hệ & ghé thăm", weekHours: "Giờ mở cửa", prefs: "Cài đặt", language: "Ngôn ngữ", policy: "Chính sách đặt lịch", policyCancel: "Đổi hoặc hủy online trước giờ hẹn ít nhất {lead}.", policyReschedule: "Mỗi lịch được đổi online tối đa {n} lần.", policyDeposit: "Đặt cọc {value} khi đặt, giữ chỗ trong {min} phút.", policyNoDeposit: "Không cần đặt cọc khi đặt lịch.", newBooking: "Đặt lịch mới", version: "Phiên bản", hoursUnit: "giờ", minUnit: "phút", followOAShort: "Quan tâm OA", browse: "Chọn theo nhóm", callSpa: "Gọi spa", aboutService: "Về liệu trình", visitUs: "Ghé Sen Spa", seeAll: "Xem tất cả",
   min: "phút", all: "Tất cả", bookThis: "Đặt dịch vụ này", price: "Giá", duration: "Thời lượng",
   step1: "Dịch vụ", step2: "Ngày & giờ", step3: "Xác nhận", pickDate: "Chọn ngày", pickTime: "Chọn giờ", noSlots: "Ngày này đã kín hoặc spa nghỉ.", dayClosed: "Nghỉ",
   yourInfo: "Thông tin của bạn", name: "Họ và tên", phone: "Số điện thoại", phonePh: "VD: 0912 345 678", note: "Ghi chú", notePh: "Đi 2 người, xin KTV nữ…",
@@ -35,12 +35,13 @@ const vi = {
   status: { PENDING: "Chờ xác nhận", CONFIRMED: "Đã xác nhận", COMPLETED: "Hoàn thành", CANCELLED: "Đã hủy", NO_SHOW: "Không đến" } as Record<string, string>,
   category: { massage: "Massage", facial: "Chăm sóc da", hair: "Gội đầu dưỡng sinh", body: "Chăm sóc cơ thể", nail: "Nail", combo: "Combo" } as Record<string, string>,
   dow: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  dowLong: ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"], closed: "Nghỉ",
 };
 export type Dict = typeof vi;
 const en: Dict = {
   home: "Home", services: "Services", book: "Book", mine: "My bookings",
   heroTag: "Welcome", heroTitle: "A calm hour in the heart of Saigon", heroLede: "Pick a treatment and a time in a few taps. Confirmation and reminders arrive on Zalo.",
-  bookNow: "Book now", followOA: "Follow OA for reminders", featured: "Popular treatments", browse: "Browse by type", callSpa: "Call us", aboutService: "About this treatment", visitUs: "Visit us", seeAll: "See all",
+  bookNow: "Book now", followOA: "Follow OA for reminders", featured: "Popular treatments", profile: "Profile", directions: "Directions", signIn: "Sign in with Zalo", signInLede: "See your bookings and prefill your name and phone when booking.", guest: "Guest", contact: "Contact & visit", weekHours: "Opening hours", prefs: "Settings", language: "Language", policy: "Booking policy", policyCancel: "Change or cancel online at least {lead} before your visit.", policyReschedule: "Each booking can be rescheduled online up to {n} times.", policyDeposit: "A {value} deposit holds your slot for {min} minutes.", policyNoDeposit: "No deposit needed to book.", newBooking: "New booking", version: "Version", hoursUnit: "h", minUnit: "min", followOAShort: "Follow OA", browse: "Browse by type", callSpa: "Call us", aboutService: "About this treatment", visitUs: "Visit us", seeAll: "See all",
   min: "min", all: "All", bookThis: "Book this treatment", price: "Price", duration: "Duration",
   step1: "Treatment", step2: "Date & time", step3: "Confirm", pickDate: "Pick a date", pickTime: "Pick a time", noSlots: "Full or closed on this day.", dayClosed: "Closed",
   yourInfo: "Your details", name: "Full name", phone: "Phone", phonePh: "e.g. 0912 345 678", note: "Notes", notePh: "Two people, female therapist…",
@@ -73,13 +74,14 @@ const en: Dict = {
   status: { PENDING: "Pending", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", NO_SHOW: "No-show" },
   category: { massage: "Massage", facial: "Facial", hair: "Head spa", body: "Body care", nail: "Nails", combo: "Combos" },
   dow: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+  dowLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], closed: "Closed",
 };
 const dict: Record<Lang, Dict> = { vi, en };
 export const t = (lang: Lang): Dict => dict[lang];
 /** Fill {placeholders}. */
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
-export const dateLabel = (d: string, lang: Lang) => { const [y, m, dd] = d.split("-"); const dow = dict[lang].dow[new Date(`${d}T00:00:00+07:00`).getUTCDay()]; return `${dow}, ${dd}/${m}/${y}`; };
+export const dateLabel = (d: string, lang: Lang) => { const [y, m, dd] = d.split("-"); const dow = dict[lang].dow[new Date(`${d}T00:00:00Z`).getUTCDay()]; return `${dow}, ${dd}/${m}/${y}`; };
 
 /** User-facing text for an API error body/status. */
 export function errorText(tr: Dict, status: number, code: string | undefined, extra: { maxAdvanceDays?: number } = {}): string {

@@ -154,7 +154,7 @@ export default function MyBookings() {
   return (
     <Page className="page">
       <Header title={tr.mine} showBackIcon={false} />
-      {profile && mode === "ok" && <div className="who"><span className="who-av">{profile.name.trim().charAt(0).toUpperCase()}</span><span><b>{profile.name}</b>{profile.phone && <span className="muted">{profile.phone}</span>}</span></div>}
+      
       {mode === "loading" && <Skeleton rows={3} height={96} />}
       {mode === "error" && <ErrorCard onRetry={load} />}
       {mode === "ok" && (list.length === 0 ? (
@@ -168,7 +168,7 @@ export default function MyBookings() {
           <div style={{ marginTop: 8 }}>{tr.noBookings}</div>
           <Button size="medium" style={{ marginTop: 14 }} onClick={() => navigate("/booking")}>{tr.bookNow}</Button>
         </div>
-      ) : <Lists />)}
+      ) : <><Lists /><Button fullWidth variant="secondary" style={{ marginTop: 16 }} prefixIcon={<span aria-hidden="true">＋</span>} onClick={() => navigate("/booking")}>{tr.newBooking}</Button></>)}
       {mode === "loginFailed" && (
         <>
           <div className="card state-card">

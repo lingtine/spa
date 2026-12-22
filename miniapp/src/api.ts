@@ -81,7 +81,8 @@ export function spaToday(now = Date.now()) {
   const d = new Date(now + 7 * 3600_000);
   return { date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, weekday: d.getUTCDay() };
 }
-export const weekdayOf = (date: string) => new Date(`${date}T00:00:00+07:00`).getUTCDay();
+// A calendar date has no time zone: read it as UTC midnight so the weekday never shifts.
+export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 export const spaDateTime = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+07:00`);
 /** "HH:MM dd/MM" in spa time. */
 export function fmtSpaTime(d: Date) {

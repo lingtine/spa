@@ -45,6 +45,7 @@ export default function Booking() {
   const goto = (n: number) => navigate(url(n), { state: { pushed: true } });
   /** Back one step; history back when this step was pushed (or came from ServiceDetail). */
   function back() {
+    if (step === 1) return location.key !== "default" ? navigate(-1) : navigate("/", { replace: true });
     if (step === 2 && preset) return navigate(-1);
     if (pushed) return navigate(-1);
     navigate(url(Math.max(1, step - 1)), { replace: true });
@@ -121,8 +122,8 @@ export default function Booking() {
 
   const showZaloCard = !profile?.phone && !draft.phoneManual;
   return (
-    <Page className={`page ${step >= 2 ? "has-sticky" : ""}`}>
-      <Header title={tr.book} showBackIcon={step > 1} onBackClick={back} />
+    <Page className={`page flow ${step >= 2 ? "has-sticky" : ""}`}>
+      <Header title={tr.book} onBackClick={back} />
       <ol className="stepper">{[tr.step1, tr.step2, tr.step3].map((l, i) => <li key={l} className={i + 1 < step ? "done" : i + 1 === step ? "on" : ""} aria-current={i + 1 === step ? "step" : undefined}><span>{i + 1 < step ? "✓" : i + 1}</span>{l}</li>)}</ol>
 
       {step === 1 && (services.length === 0
