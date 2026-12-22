@@ -33,7 +33,7 @@ const DEVICES = {
 } as const;
 type DeviceKey = keyof typeof DEVICES;
 
-const SCREENS = ['/', '/services', '/booking', '/mine'] as const;
+const SCREENS = ['/', '/services', '/booking', '/mine', '/profile'] as const;
 type Screen = (typeof SCREENS)[number];
 
 /** Bezel thickness around the screen, in px. */

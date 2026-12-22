@@ -538,7 +538,8 @@
       "home": "Home",
       "services": "Services",
       "booking": "Book",
-      "mine": "My bookings"
+      "mine": "My bookings",
+      "profile": "Profile"
     },
     "safeNote": "Preview mode: services, prices and free times are real; booking, rescheduling, cancelling and Zalo sign-in are simulated in the browser and create no real bookings or customers.",
     "zaloNote": "This is the web build of the Mini App. Zalo-only features (phone number, follow OA, chat, in-Zalo payment) do not run here; do a final check on a phone in Zalo."

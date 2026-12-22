@@ -6,7 +6,7 @@ import LangSwitch from "../components/LangSwitch";
 import { ErrorCard, Skeleton } from "../components/States";
 import { ServiceTile } from "../components/ServiceItem";
 import ServiceArt from "../components/ServiceArt";
-import { followSpaOA, chatWithOA, callHotline } from "../zalo";
+import { followSpaOA, chatWithOA, callHotline, openMaps } from "../zalo";
 
 export default function Home() {
   const { tr, settings, settingsState, reloadSettings, services, servicesState, reloadServices } = useStore();
@@ -18,9 +18,9 @@ export default function Home() {
   const cats = [...new Set(services.map((s) => s.category))];
   const quick = [
     { icon: "zi-calendar", label: tr.book, run: () => navigate("/booking") },
-    { icon: "zi-user-circle", label: tr.mine, run: () => navigate("/mine") },
     { icon: "zi-call", label: tr.callSpa, run: () => settings?.hotline && callHotline(settings.hotline) },
     { icon: "zi-chat", label: "Chat Zalo", run: chatWithOA },
+    { icon: "zi-location", label: tr.directions, run: () => settings?.address && openMaps(settings.address) },
   ] as const;
 
   return (
@@ -81,10 +81,11 @@ export default function Home() {
             <span className="info-ic"><Icon icon="zi-clock-1" size={18} /></span>
             <span><span className="muted">{tr.hours} · {tr.today}</span><b className={todayHours?.closed ? "text-bad" : ""}>{hoursText}</b></span>
           </div>
-          <div className="info-row">
+          <button type="button" className="info-row" onClick={() => openMaps(settings.address)}>
             <span className="info-ic"><Icon icon="zi-location" size={18} /></span>
             <span><span className="muted">{tr.address}</span><b>{settings.address}</b></span>
-          </div>
+            <Icon icon="zi-chevron-right" size={18} className="svc-go" />
+          </button>
           <button type="button" className="info-row" onClick={() => callHotline(settings.hotline)}>
             <span className="info-ic"><Icon icon="zi-call" size={18} /></span>
             <span><span className="muted">{tr.hotline}</span><b className="link-ink">{settings.hotline}</b></span>

@@ -538,7 +538,8 @@
       "home": "Trang chủ",
       "services": "Dịch vụ",
       "booking": "Đặt lịch",
-      "mine": "Lịch của tôi"
+      "mine": "Lịch của tôi",
+      "profile": "Cá nhân"
     },
     "safeNote": "Chế độ xem trước: dịch vụ, giá và giờ trống là dữ liệu thật; đặt, đổi, huỷ lịch và đăng nhập Zalo chỉ giả lập trong trình duyệt, không tạo lịch hay khách hàng thật.",
     "zaloNote": "Đây là bản web của Mini App. Các tính năng chỉ có trong Zalo (lấy số điện thoại, theo dõi OA, chat, thanh toán trong Zalo) không chạy ở đây; hãy kiểm tra lần cuối trên điện thoại bằng Zalo."

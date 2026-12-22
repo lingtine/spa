@@ -80,6 +80,15 @@ export async function callHotline(phone: string) {
   window.location.href = `tel:${n}`;
 }
 
+/** Directions to the spa: Google Maps in a Zalo webview, a new tab in the browser. */
+export async function openMaps(address: string) {
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  if (IN_ZALO) {
+    try { await openWebview({ url, config: { style: "normal" } }); return; } catch { /* fall back */ }
+  }
+  window.open(url, "_blank");
+}
+
 export async function zaloLanguage(): Promise<"vi" | "en"> {
   try { const info = await getSystemInfo(); return String(info.language || "vi").startsWith("en") ? "en" : "vi"; } catch { return "vi"; }
 }
