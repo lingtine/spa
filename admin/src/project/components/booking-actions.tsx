@@ -42,6 +42,20 @@ export function BookingActions({ booking, onChanged }: Props) {
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState(false);
   const canMove = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
+  const refundDue = booking.paymentStatus === 'REFUND_PENDING';
+
+  const settle = async (status: 'REFUNDED' | 'FORFEITED') => {
+    popover.onClose();
+    setBusy(true);
+    try {
+      onChanged(await spaApi.bookings.settleDeposit(booking.id, status));
+      enqueueSnackbar(t(`payment.${status}`), { variant: 'success' });
+    } catch (e) {
+      enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const next = TRANSITIONS[booking.status];
 
@@ -62,7 +76,7 @@ export function BookingActions({ booking, onChanged }: Props) {
     }
   };
 
-  if (next.length === 0) return null;
+  if (next.length === 0 && !refundDue) return null;
 
   return (
     <>
@@ -88,6 +102,18 @@ export function BookingActions({ booking, onChanged }: Props) {
             >
               <Iconify icon="solar:calendar-date-bold" />
               {t('bookings.reschedule')}
+            </MenuItem>
+          )}
+          {refundDue && (
+            <MenuItem onClick={() => settle('REFUNDED')}>
+              <Iconify icon="solar:wad-of-money-bold" />
+              {t('payment.markRefunded')}
+            </MenuItem>
+          )}
+          {refundDue && (
+            <MenuItem onClick={() => settle('FORFEITED')}>
+              <Iconify icon="solar:forbidden-circle-bold" />
+              {t('payment.markForfeited')}
             </MenuItem>
           )}
           {next.map((status) => (

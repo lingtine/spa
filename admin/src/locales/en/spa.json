@@ -161,7 +161,22 @@
     "breakStart": "Break from",
     "breakEnd": "Break to",
     "noShowBlockThreshold": "Block after no-shows",
-    "noShowBlockThresholdHelp": "0 = never"
+    "noShowBlockThresholdHelp": "0 = never",
+    "deposit": "Online deposit (VNPay)",
+    "depositHelp": "Needs VNPAY_TMN_CODE and VNPAY_HASH_SECRET. Cancelled in time: refund due; no-show: kept.",
+    "depositMode": "Applies to",
+    "depositModes": {
+      "NONE": "Off",
+      "ALL": "All online bookings",
+      "NO_SHOW": "Only customers with a past no-show"
+    },
+    "depositType": "Amount",
+    "depositTypes": {
+      "PERCENT": "% of price",
+      "FIXED": "Fixed amount (VND)"
+    },
+    "depositValue": "Value (% or VND)",
+    "depositExpireMin": "Hold while paying (min)"
   },
   "notifications": {
     "title": "ZNS notifications",
@@ -278,5 +293,16 @@
     "noStaff": "No therapists yet",
     "reviews": "Recent reviews",
     "noReviews": "No reviews yet"
+  },
+  "payment": {
+    "column": "Deposit",
+    "NONE": "None",
+    "PENDING": "Awaiting payment",
+    "PAID": "Paid",
+    "REFUND_PENDING": "Refund due",
+    "REFUNDED": "Refunded",
+    "FORFEITED": "Kept",
+    "markRefunded": "Mark refunded",
+    "markForfeited": "Keep deposit"
   }
 }

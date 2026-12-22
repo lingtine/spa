@@ -2,6 +2,8 @@
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 export type BookingSource = 'WEB' | 'MINIAPP' | 'ADMIN';
+export type PaymentStatus =
+  'NONE' | 'PENDING' | 'PAID' | 'REFUND_PENDING' | 'REFUNDED' | 'FORFEITED';
 export type NotificationStatus = 'SENT' | 'MOCK' | 'FAILED';
 
 export type Service = {
@@ -44,6 +46,8 @@ export type Booking = {
   staff: Staff | null;
   resourceTypeId: string | null;
   customerId: string | null;
+  depositAmount: number;
+  paymentStatus: PaymentStatus;
   reminderSentAt: string | null;
   expiresAt: string | null;
   cancelReason: string | null;
@@ -108,6 +112,10 @@ export type Settings = {
   autoConfirm: boolean;
   pendingExpireMin: number;
   noShowBlockThreshold: number;
+  depositMode: 'NONE' | 'ALL' | 'NO_SHOW';
+  depositType: 'FIXED' | 'PERCENT';
+  depositValue: number;
+  depositExpireMin: number;
 };
 
 export type Customer = {

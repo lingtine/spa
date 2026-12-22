@@ -129,7 +129,23 @@
     "pickStaff": "Chọn kỹ thuật viên",
     "anyStaff": "Ai cũng được",
     "staff": "Kỹ thuật viên",
-    "errBlocked": "Số điện thoại này cần liên hệ spa để đặt lịch. Vui lòng gọi hotline {phone}."
+    "errBlocked": "Số điện thoại này cần liên hệ spa để đặt lịch. Vui lòng gọi hotline {phone}.",
+    "deposit": "Tiền cọc",
+    "payDeposit": "Thanh toán cọc qua VNPay",
+    "depositTitle": "Giữ chỗ, chờ đặt cọc",
+    "depositLede": "Vui lòng đặt cọc {amount} trước {time} để xác nhận lịch. Quá giờ, chỗ sẽ được nhả cho khách khác.",
+    "depositPaidLede": "Đã nhận cọc {amount}. Lịch của bạn đã được xác nhận, tin xác nhận gửi qua Zalo.",
+    "depositExpired": "Đã hết thời gian giữ chỗ. Vui lòng đặt lại.",
+    "paymentFailed": "Thanh toán chưa thành công. Bạn có thể thử lại.",
+    "statusLabel": "Trạng thái",
+    "payment": {
+      "NONE": "Không",
+      "PENDING": "Chờ thanh toán",
+      "PAID": "Đã cọc",
+      "REFUND_PENDING": "Chờ hoàn cọc",
+      "REFUNDED": "Đã hoàn cọc",
+      "FORFEITED": "Không hoàn (không đến)"
+    }
   },
   "admin": {
     "title": "Quản trị Sen Spa",

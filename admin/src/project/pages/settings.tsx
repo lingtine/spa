@@ -87,6 +87,10 @@ function SettingsForm() {
       pendingExpireMin: int(0, 10080),
       autoConfirm: zod.boolean(),
       noShowBlockThreshold: int(0, 20),
+      depositMode: zod.enum(['NONE', 'ALL', 'NO_SHOW']),
+      depositType: zod.enum(['FIXED', 'PERCENT']),
+      depositValue: int(0, 100_000_000),
+      depositExpireMin: int(5, 1440),
     })
     .refine((v) => v.openTime < v.closeTime, {
       path: ['closeTime'],
@@ -221,6 +225,52 @@ function SettingsForm() {
           </Grid>
           <Grid size={12}>
             <Field.Switch name="autoConfirm" label={t('settings.autoConfirm')} disabled={!data} />
+          </Grid>
+        </Grid>
+
+        <CardHeader
+          title={t('settings.deposit')}
+          subheader={t('settings.depositHelp')}
+          sx={{ pt: 1 }}
+        />
+        <Grid container spacing={2.5} sx={{ p: 3 }}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Field.Select
+              name="depositMode"
+              label={t('settings.depositMode')}
+              disabled={!data}
+              options={(['NONE', 'ALL', 'NO_SHOW'] as const).map((v) => ({
+                value: v,
+                label: t(`settings.depositModes.${v}`),
+              }))}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Field.Select
+              name="depositType"
+              label={t('settings.depositType')}
+              disabled={!data}
+              options={(['PERCENT', 'FIXED'] as const).map((v) => ({
+                value: v,
+                label: t(`settings.depositTypes.${v}`),
+              }))}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Field.Text
+              name="depositValue"
+              type="number"
+              label={t('settings.depositValue')}
+              disabled={!data}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Field.Text
+              name="depositExpireMin"
+              type="number"
+              label={t('settings.depositExpireMin')}
+              disabled={!data}
+            />
           </Grid>
         </Grid>
 

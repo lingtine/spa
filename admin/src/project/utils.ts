@@ -1,6 +1,6 @@
 import type { ApiError } from 'src/lib/axios';
 import type { LabelColor } from 'src/components/label';
-import type { BookingStatus, NotificationStatus } from './api/types';
+import type { PaymentStatus, BookingStatus, NotificationStatus } from './api/types';
 
 import dayjs from 'dayjs';
 import { useCallback } from 'react';
@@ -31,6 +31,15 @@ export const STATUS_COLOR: Record<BookingStatus, LabelColor> = {
   COMPLETED: 'success',
   CANCELLED: 'error',
   NO_SHOW: 'default',
+};
+
+export const PAYMENT_COLOR: Record<PaymentStatus, LabelColor> = {
+  NONE: 'default',
+  PENDING: 'warning',
+  PAID: 'success',
+  REFUND_PENDING: 'error',
+  REFUNDED: 'info',
+  FORFEITED: 'default',
 };
 
 export const NOTIFICATION_COLOR: Record<NotificationStatus, LabelColor> = {

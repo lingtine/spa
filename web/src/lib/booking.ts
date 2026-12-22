@@ -5,6 +5,8 @@ import { getSettings } from "./settings";
 import { nowInSpa, spaDateTime, toHHMM, toMin } from "./time";
 import { checkSlot, pickStaff, type SlotReason } from "./scheduling/engine";
 import { loadDay } from "./scheduling/load";
+import { depositFor } from "./payments/policy";
+import { paymentProvider } from "./payments/provider";
 import { onBookingCancelled, onBookingCompleted, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
 
 export const phoneSchema = z.string().trim().regex(/^0\d{9}$/, "phone");
@@ -76,7 +78,7 @@ function genCode() {
  * excluded and undo the write if a concurrent request took the last place. D1
  * serialises writes, so the post-write check is authoritative.
  */
-async function stillFits(b: { id: string; date: string; serviceId: string; startTime: string; staffId: string | null }) {
+export async function stillFits(b: { id: string; date: string; serviceId: string; startTime: string; staffId: string | null }) {
   const day = await loadDay(b.date, b.serviceId, { excludeBookingId: b.id, ignoreLead: true, staffId: b.staffId });
   return !!day && checkSlot(day.input, b.startTime).ok;
 }
@@ -99,9 +101,9 @@ async function upsertCustomer(input: CreateBookingInput) {
   return prisma.customer.upsert({ where: { phone: input.phone }, update: data, create: { phone: input.phone, ...data } });
 }
 
-/** Whether online booking is refused for this customer (admins can still book for them). */
-export function isBlocked(customer: { blocked: boolean; noShowCount: number }, threshold: number) {
-  return customer.blocked || (threshold > 0 && customer.noShowCount >= threshold);
+/** Customer crossed the no-show threshold (0 = feature off). */
+export function overNoShowLimit(customer: { noShowCount: number } | null, threshold: number) {
+  return !!customer && threshold > 0 && customer.noShowCount >= threshold;
 }
 
 export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean } = {}) {
@@ -111,16 +113,24 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
   const check = checkSlot(day.input, input.startTime);
   if (!check.ok) throw errorFor(check.reason);
 
+  // Online bookings only: manual block refuses; crossing the no-show limit refuses,
+  // or requires a deposit when deposits are switched on and a gateway is configured.
   const existing = await prisma.customer.findUnique({ where: { phone: input.phone } });
-  if (input.source !== "ADMIN" && existing && isBlocked(existing, settings.noShowBlockThreshold)) throw new BookingError("BLOCKED");
+  const online = input.source !== "ADMIN";
+  const canTakeDeposit = settings.depositMode !== "NONE" && paymentProvider().configured();
+  const overLimit = overNoShowLimit(existing, settings.noShowBlockThreshold);
+  if (online && (existing?.blocked || (overLimit && !canTakeDeposit))) throw new BookingError("BLOCKED");
+  const depositAmount = online && canTakeDeposit ? depositFor(settings, service.price, existing, overLimit) : 0;
+  if (online && overLimit && depositAmount === 0) throw new BookingError("BLOCKED");
   const customer = await upsertCustomer(input);
 
   const endTime = toHHMM(toMin(input.startTime) + service.durationMin);
   const staffId = assignStaff(day.input.staff.length > 0, check.staffIds, day.input.bookings, input.staffId);
-  const status = input.source === "ADMIN" || settings.autoConfirm ? "CONFIRMED" : "PENDING";
+  const status = depositAmount > 0 ? "PENDING" : input.source === "ADMIN" || settings.autoConfirm ? "CONFIRMED" : "PENDING";
+  const holdMin = depositAmount > 0 ? settings.depositExpireMin : status === "PENDING" ? settings.pendingExpireMin : 0;
   let expiresAt: Date | null = null;
-  if (status === "PENDING" && settings.pendingExpireMin > 0) {
-    const hold = Date.now() + settings.pendingExpireMin * 60_000;
+  if (holdMin > 0) {
+    const hold = Date.now() + holdMin * 60_000;
     expiresAt = new Date(Math.min(hold, spaDateTime(input.date, input.startTime).getTime()));
   }
 
@@ -146,6 +156,8 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
           customerId: customer.id,
           status,
           expiresAt,
+          depositAmount,
+          paymentStatus: depositAmount > 0 ? "PENDING" : "NONE",
         },
         include: bookingInclude,
       });
@@ -159,8 +171,9 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
     await prisma.booking.delete({ where: { id: created.id } });
     throw new BookingError("SLOT_TAKEN");
   }
+  // Deposit bookings are announced once paid (CONFIRM), not at creation.
   if (status === "CONFIRMED") await onBookingConfirmed(created);
-  else await onBookingCreated(created);
+  else if (depositAmount === 0) await onBookingCreated(created);
   return created;
 }
 
@@ -185,6 +198,10 @@ export async function changeStatus(id: string, next: BookingStatus, opts: { canc
       // Confirmed bookings hold their slot for good.
       ...(next === "CONFIRMED" ? { expiresAt: null } : {}),
       ...(next === "CANCELLED" ? { cancelReason: opts.cancelReason ?? "ADMIN" } : {}),
+      // Paid deposit: refund when cancelled in time (or by the spa), keep it on a no-show.
+      ...(booking.paymentStatus === "PAID" && next === "CANCELLED" ? { paymentStatus: "REFUND_PENDING" } : {}),
+      ...(booking.paymentStatus === "PAID" && next === "NO_SHOW" ? { paymentStatus: "FORFEITED" } : {}),
+      ...(booking.paymentStatus === "PENDING" && next === "CANCELLED" ? { paymentStatus: "NONE" } : {}),
     },
     include: bookingInclude,
   });
@@ -198,6 +215,14 @@ export async function changeStatus(id: string, next: BookingStatus, opts: { canc
     if (next === "COMPLETED") await onBookingCompleted(updated);
   }
   return updated;
+}
+
+/** Admin settles a deposit after a cancellation: refunded to the customer, or kept. */
+export async function settleDeposit(id: string, next: "REFUNDED" | "FORFEITED") {
+  const booking = await prisma.booking.findUnique({ where: { id } });
+  if (!booking) throw new BookingError("NOT_FOUND");
+  if (booking.paymentStatus !== "REFUND_PENDING") throw new BookingError("INVALID_STATE", `${booking.paymentStatus} → ${next}`);
+  return prisma.booking.update({ where: { id }, data: { paymentStatus: next }, include: bookingInclude });
 }
 
 export async function lookupBooking(code: string, phone: string) {
@@ -278,10 +303,11 @@ export async function expirePending(now = new Date()) {
       status: "PENDING",
       OR: [{ expiresAt: { lte: now } }, { date: { lt: today } }, { date: today, startTime: { lte: nowHHMM } }],
     },
-    select: { id: true, expiresAt: true },
+    select: { id: true, expiresAt: true, paymentStatus: true },
   });
   for (const b of stale) {
-    const held = !!b.expiresAt && b.expiresAt <= now;
+    // Tell customers whose confirmation hold lapsed; an unpaid deposit hold was never announced.
+    const held = !!b.expiresAt && b.expiresAt <= now && b.paymentStatus !== "PENDING";
     try {
       await changeStatus(b.id, "CANCELLED", { cancelReason: "EXPIRED", notify: held });
     } catch (e) {

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { formatDateLong, formatVND } from "@/lib/time";
 import type { PublicBooking } from "@/lib/serialize";
 import SlotPicker, { todayStr } from "./SlotPicker";
+import PayDepositButton from "./PayDepositButton";
 
 const MAX_RESCHEDULES = 2;
 
@@ -68,8 +69,10 @@ export default function LookupForm({ locale, hotline, maxAdvanceDays }: { locale
             <div className="flex justify-between"><dt className="text-muted">{t("step1")}</dt><dd className="font-medium">{locale === "en" ? booking.service.nameEn : booking.service.nameVi}</dd></div>
             {booking.staff && <div className="flex justify-between"><dt className="text-muted">{t("staff")}</dt><dd className="font-medium">{booking.staff.name}</dd></div>}
             <div className="flex justify-between"><dt className="text-muted">{t("step2")}</dt><dd className="font-medium">{formatDateLong(booking.date, locale)} · {booking.startTime}</dd></div>
+            {booking.depositAmount > 0 && <div className="flex justify-between"><dt className="text-muted">{t("deposit")}</dt><dd className="tabular font-medium">{formatVND(booking.depositAmount)} · {t(`payment.${booking.paymentStatus}` as "payment.NONE")}</dd></div>}
             <div className="flex justify-between"><dt className="text-muted">{t("estimate")}</dt><dd className="tabular font-bold">{formatVND(booking.service.price)}</dd></div>
           </dl>
+          {booking.status === "PENDING" && booking.paymentStatus === "PENDING" && (!booking.expiresAt || new Date(booking.expiresAt) > new Date()) && <div className="mt-4"><PayDepositButton code={booking.code} /></div>}
           {canCancel && !confirming && !moving && (
             <div className="mt-4 flex flex-wrap gap-2">
               {canMove && <button type="button" className="btn-primary" onClick={() => { setMoving(true); setNewDate(booking.date < todayStr() ? todayStr() : booking.date); setNewStart(null); }}>{t("reschedule")}</button>}

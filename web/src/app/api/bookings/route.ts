@@ -2,6 +2,7 @@ import { BOOKING_ERROR_STATUS, BookingError, createBooking, createBookingSchema 
 import { json, preflight, rateLimit } from "@/lib/api";
 import { verifyZaloSession } from "@/lib/zalo";
 import { publicBooking } from "@/lib/serialize";
+import { startPayment } from "@/lib/payments/service";
 
 export const dynamic = "force-dynamic";
 export function OPTIONS(req: Request) { return preflight(req); }
@@ -25,7 +26,9 @@ export async function POST(req: Request) {
 
   try {
     const b = await createBooking(input);
-    return json(req, { booking: publicBooking(b) }, { status: 201 });
+    // Deposit required: hand back the gateway URL; the booking stays PENDING until paid.
+    const payUrl = b.paymentStatus === "PENDING" ? (await startPayment(b, { origin: new URL(req.url).origin, ip })).payUrl : null;
+    return json(req, { booking: publicBooking(b), payUrl }, { status: 201 });
   } catch (e) {
     if (e instanceof BookingError) {
       return json(req, { error: e.code }, { status: BOOKING_ERROR_STATUS[e.code] });

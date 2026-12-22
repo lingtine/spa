@@ -43,7 +43,8 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, ...form, locale, source: "WEB" }),
       });
-      const data = (await res.json()) as { booking: { code: string } };
+      const data = (await res.json()) as { booking: { code: string }; payUrl?: string | null };
+      if (res.status === 201 && data.payUrl) { window.location.href = data.payUrl; return; }
       if (res.status === 201) { router.push(`/booking/success/${data.booking.code}`); return; }
       if (res.status === 409) { setServerError(t("errSlotTaken")); setStep(2); setStart(null); return; }
       if (res.status === 403) { setServerError(t("errBlocked", { phone: hotline })); return; }

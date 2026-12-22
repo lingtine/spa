@@ -3,7 +3,7 @@ import { Page, Header, Button, Modal, Sheet, useSnackbar } from "zmp-ui";
 import { api, getSession, type Booking } from "../api";
 import { useStore } from "../store";
 import { dateLabel, vnd } from "../i18n";
-import { loginWithZalo } from "../zalo";
+import { loginWithZalo, openPayment } from "../zalo";
 import SlotPick, { nextDays } from "../components/SlotPick";
 
 const MAX_RESCHEDULES = 2;
@@ -34,6 +34,12 @@ export default function MyBookings() {
     else openSnackbar({ type: "error", text: r.data.error === "TOO_LATE" ? tr.tooLate : tr.errGeneric });
   }
 
+  async function pay(b: Booking) {
+    const r = await api.pay(b.code);
+    if (r.ok && r.data.payUrl) await openPayment(r.data.payUrl);
+    else openSnackbar({ type: "error", text: r.data.error === "TOO_LATE" ? tr.depositExpired : tr.errGeneric });
+  }
+
   async function reschedule() {
     if (!moving || !newStart) return;
     setBusy(true);
@@ -52,6 +58,8 @@ export default function MyBookings() {
     <div className="card">
       <div className="row"><b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b><span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span></div>
       <div className="muted" style={{ marginTop: 4 }}>{dateLabel(b.date, lang)} · {b.startTime}{b.staff ? ` · ${b.staff.name}` : ""} · {b.code}</div>
+      {b.depositAmount > 0 && <div className="muted" style={{ marginTop: 2 }}>{tr.deposit}: {vnd(b.depositAmount)} · {tr.payment[b.paymentStatus] || b.paymentStatus}</div>}
+      {b.status === "PENDING" && b.paymentStatus === "PENDING" && (!b.expiresAt || new Date(b.expiresAt) > new Date()) && <Button size="small" style={{ marginTop: 6 }} onClick={() => pay(b)}>{tr.payDeposit}</Button>}
       <div className="row" style={{ marginTop: 6 }}><span className="price">{vnd(b.service.price)}</span>
         {(b.status === "PENDING" || b.status === "CONFIRMED") && (
           <span>

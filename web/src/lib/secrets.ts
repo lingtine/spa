@@ -3,6 +3,24 @@
  * runs out of the box; in production a missing secret returns null and the
  * feature that needs it (admin login, session signing) stays disabled.
  */
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+/**
+ * A Worker var/secret. Deployed, OpenNext copies them into process.env; in `next dev`
+ * values from .dev.vars only live on the Cloudflare context, so look there too.
+ */
+export function runtimeEnv(name: string): string | undefined {
+  const v = process.env[name]?.trim();
+  if (v) return v;
+  try {
+    const env = getCloudflareContext().env as unknown as Record<string, unknown>;
+    const c = env[name];
+    return typeof c === "string" && c.trim() ? c.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const DEV_FALLBACK: Record<string, string> = {
   ADMIN_USER: "admin",
   ADMIN_PASSWORD: "admin123",

@@ -6,7 +6,7 @@ import { useStore } from "../store";
 import { dateLabel, vnd } from "../i18n";
 import ServiceItem from "../components/ServiceItem";
 import SlotPick, { nextDays } from "../components/SlotPick";
-import { loginWithZalo } from "../zalo";
+import { loginWithZalo, openPayment } from "../zalo";
 
 export default function Booking() {
   const { tr, lang, services, profile, setProfile } = useStore();
@@ -43,6 +43,7 @@ export default function Booking() {
     try {
       if (!profile) { try { setProfile(await loginWithZalo(false)); } catch { /* continue without session */ } }
       const r = await api.createBooking({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, customerName: name.trim(), phone, note, locale: lang, source: "MINIAPP" });
+      if (r.status === 201 && r.data.payUrl) { await openPayment(r.data.payUrl); navigate(`/success/${r.data.booking.code}?deposit=${r.data.booking.depositAmount}`); return; }
       if (r.status === 201) { navigate(`/success/${r.data.booking.code}`); return; }
       if (r.status === 409) { setErr(tr.slotTaken); setStep(2); setStart(null); return; }
       if (r.status === 403) { setErr(tr.blocked); return; }

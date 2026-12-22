@@ -13,6 +13,7 @@ import type {
   BookingStatus,
   BookingFilters,
   BusinessHours,
+  PaymentStatus,
   StaffDetail,
   StaffInput,
   StaffTimeOff,
@@ -40,6 +41,10 @@ export const spaApi = {
     setStatus: (id: string, status: BookingStatus) =>
       axios
         .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { status })
+        .then((r) => r.data.booking),
+    settleDeposit: (id: string, paymentStatus: Extract<PaymentStatus, 'REFUNDED' | 'FORFEITED'>) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { paymentStatus })
         .then((r) => r.data.booking),
     reschedule: (id: string, date: string, startTime: string, staffId?: string) =>
       axios

@@ -58,6 +58,11 @@ model Booking {
   expiresAt       DateTime?
   cancelReason    String?
   rescheduleCount Int            @default(0)
+  /// Deposit asked for this booking (VND, 0 = none).
+  depositAmount   Int            @default(0)
+  /// NONE | PENDING | PAID | REFUND_PENDING | REFUNDED | FORFEITED
+  paymentStatus   String         @default("NONE")
+  payments        Payment[]
   notifications   Notification[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -91,6 +96,13 @@ model Setting {
   pendingExpireMin     Int     @default(0)
   /// Customers with this many no-shows cannot book online (0 = off).
   noShowBlockThreshold Int     @default(0)
+  /// NONE | ALL (every online booking) | NO_SHOW (customers with a past no-show)
+  depositMode          String  @default("NONE")
+  /// FIXED (VND) | PERCENT (of service price)
+  depositType          String  @default("PERCENT")
+  depositValue         Int     @default(30)
+  /// Unpaid deposit holds release the slot after this many minutes.
+  depositExpireMin     Int     @default(15)
 }
 
 /// Opening hours per weekday (0 = Sunday … 6 = Saturday).
@@ -220,4 +232,23 @@ model Review {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// One payment attempt (deposit). txnRef is what the gateway sees; the IPN is matched on it.
+model Payment {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider    String
+  amount      Int
+  /// PENDING | PAID | FAILED
+  status      String   @default("PENDING")
+  txnRef      String   @unique
+  /// Gateway transaction number once paid.
+  providerRef String?
+  raw         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([bookingId])
 }

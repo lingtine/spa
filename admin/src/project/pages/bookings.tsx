@@ -23,7 +23,7 @@ import { PageHeader } from 'src/components/page-header';
 import { CustomDataGrid } from 'src/components/custom-data-grid';
 
 import { spaApi } from '../api/spa';
-import { todayISO, formatVND, BOOKING_STATUSES } from '../utils';
+import { todayISO, formatVND, PAYMENT_COLOR, BOOKING_STATUSES } from '../utils';
 import { BookingActions } from '../components/booking-actions';
 import { BookingStatusLabel } from '../components/booking-status-label';
 import { ManualBookingDialog } from '../components/manual-booking-dialog';
@@ -218,6 +218,22 @@ export default function BookingsPage() {
                 </Typography>
               </Stack>
             ),
+          },
+          {
+            field: 'paymentStatus',
+            headerName: t('payment.column'),
+            width: 150,
+            renderCell: ({ row }) =>
+              row.depositAmount > 0 ? (
+                <Stack sx={{ py: 1, lineHeight: 1.4 }}>
+                  <Label variant="soft" color={PAYMENT_COLOR[row.paymentStatus]}>
+                    {t(`payment.${row.paymentStatus}`)}
+                  </Label>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {formatVND(row.depositAmount)}
+                  </Typography>
+                </Stack>
+              ) : null,
           },
           {
             field: 'staff',

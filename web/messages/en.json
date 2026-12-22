@@ -129,7 +129,23 @@
     "pickStaff": "Choose a therapist",
     "anyStaff": "Anyone available",
     "staff": "Therapist",
-    "errBlocked": "Please call the spa at {phone} to book with this phone number."
+    "errBlocked": "Please call the spa at {phone} to book with this phone number.",
+    "deposit": "Deposit",
+    "payDeposit": "Pay deposit with VNPay",
+    "depositTitle": "Slot held, deposit due",
+    "depositLede": "Please pay the {amount} deposit before {time} to confirm. After that the slot is released.",
+    "depositPaidLede": "Deposit of {amount} received. Your booking is confirmed; confirmation arrives on Zalo.",
+    "depositExpired": "The hold has expired. Please book again.",
+    "paymentFailed": "Payment did not go through. You can try again.",
+    "statusLabel": "Status",
+    "payment": {
+      "NONE": "None",
+      "PENDING": "Awaiting payment",
+      "PAID": "Paid",
+      "REFUND_PENDING": "Refund pending",
+      "REFUNDED": "Refunded",
+      "FORFEITED": "Kept (no-show)"
+    }
   },
   "admin": {
     "title": "Sen Spa admin",

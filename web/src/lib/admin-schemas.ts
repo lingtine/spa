@@ -32,6 +32,10 @@ export const settingsSchema = z.object({
   autoConfirm: z.boolean().optional(),
   pendingExpireMin: z.coerce.number().int().min(0).max(10080).optional(),
   noShowBlockThreshold: z.coerce.number().int().min(0).max(20).optional(),
+  depositMode: z.enum(["NONE", "ALL", "NO_SHOW"]).optional(),
+  depositType: z.enum(["FIXED", "PERCENT"]).optional(),
+  depositValue: z.coerce.number().int().min(0).max(100_000_000).optional(),
+  depositExpireMin: z.coerce.number().int().min(5).max(1440).optional(),
 });
 
 export const customerSchema = z.object({

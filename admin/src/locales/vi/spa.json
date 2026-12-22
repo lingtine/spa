@@ -161,7 +161,22 @@
     "breakStart": "Nghỉ từ",
     "breakEnd": "Nghỉ đến",
     "noShowBlockThreshold": "Chặn sau số lần không đến",
-    "noShowBlockThresholdHelp": "0 = không chặn"
+    "noShowBlockThresholdHelp": "0 = không chặn",
+    "deposit": "Đặt cọc online (VNPay)",
+    "depositHelp": "Cần cấu hình VNPAY_TMN_CODE và VNPAY_HASH_SECRET. Khách huỷ đúng hạn: chờ hoàn cọc; không đến: giữ cọc.",
+    "depositMode": "Áp dụng",
+    "depositModes": {
+      "NONE": "Tắt",
+      "ALL": "Mọi lịch đặt online",
+      "NO_SHOW": "Chỉ khách từng không đến"
+    },
+    "depositType": "Cách tính",
+    "depositTypes": {
+      "PERCENT": "% giá dịch vụ",
+      "FIXED": "Số tiền cố định (đ)"
+    },
+    "depositValue": "Giá trị (% hoặc đ)",
+    "depositExpireMin": "Giữ chỗ chờ thanh toán (phút)"
   },
   "notifications": {
     "title": "Thông báo ZNS",
@@ -278,5 +293,16 @@
     "noStaff": "Chưa có KTV",
     "reviews": "Đánh giá gần đây",
     "noReviews": "Chưa có đánh giá"
+  },
+  "payment": {
+    "column": "Tiền cọc",
+    "NONE": "Không",
+    "PENDING": "Chờ thanh toán",
+    "PAID": "Đã cọc",
+    "REFUND_PENDING": "Chờ hoàn cọc",
+    "REFUNDED": "Đã hoàn cọc",
+    "FORFEITED": "Giữ cọc",
+    "markRefunded": "Đã hoàn cọc cho khách",
+    "markForfeited": "Giữ cọc (không hoàn)"
   }
 }
