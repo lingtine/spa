@@ -101,6 +101,8 @@ jobs:
     env:
       # Admin gọi thẳng API của web Worker (domain admin phải nằm trong CORS_ORIGINS của web).
       VITE_SERVER_URL: ${{ vars.API_BASE_URL }}
+      # Bắt buộc: endpoint admin là /admin/... dưới /api (thiếu thì gọi nhầm trang web → 307, trình duyệt báo CORS).
+      VITE_API_PREFIX: api
       VITE_DEV_PROXY: ""
       VITE_APP_NAME: Sen Spa Admin
       VITE_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
