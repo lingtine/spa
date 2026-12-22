@@ -26,6 +26,11 @@ export const endpoints = {
     timeOff: (id: string) => `/admin/staff/${id}/time-off`,
     timeOffById: (id: string) => `/admin/staff-time-off/${id}`,
   },
+  customers: {
+    list: '/admin/customers',
+    byId: (id: string) => `/admin/customers/${id}`,
+  },
+  reports: '/admin/reports',
   resources: {
     list: '/admin/resources',
     byId: (id: string) => `/admin/resources/${id}`,

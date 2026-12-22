@@ -36,8 +36,18 @@ export function useProjectNavData(): NavData {
             path: paths.dashboard.calendar,
             icon: navIcon('ic-kanban'),
           },
+          {
+            title: t('nav.customers'),
+            path: paths.dashboard.customers,
+            icon: navIcon('ic-user'),
+          },
+          {
+            title: t('nav.reports'),
+            path: paths.dashboard.reports,
+            icon: navIcon('ic-analytics'),
+          },
           { title: t('nav.services'), path: paths.dashboard.services, icon: navIcon('ic-product') },
-          { title: t('nav.staff'), path: paths.dashboard.staff, icon: navIcon('ic-user') },
+          { title: t('nav.staff'), path: paths.dashboard.staff, icon: navIcon('ic-job') },
           {
             title: t('nav.resources'),
             path: paths.dashboard.resources,

@@ -8,7 +8,9 @@
     "settings": "Cài đặt",
     "calendar": "Lịch theo giờ",
     "staff": "Kỹ thuật viên",
-    "resources": "Phòng / giường"
+    "resources": "Phòng / giường",
+    "customers": "Khách hàng",
+    "reports": "Báo cáo"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -53,7 +55,8 @@
     "TOO_FAR": "Quá xa so với số ngày cho phép đặt trước",
     "TOO_LATE": "Đã quá hạn",
     "RESCHEDULE_LIMIT": "Đã đổi lịch tối đa số lần",
-    "IN_USE": "Đang được dùng"
+    "IN_USE": "Đang được dùng",
+    "BLOCKED": "Khách đang bị chặn đặt online"
   },
   "overview": {
     "title": "Tổng quan",
@@ -156,7 +159,9 @@
     "openDay": "Mở",
     "closedDay": "Nghỉ",
     "breakStart": "Nghỉ từ",
-    "breakEnd": "Nghỉ đến"
+    "breakEnd": "Nghỉ đến",
+    "noShowBlockThreshold": "Chặn sau số lần không đến",
+    "noShowBlockThresholdHelp": "0 = không chặn"
   },
   "notifications": {
     "title": "Thông báo ZNS",
@@ -175,7 +180,8 @@
       "REMIND": "Nhắc lịch",
       "CANCEL": "Huỷ",
       "CREATED": "Đã nhận lịch",
-      "RESCHEDULE": "Đổi lịch"
+      "RESCHEDULE": "Đổi lịch",
+      "REVIEW": "Xin đánh giá"
     }
   },
   "account": {
@@ -231,5 +237,46 @@
     "unassigned": "Chưa phân KTV",
     "allBookings": "Tất cả lịch",
     "count": "{{n}} lịch"
+  },
+  "customers": {
+    "title": "Khách hàng",
+    "visits": "Lần đến",
+    "noShows": "Không đến",
+    "spent": "Đã chi",
+    "since": "Khách từ",
+    "status": "Trạng thái",
+    "note": "Ghi chú nội bộ",
+    "notePh": "Dị ứng, sở thích lực tay, KTV quen…",
+    "blocked": "Bị chặn",
+    "blockLabel": "Chặn đặt lịch online (admin vẫn tạo lịch được)",
+    "history": "Lịch sử lịch hẹn",
+    "review": "Đánh giá",
+    "filter": "Lọc",
+    "regular": "Khách quen (≥3 lần)",
+    "hasNoShow": "Có no-show"
+  },
+  "reports": {
+    "title": "Báo cáo",
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "last7": "7 ngày",
+    "last30": "30 ngày",
+    "thisMonth": "Tháng này",
+    "revenue": "Doanh thu",
+    "revenueHint": "{{n}} lịch hoàn thành",
+    "utilization": "Tỉ lệ lấp đầy",
+    "utilizationHint": "{{booked}}h đã đặt / {{avail}}h có thể phục vụ",
+    "noShowRate": "Tỉ lệ không đến",
+    "cancelRate": "Tỉ lệ huỷ",
+    "countHint": "{{n}} lịch",
+    "avgRating": "Điểm đánh giá",
+    "reviewHint": "{{n}} đánh giá",
+    "bookings": "Số lịch",
+    "byDay": "Doanh thu và lấp đầy theo ngày",
+    "byService": "Theo dịch vụ",
+    "byStaff": "Theo kỹ thuật viên",
+    "noStaff": "Chưa có KTV",
+    "reviews": "Đánh giá gần đây",
+    "noReviews": "Chưa có đánh giá"
   }
 }

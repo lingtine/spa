@@ -1,7 +1,7 @@
 import type { Booking, Service, Setting } from "@prisma/client";
 import { formatDateLong, formatVND } from "../time";
 
-export type ZnsType = "CREATED" | "CONFIRM" | "REMIND" | "CANCEL" | "RESCHEDULE";
+export type ZnsType = "CREATED" | "CONFIRM" | "REMIND" | "CANCEL" | "RESCHEDULE" | "REVIEW";
 
 export function templateIdFor(type: ZnsType): string | undefined {
   const map: Record<ZnsType, string | undefined> = {
@@ -10,6 +10,7 @@ export function templateIdFor(type: ZnsType): string | undefined {
     REMIND: process.env.ZALO_ZNS_TEMPLATE_REMIND,
     CANCEL: process.env.ZALO_ZNS_TEMPLATE_CANCEL,
     RESCHEDULE: process.env.ZALO_ZNS_TEMPLATE_RESCHEDULE,
+    REVIEW: process.env.ZALO_ZNS_TEMPLATE_REVIEW,
   };
   return map[type] || undefined;
 }
@@ -18,8 +19,9 @@ export function templateIdFor(type: ZnsType): string | undefined {
  * template_data keys must match the parameters registered on the Zalo OA template.
  * Suggested template texts are documented in README.md.
  */
-export function buildTemplateData(booking: Booking & { service: Service }, settings: Setting) {
+export function buildTemplateData(booking: Booking & { service: Service }, settings: Setting, extra: Record<string, string> = {}) {
   return {
+    ...extra,
     customer_name: booking.customerName,
     service_name: booking.service.nameVi,
     booking_date: formatDateLong(booking.date, "vi"),

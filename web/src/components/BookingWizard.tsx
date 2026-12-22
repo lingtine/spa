@@ -46,6 +46,7 @@ export default function BookingWizard({ services, initialServiceId, locale, hotl
       const data = (await res.json()) as { booking: { code: string } };
       if (res.status === 201) { router.push(`/booking/success/${data.booking.code}`); return; }
       if (res.status === 409) { setServerError(t("errSlotTaken")); setStep(2); setStart(null); return; }
+      if (res.status === 403) { setServerError(t("errBlocked", { phone: hotline })); return; }
       setServerError(t("errGeneric"));
     } catch { setServerError(t("errGeneric")); }
     finally { setSubmitting(false); }

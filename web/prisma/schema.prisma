@@ -50,6 +50,9 @@ model Booking {
   staff           Staff?         @relation(fields: [staffId], references: [id], onDelete: SetNull)
   resourceTypeId  String?
   resourceType    ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
+  customerId      String?
+  customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  review          Review?
   reminderSentAt  DateTime?
   /// PENDING booking stops holding its slot after this time (cron then cancels it).
   expiresAt       DateTime?
@@ -63,28 +66,31 @@ model Booking {
   @@index([phone])
   @@index([zaloUserId])
   @@index([staffId, date])
+  @@index([customerId])
 }
 
 model Setting {
-  id                  Int     @id @default(1)
-  openTime            String  @default("09:00")
-  closeTime           String  @default("21:00")
-  slotMinutes         Int     @default(30)
-  capacity            Int     @default(3)
-  bookingLeadMin      Int     @default(60)
-  reminderHoursBefore Int     @default(24)
-  cancelLeadMin       Int     @default(120)
-  spaName             String  @default("Sen Spa")
-  hotline             String  @default("0909 123 456")
-  address             String  @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
+  id                   Int     @id @default(1)
+  openTime             String  @default("09:00")
+  closeTime            String  @default("21:00")
+  slotMinutes          Int     @default(30)
+  capacity             Int     @default(3)
+  bookingLeadMin       Int     @default(60)
+  reminderHoursBefore  Int     @default(24)
+  cancelLeadMin        Int     @default(120)
+  spaName              String  @default("Sen Spa")
+  hotline              String  @default("0909 123 456")
+  address              String  @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
   /// Cleanup minutes blocked after each booking.
-  bufferMin           Int     @default(0)
+  bufferMin            Int     @default(0)
   /// How many days ahead customers may book.
-  maxAdvanceDays      Int     @default(60)
+  maxAdvanceDays       Int     @default(60)
   /// Customer bookings skip PENDING and go straight to CONFIRMED.
-  autoConfirm         Boolean @default(false)
+  autoConfirm          Boolean @default(false)
   /// Unconfirmed PENDING bookings release their slot after this many minutes (0 = never).
-  pendingExpireMin    Int     @default(0)
+  pendingExpireMin     Int     @default(0)
+  /// Customers with this many no-shows cannot book online (0 = off).
+  noShowBlockThreshold Int     @default(0)
 }
 
 /// Opening hours per weekday (0 = Sunday … 6 = Saturday).
@@ -186,4 +192,32 @@ model ResourceType {
   bookings  Booking[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+}
+
+/// One row per phone number; counters are kept up to date by booking status changes.
+model Customer {
+  id          String    @id @default(cuid())
+  phone       String    @unique
+  name        String
+  email       String?
+  zaloUserId  String?
+  note        String?
+  visitCount  Int       @default(0)
+  noShowCount Int       @default(0)
+  totalSpent  Int       @default(0)
+  blocked     Boolean   @default(false)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

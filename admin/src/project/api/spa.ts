@@ -17,6 +17,9 @@ import type {
   StaffInput,
   StaffTimeOff,
   ResourceType,
+  Customer,
+  CustomerDetail,
+  ReportData,
   NotificationLog,
   NotificationStatus,
   ManualBookingInput,
@@ -77,6 +80,22 @@ export const spaApi = {
         .then((r) => r.data.timeOff),
     removeTimeOff: (id: string) => axios.delete(endpoints.staff.timeOffById(id)),
   },
+
+  customers: {
+    list: (params: { q?: string; filter?: string; page: number; pageSize: number }) =>
+      axios.get<Paged<Customer>>(endpoints.customers.list, { params }).then((r) => r.data),
+    get: (id: string) =>
+      axios
+        .get<{ customer: CustomerDetail }>(endpoints.customers.byId(id))
+        .then((r) => r.data.customer),
+    update: (id: string, input: Partial<Pick<Customer, 'name' | 'email' | 'note' | 'blocked'>>) =>
+      axios
+        .patch<{ customer: Customer }>(endpoints.customers.byId(id), input)
+        .then((r) => r.data.customer),
+  },
+
+  reports: (from: string, to: string) =>
+    axios.get<ReportData>(endpoints.reports, { params: { from, to } }).then((r) => r.data),
 
   resources: {
     list: () =>

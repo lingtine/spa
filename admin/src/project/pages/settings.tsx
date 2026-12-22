@@ -86,6 +86,7 @@ function SettingsForm() {
       maxAdvanceDays: int(1, 365),
       pendingExpireMin: int(0, 10080),
       autoConfirm: zod.boolean(),
+      noShowBlockThreshold: int(0, 20),
     })
     .refine((v) => v.openTime < v.closeTime, {
       path: ['closeTime'],
@@ -206,6 +207,15 @@ function SettingsForm() {
               type="number"
               label={t('settings.pendingExpireMin')}
               helperText={t('settings.pendingExpireMinHelp')}
+              disabled={!data}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <Field.Text
+              name="noShowBlockThreshold"
+              type="number"
+              label={t('settings.noShowBlockThreshold')}
+              helperText={t('settings.noShowBlockThresholdHelp')}
               disabled={!data}
             />
           </Grid>

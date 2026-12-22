@@ -128,7 +128,8 @@
     "keep": "No",
     "pickStaff": "Choose a therapist",
     "anyStaff": "Anyone available",
-    "staff": "Therapist"
+    "staff": "Therapist",
+    "errBlocked": "Please call the spa at {phone} to book with this phone number."
   },
   "admin": {
     "title": "Sen Spa admin",
@@ -169,5 +170,15 @@
     "znsMode": "ZNS mode",
     "noNotifications": "No messages sent yet.",
     "loginNotConfigured": "Admin is not configured: ADMIN_PASSWORD or SESSION_SECRET is missing on the server."
+  },
+  "review": {
+    "title": "Rate your visit",
+    "invalid": "This link is invalid or has expired.",
+    "rating": "How was it?",
+    "comment": "Anything to add? (optional)",
+    "commentPh": "Therapist, ambience, treatment…",
+    "submit": "Send review",
+    "thanks": "Thank you for your review!",
+    "error": "Could not send, please try again."
   }
 }

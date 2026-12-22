@@ -45,6 +45,7 @@ export default function Booking() {
       const r = await api.createBooking({ serviceId: service.id, ...(staffId ? { staffId } : {}), date, startTime: start, customerName: name.trim(), phone, note, locale: lang, source: "MINIAPP" });
       if (r.status === 201) { navigate(`/success/${r.data.booking.code}`); return; }
       if (r.status === 409) { setErr(tr.slotTaken); setStep(2); setStart(null); return; }
+      if (r.status === 403) { setErr(tr.blocked); return; }
       setErr(tr.errGeneric);
     } finally { setBusy(false); }
   }

@@ -43,6 +43,7 @@ export type Booking = {
   staffId: string | null;
   staff: Staff | null;
   resourceTypeId: string | null;
+  customerId: string | null;
   reminderSentAt: string | null;
   expiresAt: string | null;
   cancelReason: string | null;
@@ -106,6 +107,67 @@ export type Settings = {
   maxAdvanceDays: number;
   autoConfirm: boolean;
   pendingExpireMin: number;
+  noShowBlockThreshold: number;
+};
+
+export type Customer = {
+  id: string;
+  phone: string;
+  name: string;
+  email: string | null;
+  zaloUserId: string | null;
+  note: string | null;
+  visitCount: number;
+  noShowCount: number;
+  totalSpent: number;
+  blocked: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Review = { id: string; rating: number; comment: string | null; createdAt: string };
+
+export type CustomerDetail = Customer & { bookings: (Booking & { review: Review | null })[] };
+
+export type ReportData = {
+  from: string;
+  to: string;
+  totals: {
+    bookings: number;
+    completed: number;
+    cancelled: number;
+    noShow: number;
+    revenue: number;
+    noShowRate: number | null;
+    cancelRate: number | null;
+    utilization: number | null;
+    bookedMinutes: number;
+    availableMinutes: number;
+    reviewCount: number;
+    avgRating: number | null;
+  };
+  byDay: { date: string; bookings: number; revenue: number; utilization: number | null }[];
+  byService: { serviceId: string; name: string; bookings: number; revenue: number }[];
+  byStaff: {
+    staffId: string;
+    name: string;
+    bookings: number;
+    revenue: number;
+    bookedMinutes: number;
+    availableMinutes: number;
+    utilization: number | null;
+  }[];
+  reviews: {
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    code: string;
+    customerName: string;
+    service: string;
+    staff: string | null;
+    date: string;
+  }[];
 };
 
 export type BusinessHours = {
@@ -124,7 +186,7 @@ export type NotificationLog = {
   bookingId: string;
   booking: Booking;
   channel: string;
-  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE';
+  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE' | 'REVIEW';
   status: NotificationStatus;
   templateId: string | null;
   payload: string;

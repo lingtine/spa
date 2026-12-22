@@ -4,6 +4,7 @@ import { getSettings } from "../settings";
 import { sendZns } from "./client";
 import { buildTemplateData, templateIdFor, toZaloPhone, type ZnsType } from "./templates";
 import { nowInSpa, spaDateTime } from "../time";
+import { reviewUrl } from "../review";
 
 type FullBooking = Booking & { service: Service };
 
@@ -14,13 +15,20 @@ async function notify(booking: FullBooking, type: ZnsType) {
     type,
     phone: toZaloPhone(booking.phone),
     templateId: templateIdFor(type),
-    templateData: buildTemplateData(booking, settings),
+    templateData: buildTemplateData(booking, settings, await extraData(booking, type)),
   });
+}
+
+/** Parameters only some templates have. */
+async function extraData(booking: FullBooking, type: ZnsType): Promise<Record<string, string>> {
+  if (type === "REVIEW") return { review_url: (await reviewUrl(booking.code, booking.locale)) ?? "" };
+  return {};
 }
 
 export const onBookingCreated = (b: FullBooking) => notify(b, "CREATED");
 export const onBookingConfirmed = (b: FullBooking) => notify(b, "CONFIRM");
 export const onBookingRescheduled = (b: FullBooking) => notify(b, "RESCHEDULE");
+export const onBookingCompleted = (b: FullBooking) => notify(b, "REVIEW");
 export const onBookingCancelled = (b: FullBooking) => notify(b, "CANCEL");
 
 /** Resend a notification of the same type for a booking (admin action). */

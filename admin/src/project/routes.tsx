@@ -10,6 +10,8 @@ const BookingsPage = lazy(() => import('./pages/bookings'));
 const ServicesPage = lazy(() => import('./pages/services'));
 const CalendarPage = lazy(() => import('./pages/calendar'));
 const StaffPage = lazy(() => import('./pages/staff'));
+const CustomersPage = lazy(() => import('./pages/customers'));
+const ReportsPage = lazy(() => import('./pages/reports'));
 const ResourcesPage = lazy(() => import('./pages/resources'));
 const NotificationsPage = lazy(() => import('./pages/notifications'));
 const SettingsPage = lazy(() => import('./pages/settings'));
@@ -20,6 +22,8 @@ export const projectDashboardRoutes: RouteObject[] = [
   { path: 'calendar', element: <CalendarPage /> },
   { path: 'services', element: <ServicesPage /> },
   { path: 'staff', element: <StaffPage /> },
+  { path: 'customers', element: <CustomersPage /> },
+  { path: 'reports', element: <ReportsPage /> },
   { path: 'resources', element: <ResourcesPage /> },
   { path: 'notifications', element: <NotificationsPage /> },
   { path: 'settings', element: <SettingsPage /> },

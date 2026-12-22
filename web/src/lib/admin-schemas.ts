@@ -26,10 +26,19 @@ export const settingsSchema = z.object({
   bookingLeadMin: z.coerce.number().int().min(0),
   reminderHoursBefore: z.coerce.number().int().min(1).max(72),
   cancelLeadMin: z.coerce.number().int().min(0),
-  bufferMin: z.coerce.number().int().min(0).max(120).default(0),
-  maxAdvanceDays: z.coerce.number().int().min(1).max(365).default(60),
-  autoConfirm: z.boolean().default(false),
-  pendingExpireMin: z.coerce.number().int().min(0).max(10080).default(0),
+  // Fields below are optional so an older client that omits them keeps the stored value.
+  bufferMin: z.coerce.number().int().min(0).max(120).optional(),
+  maxAdvanceDays: z.coerce.number().int().min(1).max(365).optional(),
+  autoConfirm: z.boolean().optional(),
+  pendingExpireMin: z.coerce.number().int().min(0).max(10080).optional(),
+  noShowBlockThreshold: z.coerce.number().int().min(0).max(20).optional(),
+});
+
+export const customerSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  email: z.string().trim().email().nullable().optional().or(z.literal("").transform(() => null)),
+  note: z.string().trim().max(1000).nullable().optional(),
+  blocked: z.boolean(),
 });
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);

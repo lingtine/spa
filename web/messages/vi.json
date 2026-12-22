@@ -128,7 +128,8 @@
     "keep": "Không",
     "pickStaff": "Chọn kỹ thuật viên",
     "anyStaff": "Ai cũng được",
-    "staff": "Kỹ thuật viên"
+    "staff": "Kỹ thuật viên",
+    "errBlocked": "Số điện thoại này cần liên hệ spa để đặt lịch. Vui lòng gọi hotline {phone}."
   },
   "admin": {
     "title": "Quản trị Sen Spa",
@@ -169,5 +170,15 @@
     "znsMode": "Chế độ ZNS",
     "noNotifications": "Chưa có tin nào được gửi.",
     "loginNotConfigured": "Admin chưa được cấu hình: thiếu ADMIN_PASSWORD hoặc SESSION_SECRET trên server."
+  },
+  "review": {
+    "title": "Đánh giá buổi làm",
+    "invalid": "Liên kết không hợp lệ hoặc đã hết hạn.",
+    "rating": "Bạn hài lòng thế nào?",
+    "comment": "Góp ý thêm (không bắt buộc)",
+    "commentPh": "KTV, không gian, dịch vụ…",
+    "submit": "Gửi đánh giá",
+    "thanks": "Cảm ơn bạn đã đánh giá!",
+    "error": "Không gửi được, vui lòng thử lại."
   }
 }

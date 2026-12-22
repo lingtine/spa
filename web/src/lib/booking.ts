@@ -5,7 +5,7 @@ import { getSettings } from "./settings";
 import { nowInSpa, spaDateTime, toHHMM, toMin } from "./time";
 import { checkSlot, pickStaff, type SlotReason } from "./scheduling/engine";
 import { loadDay } from "./scheduling/load";
-import { onBookingCancelled, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
+import { onBookingCancelled, onBookingCompleted, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
 
 export const phoneSchema = z.string().trim().regex(/^0\d{9}$/, "phone");
 
@@ -39,7 +39,7 @@ export const MAX_RESCHEDULES = 2;
 
 export type BookingErrorCode =
   | "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_FAR" | "TOO_LATE"
-  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT";
+  | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED";
 
 export class BookingError extends Error {
   constructor(public code: BookingErrorCode, message?: string) {
@@ -50,6 +50,7 @@ export class BookingError extends Error {
 /** HTTP status for each business error (public and admin APIs). */
 export const BOOKING_ERROR_STATUS: Record<BookingErrorCode, number> = {
   SLOT_TAKEN: 409, DAY_OFF: 409, PAST: 409, TOO_FAR: 409, TOO_LATE: 409, INVALID_STATE: 409, RESCHEDULE_LIMIT: 409,
+  BLOCKED: 403,
   SERVICE_NOT_FOUND: 404, NOT_FOUND: 404,
 };
 
@@ -88,12 +89,31 @@ function assignStaff(staffTracked: boolean, free: string[], dayBookings: { staff
   return pickStaff(free, dayBookings as { id: string; startTime: string; endTime: string; staffId?: string | null }[]);
 }
 
+/** Find or create the customer behind a phone number, refreshing name/email/Zalo id. */
+async function upsertCustomer(input: CreateBookingInput) {
+  const data = {
+    name: input.customerName,
+    ...(input.email ? { email: input.email } : {}),
+    ...(input.zaloUserId ? { zaloUserId: input.zaloUserId } : {}),
+  };
+  return prisma.customer.upsert({ where: { phone: input.phone }, update: data, create: { phone: input.phone, ...data } });
+}
+
+/** Whether online booking is refused for this customer (admins can still book for them). */
+export function isBlocked(customer: { blocked: boolean; noShowCount: number }, threshold: number) {
+  return customer.blocked || (threshold > 0 && customer.noShowCount >= threshold);
+}
+
 export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean } = {}) {
   const day = await loadDay(input.date, input.serviceId, { ignoreLead: opts.skipLeadCheck, staffId: input.staffId });
   if (!day) throw new BookingError("SERVICE_NOT_FOUND");
   const { settings, service } = day;
   const check = checkSlot(day.input, input.startTime);
   if (!check.ok) throw errorFor(check.reason);
+
+  const existing = await prisma.customer.findUnique({ where: { phone: input.phone } });
+  if (input.source !== "ADMIN" && existing && isBlocked(existing, settings.noShowBlockThreshold)) throw new BookingError("BLOCKED");
+  const customer = await upsertCustomer(input);
 
   const endTime = toHHMM(toMin(input.startTime) + service.durationMin);
   const staffId = assignStaff(day.input.staff.length > 0, check.staffIds, day.input.bookings, input.staffId);
@@ -123,6 +143,7 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
           zaloUserId: input.zaloUserId ?? null,
           staffId,
           resourceTypeId: service.resourceTypeId,
+          customerId: customer.id,
           status,
           expiresAt,
         },
@@ -167,9 +188,14 @@ export async function changeStatus(id: string, next: BookingStatus, opts: { canc
     },
     include: bookingInclude,
   });
+  if (updated.customerId) {
+    if (next === "COMPLETED") await prisma.customer.update({ where: { id: updated.customerId }, data: { visitCount: { increment: 1 }, totalSpent: { increment: updated.service.price } } });
+    if (next === "NO_SHOW") await prisma.customer.update({ where: { id: updated.customerId }, data: { noShowCount: { increment: 1 } } });
+  }
   if (opts.notify !== false) {
     if (next === "CONFIRMED") await onBookingConfirmed(updated);
     if (next === "CANCELLED") await onBookingCancelled(updated);
+    if (next === "COMPLETED") await onBookingCompleted(updated);
   }
   return updated;
 }
