@@ -297,7 +297,18 @@
     "manageBooking": "Tra cứu / đổi / hủy lịch",
     "calendarEvent": "{service} tại {spa}",
     "calendarDetails": "Mã đặt lịch: {code}. Hotline: {phone}",
-    "emailLabel": "Email"
+    "emailLabel": "Email",
+    "helpTitle": "Cần giúp đỡ?",
+    "helpWhere": "Mã đặt lịch ở đâu?",
+    "helpWhereText": "Trong tin xác nhận gửi qua Zalo và trên trang đặt lịch thành công, có dạng SPA-XXXXXX.",
+    "helpForgot": "Quên mã đặt lịch?",
+    "helpForgotText": "Gọi hotline, spa sẽ tra giúp bằng số điện thoại bạn đã dùng khi đặt.",
+    "helpNew": "Chưa có lịch hẹn?",
+    "helpNewText": "Đặt lịch online chỉ mất khoảng 2 phút.",
+    "lookupAnother": "Tra mã khác",
+    "lookingUp": "Đang tìm…",
+    "resultTitle": "Lịch hẹn của bạn",
+    "manage": "Đổi hoặc huỷ lịch"
   },
   "review": {
     "title": "Đánh giá buổi làm",

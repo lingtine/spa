@@ -15,7 +15,7 @@ export default async function LookupPage({ params, searchParams }: { params: Pro
   setRequestLocale(locale);
   const [{ code, payment }, settings] = await Promise.all([searchParams, loadPublicSettings()]);
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
       <LookupForm locale={locale} settings={settings} initialCode={typeof code === "string" ? code.slice(0, 20) : ""} paymentInvalid={payment === "invalid"} />
     </div>
   );

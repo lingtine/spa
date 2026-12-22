@@ -74,7 +74,7 @@ export function DepositHold({ code, expiresAt, rebookHref }: { code: string; exp
   );
 }
 
-export function CopyCodeButton({ code }: { code: string }) {
+export function CopyCodeButton({ code, className = "btn-ghost mt-2 min-h-10 border border-line px-4 py-1.5 text-xs" }: { code: string; className?: string }) {
   const t = useTranslations("booking");
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -89,7 +89,7 @@ export function CopyCodeButton({ code }: { code: string }) {
     setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <button type="button" onClick={copy} className="btn-ghost mt-2 min-h-10 border border-line px-4 py-1.5 text-xs">
+    <button type="button" onClick={copy} className={className}>
       <span aria-live="polite">{copied ? `✓ ${t("copied")}` : t("copyCode")}</span>
     </button>
   );
