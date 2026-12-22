@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { invalidatePublicData } from "./public-data";
 import { corsHeaders, json } from "./api";
 import { verifyAdminToken } from "./auth";
 import { BOOKING_ERROR_STATUS, BookingError } from "./booking";
@@ -43,7 +44,10 @@ export function adminRoute<C = { params: Promise<Record<string, string>> }>(hand
         if (!verified) return adminJson(req, { error: "UNAUTHORIZED", message: "Unauthorized" }, { status: 401 });
         admin = verified;
       }
-      return await handler(req, { ...ctx, admin });
+      const res = await handler(req, { ...ctx, admin });
+      // Admin writes (services, settings, hours, reviews…) show on the public pages: drop their cache.
+      if (req.method !== "GET" && res.ok) invalidatePublicData();
+      return res;
     } catch (e) {
       if (e instanceof HttpError) return adminJson(req, { error: e.code, message: e.code }, { status: e.status });
       if (e instanceof BookingError) return adminJson(req, { error: e.code, message: e.message }, { status: BOOKING_ERROR_STATUS[e.code] });

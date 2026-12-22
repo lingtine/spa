@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { prisma } from "@/lib/prisma";
+import { publicServices } from "@/lib/public-data";
 import { loadPublicSettings } from "@/lib/client-settings.server";
 import { pageMetadata } from "@/lib/client-seo";
 import BookingWizard from "@/components/BookingWizard";
@@ -15,7 +15,7 @@ export default async function BookingPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   setRequestLocale(locale);
   const [services, settings] = await Promise.all([
-    prisma.service.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    publicServices(),
     loadPublicSettings(),
   ]);
   return (

@@ -25,7 +25,8 @@
     "hotline": "Hotline",
     "address": "Địa chỉ",
     "details": "Chi tiết",
-    "close": "Đóng"
+    "close": "Đóng",
+    "closed": "Nghỉ"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -70,7 +71,7 @@
     "how3d": "Để lại số điện thoại, nhận tin xác nhận và nhắc lịch qua Zalo.",
     "reviewsTitle": "Khách nói gì về Sen Spa",
     "infoTitle": "Giờ mở cửa & địa chỉ",
-    "hours": "Mở cửa {open} – {close}, tất cả các ngày trong tuần",
+    "hours": "Mở cửa {open} – {close}",
     "parking": "Có chỗ gửi xe máy miễn phí",
     "zaloTitle": "Đặt lịch nhanh hơn trên Zalo",
     "zaloLede": "Mở Mini App Sen Spa trong Zalo: không cần nhập số, đặt lại lịch trong 20 giây, nhận nhắc lịch tự động.",
@@ -90,6 +91,34 @@
         "name": "Lan A.",
         "text": "Gội đầu dưỡng sinh ở đây là chỗ mình quay lại nhiều nhất."
       }
+    },
+    "trust1Alt": "Kỹ thuật viên có chứng chỉ",
+    "heroAlt": "Không gian thư giãn tại Sen Spa",
+    "rating": "{avg}/5 từ {count} đánh giá",
+    "ratingShort": "{avg}/5 · {count} đánh giá",
+    "reviewOn": "Dịch vụ: {service}",
+    "faqTitle": "Câu hỏi thường gặp",
+    "faq": {
+      "q1": {
+        "q": "Tôi có cần đặt lịch trước không?",
+        "a": "Nên đặt trước để chắc chắn có giờ và kỹ thuật viên bạn muốn. Bạn đặt online trong 2 phút, hệ thống chỉ hiện các giờ còn trống."
+      },
+      "q2": {
+        "q": "Đổi hoặc huỷ lịch thế nào?",
+        "a": "Vào mục Tra cứu lịch hẹn, nhập mã đặt lịch và số điện thoại để đổi giờ hoặc huỷ. Vui lòng huỷ trước giờ hẹn ít nhất 2 tiếng."
+      },
+      "q3": {
+        "q": "Giá đã gồm VAT chưa? Có phụ thu không?",
+        "a": "Giá niêm yết đã gồm VAT, không phụ thu ngoài giờ hay cuối tuần."
+      },
+      "q4": {
+        "q": "Tôi có được chọn kỹ thuật viên không?",
+        "a": "Có. Khi đặt lịch bạn có thể chọn kỹ thuật viên cụ thể hoặc để spa xếp người phù hợp nhất với khung giờ."
+      },
+      "q5": {
+        "q": "Có chỗ gửi xe không?",
+        "a": "Có chỗ gửi xe máy miễn phí ngay tại spa. Ô tô vui lòng gửi tại bãi gần nhất."
+      }
     }
   },
   "services": {
@@ -97,7 +126,50 @@
     "lede": "Giá đã bao gồm VAT. Thời lượng tính cả thời gian chuẩn bị.",
     "all": "Tất cả",
     "bookThis": "Đặt dịch vụ này",
-    "notFound": "Không tìm thấy dịch vụ."
+    "notFound": "Không tìm thấy dịch vụ.",
+    "related": "Dịch vụ khác bạn có thể thích",
+    "stepsTitle": "Quy trình",
+    "notesTitle": "Lưu ý trước buổi làm",
+    "notes": "Đến sớm 10 phút để thay đồ và uống trà. Báo kỹ thuật viên nếu bạn đang mang thai, có bệnh lý hoặc da nhạy cảm.",
+    "breadcrumbHome": "Trang chủ",
+    "steps": {
+      "massage": [
+        "Trao đổi lực tay và vùng cần chú trọng",
+        "Ngâm chân thảo dược, làm ấm cơ thể",
+        "Massage theo liệu trình",
+        "Thư giãn với trà gừng"
+      ],
+      "facial": [
+        "Soi da, tư vấn theo loại da",
+        "Làm sạch sâu và tẩy tế bào chết",
+        "Đắp mặt nạ và massage mặt",
+        "Dưỡng ẩm, chống nắng"
+      ],
+      "hair": [
+        "Massage đầu khô thư giãn",
+        "Gội thảo dược hai lần",
+        "Massage cổ vai gáy, chườm mắt",
+        "Sấy khô nhẹ nhàng"
+      ],
+      "body": [
+        "Tắm hơi làm mở lỗ chân lông",
+        "Tẩy tế bào chết toàn thân",
+        "Tắm sạch, dưỡng ẩm",
+        "Thư giãn với trà"
+      ],
+      "nail": [
+        "Chọn màu và kiểu",
+        "Cắt da, dũa và tạo form móng",
+        "Sơn gel và hong khô",
+        "Dưỡng da tay"
+      ],
+      "combo": [
+        "Tư vấn liệu trình kết hợp",
+        "Lần lượt từng dịch vụ trong gói",
+        "Nghỉ giữa giờ với trà và bánh",
+        "Thư giãn trước khi về"
+      ]
+    }
   },
   "booking": {
     "title": "Đặt lịch",
@@ -252,7 +324,8 @@
     "successTitle": "Lịch hẹn của bạn",
     "reviewTitle": "Đánh giá buổi làm",
     "notFoundTitle": "Không tìm thấy trang",
-    "adminTitle": "Quản trị"
+    "adminTitle": "Quản trị",
+    "keywords": "spa quận 1, massage quận 1, massage đá nóng, chăm sóc da, gội đầu dưỡng sinh, đặt lịch spa online, spa Sài Gòn"
   },
   "notFound": {
     "title": "Không tìm thấy trang",
