@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // Admin SPA: chỉ file tĩnh trong dist/ (build bằng `npm run build` trước khi deploy).
+  // Mọi đường dẫn không phải file đều trả index.html để React Router xử lý.
+  "name": "spa",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": { "enabled": true }
+}

@@ -21,6 +21,7 @@
 
   // Biến không bí mật. Bí mật (ADMIN_PASSWORD, SESSION_SECRET, CRON_SECRET,
   // ZALO_OA_ACCESS_TOKEN, ZALO_APP_SECRET) đặt bằng: npx wrangler secret put <TÊN>
+  // CORS_ORIGINS: Mini App trong Zalo + admin SPA (worker "spa", xem admin/wrangler.jsonc).
   "vars": {
     "ADMIN_USER": "admin",
     "ZALO_ZNS_MODE": "mock",
@@ -31,7 +32,7 @@
     "ZALO_ZNS_TEMPLATE_RESCHEDULE": "",
     "ZALO_ZNS_TEMPLATE_REVIEW": "",
     "ZALO_APP_ID": "",
-    "CORS_ORIGINS": "https://h5.zdn.vn,zbrowser://h5.zdn.vn"
+    "CORS_ORIGINS": "https://h5.zdn.vn,zbrowser://h5.zdn.vn,https://spa.lingtine.workers.dev"
   },
 
   "observability": { "enabled": true }
