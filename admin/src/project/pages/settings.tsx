@@ -66,6 +66,8 @@ const FIELD_TAB: Record<string, TabKey> = {
   depositValue: 'deposit',
   depositExpireMin: 'deposit',
   reminderHoursBefore: 'notifications',
+  packageRemindDays: 'notifications',
+  packageNoShowUsesSession: 'rules',
   privacyPolicy: 'policies',
   termsOfUse: 'policies',
 };
@@ -196,6 +198,8 @@ function SettingsForm({
       depositExpireMin: int(5, 1440),
       privacyPolicy: zod.string().max(20000),
       termsOfUse: zod.string().max(20000),
+      packageRemindDays: int(0, 365),
+      packageNoShowUsesSession: zod.boolean(),
     })
     .refine((v) => v.depositType !== 'PERCENT' || v.depositValue <= 100, {
       path: ['depositValue'],
@@ -351,6 +355,12 @@ function SettingsForm({
                   t('settings.noShowBlockThresholdHelp')
                 )}
               </Grid>
+              <Grid size={12}>
+                <Field.Switch
+                  name="packageNoShowUsesSession"
+                  label={t('settings.packageNoShowUsesSession')}
+                />
+              </Grid>
             </Grid>
           </Box>
 
@@ -404,6 +414,14 @@ function SettingsForm({
             <Grid container spacing={2.5} sx={{ p: 3 }}>
               <Grid size={{ xs: 12, sm: 6 }}>
                 {num('reminderHoursBefore', 'reminderHoursBefore', t('units.hours'))}
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                {num(
+                  'packageRemindDays',
+                  'packageRemindDays',
+                  t('units.days'),
+                  t('settings.packageRemindDaysHelp')
+                )}
               </Grid>
             </Grid>
           </Box>

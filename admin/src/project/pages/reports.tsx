@@ -202,6 +202,14 @@ export default function ReportsPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <Kpi
             loading={first}
+            label={t('reports.packageRevenue')}
+            value={formatVND(data?.packages?.revenue ?? 0)}
+            hint={t('reports.packageRevenueHint', { n: data?.packages?.sold ?? 0 })}
+          />
+        </Grid>
+        <Grid size={{ xs: 6, md: 3 }}>
+          <Kpi
+            loading={first}
             label={t('reports.utilization')}
             value={pct(tot?.utilization ?? null)}
             hint={t('reports.utilizationHint', {

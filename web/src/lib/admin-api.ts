@@ -3,6 +3,7 @@ import { invalidatePublicData } from "./public-data";
 import { corsHeaders, json } from "./api";
 import { verifyAdminToken } from "./auth";
 import { BOOKING_ERROR_STATUS, BookingError } from "./booking";
+import { PackageError } from "./packages";
 
 // API cho admin SPA (booking_spa/admin): xác thực Bearer JWT, CORS theo CORS_ORIGINS.
 
@@ -51,6 +52,7 @@ export function adminRoute<C = { params: Promise<Record<string, string>> }>(hand
     } catch (e) {
       if (e instanceof HttpError) return adminJson(req, { error: e.code, message: e.code }, { status: e.status });
       if (e instanceof BookingError) return adminJson(req, { error: e.code, message: e.message }, { status: BOOKING_ERROR_STATUS[e.code] });
+      if (e instanceof PackageError) return adminJson(req, { error: `PACKAGE_${e.reason}`, message: e.reason }, { status: e.reason === "NOT_FOUND" ? 404 : 409 });
       if (e instanceof ZodError) return adminJson(req, { error: "VALIDATION", message: "Validation failed", errors: e.flatten().fieldErrors }, { status: 422 });
       console.error(e);
       return adminJson(req, { error: "SERVER", message: "Server error" }, { status: 500 });

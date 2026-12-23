@@ -1,6 +1,6 @@
 import { BOOKING_ERROR_STATUS, BookingError, createBooking, createBookingSchema } from "@/lib/booking";
 import { json, preflight, rateLimit } from "@/lib/api";
-import { verifyZaloSession } from "@/lib/zalo";
+import { zaloSessionOf } from "@/lib/zalo";
 import { publicBooking } from "@/lib/serialize";
 import { startPayment } from "@/lib/payments/service";
 
@@ -16,8 +16,8 @@ export async function POST(req: Request) {
   const input = { ...parsed.data };
   if (input.source === "ADMIN") input.source = "WEB";
   // Mini App sends a signed session; bind the booking to that Zalo user.
-  const auth = req.headers.get("authorization");
-  const zaloUserId = await verifyZaloSession(auth?.startsWith("Bearer ") ? auth.slice(7) : null);
+  const session = await zaloSessionOf(req);
+  const zaloUserId = session?.zaloUserId ?? null;
   input.zaloUserId = zaloUserId ?? undefined;
   if (zaloUserId) input.source = "MINIAPP";
 
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (!(await rateLimit(`ip:${ip}`, 10)) || !(await rateLimit(`phone:${input.phone}`, 5))) return json(req, { error: "rate_limited" }, { status: 429 });
 
   try {
-    const b = await createBooking(input);
+    const b = await createBooking(input, { verifiedPhone: session?.verifiedPhone });
     // Deposit required: hand back the gateway URL; the booking stays PENDING until paid.
     const payUrl = b.paymentStatus === "PENDING" ? (await startPayment(b, { origin: new URL(req.url).origin, ip })).payUrl : null;
     return json(req, { booking: publicBooking(b), payUrl }, { status: 201 });

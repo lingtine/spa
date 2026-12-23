@@ -1,4 +1,4 @@
-import type { Booking, Service, Customer } from '../api/types';
+import type { Booking, Service, Customer, CustomerPackage } from '../api/types';
 
 import { z as zod } from 'zod';
 import { useMemo, useState, useEffect } from 'react';
@@ -63,6 +63,7 @@ export function ManualBookingDialog({
   const serviceName = useServiceName();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
+  const [courses, setCourses] = useState<CustomerPackage[]>([]);
 
   const schema = zod.object({
     serviceId: zod.string().min(1, t('bookings.validation.service')),
@@ -76,6 +77,7 @@ export function ManualBookingDialog({
     note: zod.string().trim().max(500).optional(),
     staffId: zod.string().optional(),
     addonIds: zod.array(zod.string()),
+    customerPackageId: zod.string().optional(),
   });
   type Values = zod.input<typeof schema>;
 
@@ -88,6 +90,7 @@ export function ManualBookingDialog({
     note: '',
     staffId: defaultStaffId || '',
     addonIds: [],
+    customerPackageId: '',
   };
 
   const methods = useForm<Values>({ resolver: zodResolver(schema) as any, defaultValues: empty });
@@ -104,17 +107,19 @@ export function ManualBookingDialog({
     if (open) {
       reset(empty);
       setCustomer(null);
+      setCourses([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const [serviceId, date, staffId, startTime, phone, addonIds] = watch([
+  const [serviceId, date, staffId, startTime, phone, addonIds, customerPackageId] = watch([
     'serviceId',
     'date',
     'staffId',
     'startTime',
     'phone',
     'addonIds',
+    'customerPackageId',
   ]);
   const service = services.find((s) => s.id === serviceId);
   // Dịch vụ thêm được đặt kèm dịch vụ chính đang chọn (theo quy tắc ở trang Dịch vụ).
@@ -191,6 +196,31 @@ export function ManualBookingDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [normalized, open]);
 
+  // Khách có liệu trình còn buổi cho dịch vụ đang chọn: tự chọn liệu trình đó (bỏ chọn được).
+  useEffect(() => {
+    if (!open || !customer || !serviceId) {
+      setCourses([]);
+      setValue('customerPackageId', '');
+      return undefined;
+    }
+    let alive = true;
+    spaApi.customerPackages
+      .list({ phone: customer.phone, serviceId, usable: '1' })
+      .then((r) => {
+        if (!alive) return;
+        // Liệu trình hết hạn trước ngày hẹn thì không dùng được cho lịch này.
+        const usable = r.items.filter((p) => !p.expiresOn || p.expiresOn >= date);
+        setCourses(usable);
+        setValue('customerPackageId', usable[0]?.id ?? '');
+      })
+      .catch(() => alive && setCourses([]));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer?.id, serviceId, date, open]);
+  const course = courses.find((p) => p.id === customerPackageId);
+
   const onSubmit = handleSubmit(async (raw) => {
     const values = schema.parse(raw);
     try {
@@ -198,6 +228,7 @@ export function ManualBookingDialog({
         ...values,
         staffId: values.staffId || undefined,
         addonIds: chosenAddons.map((a) => a.id),
+        customerPackageId: values.customerPackageId || undefined,
       });
       enqueueSnackbar(t('bookings.created', { code: booking.code }), { variant: 'success' });
       onCreated(booking);
@@ -284,6 +315,20 @@ export function ManualBookingDialog({
                 </Stack>
               </Box>
             )}
+            {courses.length > 0 && (
+              <Field.Select
+                name="customerPackageId"
+                label={t('packages.payWith')}
+                helperText={t('packages.payWithHelp')}
+                options={[
+                  { value: '', label: t('packages.payNormally') },
+                  ...courses.map((p) => ({
+                    value: p.id,
+                    label: `${p.nameVi} · ${t('packages.availableCount', { n: p.available })}`,
+                  })),
+                ]}
+              />
+            )}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <Field.Text
                 name="date"
@@ -319,9 +364,10 @@ export function ManualBookingDialog({
             {service && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {t('bookings.summary', {
-                  price: formatVND(service.price + addonPrice),
+                  price: formatVND((course ? 0 : service.price) + addonPrice),
                   duration: service.durationMin + addonMin,
                 })}
+                {course && ` · ${t('packages.prepaid')}`}
                 {endTime && ` · ${startTime}–${endTime}`}
               </Typography>
             )}

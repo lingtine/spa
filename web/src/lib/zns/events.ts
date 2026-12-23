@@ -35,7 +35,10 @@ export const onBookingCancelled = (b: FullBooking) => notify(b, "CANCEL");
 export async function resendNotification(notificationId: string) {
   const n = await prisma.notification.findUnique({ where: { id: notificationId }, include: { booking: { include: { service: true } } } });
   if (!n) return null;
-  return notify(n.booking, n.type as ZnsType);
+  if (n.booking) return notify(n.booking, n.type as ZnsType);
+  // Not about a booking (course reminder): send the stored message again as it was.
+  const stored = JSON.parse(n.payload) as { phone: string; template_data: Record<string, string>; tracking_id?: string };
+  return sendZns({ customerId: n.customerId, trackingId: stored.tracking_id, type: n.type as ZnsType, phone: stored.phone, templateId: templateIdFor(n.type as ZnsType), templateData: stored.template_data });
 }
 
 /**

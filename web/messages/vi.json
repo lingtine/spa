@@ -315,6 +315,8 @@
     "addonsTitle": "Thêm dịch vụ",
     "addonsHint": "Không bắt buộc. Kỹ thuật viên làm luôn trong cùng buổi, thời gian và giá cộng vào lịch hẹn.",
     "addonsLabel": "Dịch vụ thêm",
+    "courseLabel": "Liệu trình",
+    "coursePrepaid": "Đã trả trước",
     "total": "Tổng cộng",
     "totalDuration": "Tổng thời gian"
   },

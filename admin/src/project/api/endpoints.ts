@@ -32,6 +32,16 @@ export const endpoints = {
     list: '/admin/customers',
     byId: (id: string) => `/admin/customers/${id}`,
   },
+  packages: {
+    list: '/admin/packages',
+    byId: (id: string) => `/admin/packages/${id}`,
+  },
+  customerPackages: {
+    list: '/admin/customer-packages',
+    byId: (id: string) => `/admin/customer-packages/${id}`,
+    sessions: (id: string) => `/admin/customer-packages/${id}/sessions`,
+    sessionById: (id: string) => `/admin/package-sessions/${id}`,
+  },
   reports: '/admin/reports',
   resources: {
     list: '/admin/resources',

@@ -40,7 +40,7 @@ export const GET = adminRoute(async (req) => {
   };
 
   const [items, total] = await Promise.all([
-    prisma.booking.findMany({ where, include: { service: true, staff: true, addons: true }, orderBy: range ? [{ date: "asc" }, { startTime: "asc" }] : [{ date: "desc" }, { startTime: "asc" }], skip: page * pageSize, take: pageSize }),
+    prisma.booking.findMany({ where, include: { service: true, staff: true, addons: true, customerPackage: { select: { id: true, nameVi: true, nameEn: true, totalSessions: true } } }, orderBy: range ? [{ date: "asc" }, { startTime: "asc" }] : [{ date: "desc" }, { startTime: "asc" }], skip: page * pageSize, take: pageSize }),
     prisma.booking.count({ where }),
   ]);
   return adminJson(req, { items, total, date: range ? `${from}..${to}` : (day ?? "all") });

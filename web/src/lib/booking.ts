@@ -9,6 +9,7 @@ import { loadDay } from "./scheduling/load";
 import { depositFor } from "./payments/policy";
 import { AddonError, MAX_ADDONS, resolveAddons } from "./addons";
 import { paymentProvider } from "./payments/provider";
+import { PackageError, assertPackageUsable, consumeSessionForBooking } from "./packages";
 import { onBookingCancelled, onBookingCompleted, onBookingConfirmed, onBookingCreated, onBookingRescheduled } from "./zns/events";
 
 export const phoneSchema = z.string().trim().regex(/^0\d{9}$/, "phone");
@@ -28,6 +29,8 @@ export const createBookingSchema = z.object({
   staffId: z.string().min(1).optional().or(z.literal("").transform(() => undefined)),
   /** Add-on services for the main service (ServiceAddon rules), done by the same therapist. */
   addonIds: z.array(z.string().min(1)).max(MAX_ADDONS).optional(),
+  /** Treatment course that pays for this visit (admin, or a signed-in Mini App user). */
+  customerPackageId: z.string().min(1).optional().or(z.literal("").transform(() => undefined)),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -38,7 +41,7 @@ export const rescheduleSchema = z.object({
 });
 
 /** Includes needed by publicBooking and ZNS. */
-export const bookingInclude = { service: true, staff: true, addons: true } as const;
+export const bookingInclude = { service: true, staff: true, addons: true, customerPackage: { select: { id: true, nameVi: true, nameEn: true, totalSessions: true } } } as const;
 
 /** Customer self-service reschedules per booking. */
 export const MAX_RESCHEDULES = 2;
@@ -46,6 +49,8 @@ export const MAX_RESCHEDULES = 2;
 export type BookingErrorCode =
   | "SLOT_TAKEN" | "SERVICE_NOT_FOUND" | "DAY_OFF" | "PAST" | "TOO_FAR" | "TOO_LATE"
   | "NOT_FOUND" | "INVALID_STATE" | "RESCHEDULE_LIMIT" | "BLOCKED" | "ADDON_INVALID"
+  /** Course cannot pay for this visit: not this customer's / service's (INVALID), or expired / no sessions left (EMPTY). */
+  | "PACKAGE_INVALID" | "PACKAGE_EMPTY"
   /** Admin-only detail behind SLOT_TAKEN (public APIs keep SLOT_TAKEN). */
   | "OUTSIDE_HOURS" | "BREAK" | "STAFF_BUSY" | "FULL";
 
@@ -58,9 +63,9 @@ export class BookingError extends Error {
 /** HTTP status for each business error (public and admin APIs). */
 export const BOOKING_ERROR_STATUS: Record<BookingErrorCode, number> = {
   SLOT_TAKEN: 409, DAY_OFF: 409, PAST: 409, TOO_FAR: 409, TOO_LATE: 409, INVALID_STATE: 409, RESCHEDULE_LIMIT: 409,
-  OUTSIDE_HOURS: 409, BREAK: 409, STAFF_BUSY: 409, FULL: 409,
+  OUTSIDE_HOURS: 409, BREAK: 409, STAFF_BUSY: 409, FULL: 409, PACKAGE_EMPTY: 409,
   BLOCKED: 403,
-  ADDON_INVALID: 422,
+  ADDON_INVALID: 422, PACKAGE_INVALID: 422,
   SERVICE_NOT_FOUND: 404, NOT_FOUND: 404,
 };
 
@@ -81,6 +86,11 @@ function errorFor(reason: SlotReason | undefined, detailed = false): BookingErro
     }
   }
   return new BookingError("SLOT_TAKEN");
+}
+
+function packageError(e: unknown): never {
+  if (e instanceof PackageError) throw new BookingError(e.reason === "NO_SESSIONS" || e.reason === "EXPIRED" ? "PACKAGE_EMPTY" : "PACKAGE_INVALID", e.reason);
+  throw e;
 }
 
 /** SPA- + 6 chars from a 32-letter alphabet (~1 billion codes), from a CSPRNG: the code alone opens the success page. */
@@ -125,7 +135,7 @@ export function overNoShowLimit(customer: { noShowCount: number } | null, thresh
   return !!customer && threshold > 0 && customer.noShowCount >= threshold;
 }
 
-export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean } = {}) {
+export async function createBooking(input: CreateBookingInput, opts: { skipLeadCheck?: boolean; /** Phone number Zalo verified for the signed-in Mini App user. */ verifiedPhone?: string | null } = {}) {
   let extra;
   try { extra = await resolveAddons(input.serviceId, input.addonIds); }
   catch (e) { if (e instanceof AddonError) throw new BookingError("ADDON_INVALID"); throw e; }
@@ -139,11 +149,21 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
   // or requires a deposit when deposits are switched on and a gateway is configured.
   const existing = await prisma.customer.findUnique({ where: { phone: input.phone } });
   const online = input.source !== "ADMIN";
+  // A course pays for the visit. Online, only a Mini App user whose Zalo-verified phone is
+  // the booking's phone may spend one: a typed phone number proves nothing, so the website
+  // (and a Mini App user who typed the number) books as usual and staff attach the course.
+  const signedIn = input.source === "MINIAPP" && !!input.zaloUserId;
+  if (signedIn && input.customerPackageId && opts.verifiedPhone !== input.phone) throw new BookingError("PACKAGE_INVALID", "PHONE_NOT_VERIFIED");
+  const customerPackageId = input.source === "ADMIN" || signedIn ? input.customerPackageId : undefined;
+  const packageVisit = { serviceId: service.id, phone: input.phone, date: input.date };
+  if (customerPackageId) await assertPackageUsable(customerPackageId, packageVisit).catch(packageError);
+  const prepaid = !!customerPackageId;
   const canTakeDeposit = settings.depositMode !== "NONE" && paymentProvider().configured();
   const overLimit = overNoShowLimit(existing, settings.noShowBlockThreshold);
-  if (online && (existing?.blocked || (overLimit && !canTakeDeposit))) throw new BookingError("BLOCKED");
-  const depositAmount = online && canTakeDeposit ? depositFor(settings, service.price + extra.price, existing, overLimit) : 0;
-  if (online && overLimit && depositAmount === 0) throw new BookingError("BLOCKED");
+  // Prepaid visits need no deposit, and a past no-show does not lock a customer out of sessions they own.
+  if (online && (existing?.blocked || (overLimit && !canTakeDeposit && !prepaid))) throw new BookingError("BLOCKED");
+  const depositAmount = online && canTakeDeposit && !prepaid ? depositFor(settings, service.price + extra.price, existing, overLimit) : 0;
+  if (online && overLimit && depositAmount === 0 && !prepaid) throw new BookingError("BLOCKED");
   const customer = await upsertCustomer(input);
 
   const endTime = toHHMM(toMin(input.startTime) + service.durationMin + extra.min);
@@ -176,6 +196,7 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
           staffId,
           resourceTypeId: service.resourceTypeId,
           customerId: customer.id,
+          customerPackageId: customerPackageId ?? null,
           status,
           expiresAt,
           depositAmount,
@@ -195,6 +216,11 @@ export async function createBooking(input: CreateBookingInput, opts: { skipLeadC
   if (!(await stillFits(created))) {
     await prisma.booking.delete({ where: { id: created.id } });
     throw new BookingError("SLOT_TAKEN");
+  }
+  // Same check-write-recheck for the course: two bookings must not share its last session.
+  if (customerPackageId) {
+    try { await assertPackageUsable(customerPackageId, packageVisit, created.id); }
+    catch (e) { await prisma.booking.delete({ where: { id: created.id } }); packageError(e); }
   }
   // Deposit bookings are announced once paid (CONFIRM), not at creation.
   if (status === "CONFIRMED") await onBookingConfirmed(created);
@@ -231,9 +257,12 @@ export async function changeStatus(id: string, next: BookingStatus, opts: { canc
     include: bookingInclude,
   });
   if (updated.customerId) {
-    if (next === "COMPLETED") await prisma.customer.update({ where: { id: updated.customerId }, data: { visitCount: { increment: 1 }, totalSpent: { increment: updated.service.price + updated.addonPrice } } });
+    // A course visit was paid for when the course was sold: only its add-ons are new spending.
+    if (next === "COMPLETED") await prisma.customer.update({ where: { id: updated.customerId }, data: { visitCount: { increment: 1 }, totalSpent: { increment: (updated.customerPackageId ? 0 : updated.service.price) + updated.addonPrice } } });
     if (next === "NO_SHOW") await prisma.customer.update({ where: { id: updated.customerId }, data: { noShowCount: { increment: 1 } } });
   }
+  if (next === "COMPLETED") await consumeSessionForBooking(updated);
+  if (next === "NO_SHOW" && updated.customerPackageId && (await getSettings()).packageNoShowUsesSession) await consumeSessionForBooking(updated, "NO_SHOW");
   if (opts.notify !== false) {
     if (next === "CONFIRMED") await onBookingConfirmed(updated);
     if (next === "CANCELLED") await onBookingCancelled(updated);
@@ -248,6 +277,15 @@ export async function settleDeposit(id: string, next: "REFUNDED" | "FORFEITED") 
   if (!booking) throw new BookingError("NOT_FOUND");
   if (booking.paymentStatus !== "REFUND_PENDING") throw new BookingError("INVALID_STATE", `${booking.paymentStatus} → ${next}`);
   return prisma.booking.update({ where: { id }, data: { paymentStatus: next }, include: bookingInclude });
+}
+
+/** Admin: pay an open booking from a course (same customer and service), or take it off the course (null). */
+export async function setBookingPackage(id: string, customerPackageId: string | null) {
+  const booking = await prisma.booking.findUnique({ where: { id } });
+  if (!booking) throw new BookingError("NOT_FOUND");
+  if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") throw new BookingError("INVALID_STATE");
+  if (customerPackageId) await assertPackageUsable(customerPackageId, { serviceId: booking.serviceId, phone: booking.phone, date: booking.date }, id).catch(packageError);
+  return prisma.booking.update({ where: { id }, data: { customerPackageId }, include: bookingInclude });
 }
 
 /** Customers type codes without the prefix and phones as +84…/84…/with spaces: accept all of them. */
@@ -292,6 +330,8 @@ export async function rescheduleBooking(id: string, to: { date: string; startTim
   const requested = opts.admin ? to.staffId : to.staffId && to.staffId === booking.staffId ? to.staffId : undefined;
   const day = await loadDay(to.date, booking.serviceId, { excludeBookingId: id, ignoreLead: opts.admin, staffId: requested, extraMin: booking.addonMin });
   if (!day) throw new BookingError("SERVICE_NOT_FOUND");
+  // The course must still be valid on the new date.
+  if (booking.customerPackageId) await assertPackageUsable(booking.customerPackageId, { serviceId: booking.serviceId, phone: booking.phone, date: to.date }, id).catch(packageError);
   const check = checkSlot(day.input, to.startTime);
   if (!check.ok) throw errorFor(check.reason, opts.admin);
   const staffId = assignStaff(day.input.staff.length > 0, check.staffIds, day.input.bookings, requested, booking.staffId);

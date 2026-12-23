@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch {}
 
   let profile: { zaloUserId: string; name: string; phone?: string };
+  const dev = !!body.devUserId && process.env.NODE_ENV !== "production";
   if (body.devUserId && process.env.NODE_ENV !== "production") {
     profile = { zaloUserId: body.devUserId, name: body.devName || "Khách Zalo", phone: body.devPhone };
   } else if (body.accessToken) {
@@ -35,6 +36,9 @@ export async function POST(req: Request) {
     const last = await prisma.booking.findFirst({ where: { zaloUserId: profile.zaloUserId }, orderBy: { createdAt: "desc" } });
     out.phone = last?.phone;
   }
-  const session = await signZaloSession(profile.zaloUserId);
+  // Only a number Zalo returned counts as verified (it unlocks the customer's treatment
+  // courses). Dev logins have no Zalo behind them: trust the simulated or linked number.
+  const verifiedPhone = profile.phone ?? (dev ? linked?.phone : undefined);
+  const session = await signZaloSession(profile.zaloUserId, verifiedPhone);
   return json(req, { session, profile: out });
 }

@@ -1,7 +1,7 @@
 import type { Booking, Service, Setting } from "@prisma/client";
 import { formatDateLong, formatVND } from "../time";
 
-export type ZnsType = "CREATED" | "CONFIRM" | "REMIND" | "CANCEL" | "RESCHEDULE" | "REVIEW";
+export type ZnsType = "CREATED" | "CONFIRM" | "REMIND" | "CANCEL" | "RESCHEDULE" | "REVIEW" | "PACKAGE_REMIND";
 
 export function templateIdFor(type: ZnsType): string | undefined {
   const map: Record<ZnsType, string | undefined> = {
@@ -11,6 +11,7 @@ export function templateIdFor(type: ZnsType): string | undefined {
     CANCEL: process.env.ZALO_ZNS_TEMPLATE_CANCEL,
     RESCHEDULE: process.env.ZALO_ZNS_TEMPLATE_RESCHEDULE,
     REVIEW: process.env.ZALO_ZNS_TEMPLATE_REVIEW,
+    PACKAGE_REMIND: process.env.ZALO_ZNS_TEMPLATE_PACKAGE_REMIND,
   };
   return map[type] || undefined;
 }
@@ -27,7 +28,8 @@ export function buildTemplateData(booking: Booking & { service: Service }, setti
     booking_date: formatDateLong(booking.date, "vi"),
     booking_time: booking.startTime,
     booking_code: booking.code,
-    price: formatVND(booking.service.price + (booking.addonPrice ?? 0)),
+    // A visit on a treatment course is prepaid: only the add-ons are due.
+    price: formatVND((booking.customerPackageId ? 0 : booking.service.price) + (booking.addonPrice ?? 0)),
     spa_name: settings.spaName,
     hotline: settings.hotline,
   };

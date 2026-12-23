@@ -8,7 +8,7 @@ export default function Nav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   if (pathname.startsWith("/success") || pathname.startsWith("/booking") || pathname === "/profile/edit") return null;
-  const active = pathname.startsWith("/services") ? "/services" : pathname.startsWith("/mine") ? "/mine" : pathname.startsWith("/profile") || pathname.startsWith("/policy") ? "/profile" : "/";
+  const active = pathname.startsWith("/services") ? "/services" : pathname.startsWith("/mine") ? "/mine" : pathname.startsWith("/profile") || pathname.startsWith("/policy") || pathname.startsWith("/courses") ? "/profile" : "/";
   return (
     <BottomNavigation fixed activeKey={active} onChange={(k) => navigate(k)}>
       <BottomNavigation.Item key="/" label={tr.home} icon={<Icon icon="zi-home" />} />

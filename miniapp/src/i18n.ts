@@ -34,6 +34,11 @@ const vi = {
   serviceNotFound: "Không tìm thấy dịch vụ", serviceNotFoundLede: "Dịch vụ này có thể đã ngừng hoặc đổi tên.", otherServices: "Xem dịch vụ khác",
   status: { PENDING: "Chờ xác nhận", CONFIRMED: "Đã xác nhận", COMPLETED: "Hoàn thành", CANCELLED: "Đã hủy", NO_SHOW: "Không đến" } as Record<string, string>,
   category: { massage: "Massage", facial: "Chăm sóc da", hair: "Gội đầu dưỡng sinh", body: "Chăm sóc cơ thể", nail: "Nail", combo: "Combo" } as Record<string, string>,
+  courses: "Liệu trình của tôi", coursesEmpty: "Bạn chưa có liệu trình nào. Hỏi lễ tân về các gói nhiều buổi để tiết kiệm hơn.", coursesLeft: "Còn {n} buổi", coursesNoneLeft: "Đã dùng hết các buổi",
+  coursesNeedPhone: "Liệu trình gắn với số điện thoại của bạn. Cho phép dùng số điện thoại Zalo để xem và đặt lịch bằng liệu trình đã mua.", coursesNeedPhoneShort: "Xác nhận SĐT Zalo để xem",
+  courseUsed: "Đã dùng {used}/{total} buổi", courseBooked: "{n} buổi đã đặt lịch", courseExpires: "Hạn dùng {date}", courseNoExpiry: "Không giới hạn thời gian", courseBookNext: "Đặt buổi tiếp theo · còn {n} buổi",
+  courseUse: "Dùng liệu trình đã mua", courseAvailable: "còn {n} buổi", coursePrepaid: "Đã trả trước", errCourse: "Liệu trình không dùng được cho lịch này (khác số điện thoại hoặc vừa hết buổi). Bạn vẫn có thể đặt và thanh toán như thường.",
+  courseState: { ACTIVE: "Đang dùng", USED_UP: "Đã hết buổi", EXPIRED: "Hết hạn", CANCELLED: "Đã hủy" } as Record<string, string>,
   dow: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
   dowLong: ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"], closed: "Nghỉ",
 };
@@ -73,6 +78,11 @@ const en: Dict = {
   serviceNotFound: "Treatment not found", serviceNotFoundLede: "It may have been discontinued or renamed.", otherServices: "See other treatments",
   status: { PENDING: "Pending", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled", NO_SHOW: "No-show" },
   category: { massage: "Massage", facial: "Facial", hair: "Head spa", body: "Body care", nail: "Nails", combo: "Combos" },
+  courses: "My treatment courses", coursesEmpty: "You have no course yet. Ask reception about multi-session courses to save more.", coursesLeft: "{n} sessions left", coursesNoneLeft: "All sessions used",
+  coursesNeedPhone: "Courses belong to your phone number. Share your Zalo phone number to see them and book with the sessions you bought.", coursesNeedPhoneShort: "Confirm your Zalo phone to view",
+  courseUsed: "{used}/{total} sessions used", courseBooked: "{n} booked", courseExpires: "Valid until {date}", courseNoExpiry: "No expiry", courseBookNext: "Book the next session · {n} left",
+  courseUse: "Use my prepaid course", courseAvailable: "{n} sessions left", coursePrepaid: "Prepaid", errCourse: "The course cannot pay for this booking (another phone number, or its last session was just booked). You can still book and pay as usual.",
+  courseState: { ACTIVE: "Active", USED_UP: "Used up", EXPIRED: "Expired", CANCELLED: "Cancelled" },
   dow: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
   dowLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], closed: "Closed",
 };

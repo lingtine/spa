@@ -8,7 +8,12 @@ export function znsMode(): "mock" | "live" {
 }
 
 type SendArgs = {
-  bookingId: string;
+  /** The booking the message is about, or… */
+  bookingId?: string | null;
+  /** …the customer, for messages not tied to one booking (course reminders). */
+  customerId?: string | null;
+  /** Zalo tracking_id; defaults to the booking id. */
+  trackingId?: string;
   type: ZnsType;
   phone: string;
   templateId?: string;
@@ -16,20 +21,20 @@ type SendArgs = {
 };
 
 /** Sends one ZNS and always writes a Notification row. Never throws. */
-export async function sendZns({ bookingId, type, phone, templateId, templateData }: SendArgs) {
-  const payload = { phone, template_id: templateId ?? null, template_data: templateData, tracking_id: bookingId };
+export async function sendZns({ bookingId = null, customerId = null, trackingId, type, phone, templateId, templateData }: SendArgs) {
+  const payload = { phone, template_id: templateId ?? null, template_data: templateData, tracking_id: trackingId ?? bookingId ?? customerId };
   const mode = znsMode();
 
   if (mode === "mock") {
     return prisma.notification.create({
-      data: { bookingId, type, status: "MOCK", templateId: templateId ?? null, payload: JSON.stringify(payload), response: JSON.stringify({ mock: true, sentAt: new Date().toISOString() }) },
+      data: { bookingId, customerId, type, status: "MOCK", templateId: templateId ?? null, payload: JSON.stringify(payload), response: JSON.stringify({ mock: true, sentAt: new Date().toISOString() }) },
     });
   }
 
   const token = process.env.ZALO_OA_ACCESS_TOKEN;
   if (!token || !templateId) {
     return prisma.notification.create({
-      data: { bookingId, type, status: "FAILED", templateId: templateId ?? null, payload: JSON.stringify(payload), response: JSON.stringify({ error: "missing ZALO_OA_ACCESS_TOKEN or template id" }) },
+      data: { bookingId, customerId, type, status: "FAILED", templateId: templateId ?? null, payload: JSON.stringify(payload), response: JSON.stringify({ error: "missing ZALO_OA_ACCESS_TOKEN or template id" }) },
     });
   }
 
@@ -48,6 +53,6 @@ export async function sendZns({ bookingId, type, phone, templateId, templateData
     response = { error: String(e) };
   }
   return prisma.notification.create({
-    data: { bookingId, type, status, templateId, payload: JSON.stringify(payload), response: JSON.stringify(response) },
+    data: { bookingId, customerId, type, status, templateId, payload: JSON.stringify(payload), response: JSON.stringify(response) },
   });
 }

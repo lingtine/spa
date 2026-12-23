@@ -12,10 +12,10 @@ export const GET = adminRoute(async (req) => {
   const from = format(addDays(new Date(`${today}T00:00:00`), -6), "yyyy-MM-dd");
 
   const [todays, pending, failed, week, refundPending] = await Promise.all([
-    prisma.booking.findMany({ where: { date: today, status: { not: "CANCELLED" } }, include: { service: true, staff: true, addons: true }, orderBy: { startTime: "asc" } }),
+    prisma.booking.findMany({ where: { date: today, status: { not: "CANCELLED" } }, include: { service: true, staff: true, addons: true, customerPackage: { select: { id: true, nameVi: true, nameEn: true, totalSessions: true } } }, orderBy: { startTime: "asc" } }),
     prisma.booking.count({ where: { status: "PENDING", date: { gte: today } } }),
     prisma.notification.count({ where: { status: "FAILED", createdAt: { gte: new Date(`${today}T00:00:00+07:00`) } } }),
-    prisma.booking.findMany({ where: { date: { gte: from, lte: today } }, select: { date: true, status: true, addonPrice: true, service: { select: { price: true } } } }),
+    prisma.booking.findMany({ where: { date: { gte: from, lte: today } }, select: { date: true, status: true, addonPrice: true, customerPackageId: true, service: { select: { price: true } } } }),
     prisma.booking.count({ where: { paymentStatus: "REFUND_PENDING" } }),
   ]);
 
@@ -31,7 +31,7 @@ export const GET = adminRoute(async (req) => {
     return {
       date,
       bookings: rows.filter((b) => b.status !== "CANCELLED").length,
-      revenue: rows.filter((b) => b.status === "CONFIRMED" || b.status === "COMPLETED").reduce((s, b) => s + b.service.price + b.addonPrice, 0),
+      revenue: rows.filter((b) => b.status === "CONFIRMED" || b.status === "COMPLETED").reduce((s, b) => s + (b.customerPackageId ? 0 : b.service.price) + b.addonPrice, 0),
     };
   });
 

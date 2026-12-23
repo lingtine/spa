@@ -12,7 +12,8 @@
     "customers": "Khách hàng",
     "reports": "Báo cáo",
     "pendingBadge": "{{n}} lịch chờ xác nhận",
-    "miniappPreview": "Xem trước Mini App"
+    "miniappPreview": "Xem trước Mini App",
+    "packages": "Liệu trình"
   },
   "status": {
     "PENDING": "Chờ xác nhận",
@@ -69,7 +70,15 @@
     "OUTSIDE_HOURS": "Ngoài giờ mở cửa (hoặc kết thúc sau giờ đóng cửa)",
     "BREAK": "Trùng giờ nghỉ trưa",
     "STAFF_BUSY": "Không có KTV rảnh làm được dịch vụ này vào giờ đó",
-    "FULL": "Đã kín phòng/giường vào giờ đó"
+    "FULL": "Đã kín phòng/giường vào giờ đó",
+    "PACKAGE_INVALID": "Liệu trình không dùng được cho lịch này (khác khách hoặc khác dịch vụ)",
+    "PACKAGE_EMPTY": "Liệu trình đã hết buổi hoặc hết hạn",
+    "PACKAGE_NOT_FOUND": "Không tìm thấy liệu trình",
+    "PACKAGE_CANCELLED": "Liệu trình đã huỷ",
+    "PACKAGE_EXPIRED": "Liệu trình đã hết hạn",
+    "PACKAGE_NO_SESSIONS": "Liệu trình không còn buổi trống",
+    "PACKAGE_HAS_OPEN_BOOKINGS": "Còn lịch hẹn đang dùng liệu trình này. Huỷ hoặc gỡ các lịch đó trước",
+    "PACKAGE_INACTIVE": "Gói này đã ngừng bán"
   },
   "overview": {
     "title": "Tổng quan",
@@ -288,7 +297,10 @@
     "policiesTitle": "Chính sách hiển thị trong Mini App",
     "policiesHelp": "Khách xem ở mục Cá nhân của Mini App. Viết văn bản thường, để một dòng trống giữa các đoạn.",
     "privacyPolicy": "Chính sách bảo mật",
-    "termsOfUse": "Điều khoản sử dụng"
+    "termsOfUse": "Điều khoản sử dụng",
+    "packageRemindDays": "Nhắc khách còn buổi liệu trình sau",
+    "packageRemindDaysHelp": "Số ngày kể từ buổi gần nhất mà khách chưa đặt lịch tiếp. 0 = không nhắc. Mỗi đợt chỉ nhắc một lần, gửi trong khung 9h–20h.",
+    "packageNoShowUsesSession": "Khách đặt bằng liệu trình mà không đến vẫn bị trừ một buổi"
   },
   "notifications": {
     "title": "Thông báo ZNS",
@@ -308,7 +320,8 @@
       "CANCEL": "Huỷ",
       "CREATED": "Đã nhận lịch",
       "RESCHEDULE": "Đổi lịch",
-      "REVIEW": "Xin đánh giá"
+      "REVIEW": "Xin đánh giá",
+      "PACKAGE_REMIND": "Nhắc liệu trình"
     },
     "statuses": {
       "SENT": "Đã gửi",
@@ -447,7 +460,9 @@
     "noStaff": "Chưa có KTV",
     "reviews": "Đánh giá gần đây",
     "noReviews": "Chưa có đánh giá",
-    "rangeInvalid": "Khoảng ngày không hợp lệ (tối đa 366 ngày, từ ngày ≤ đến ngày)"
+    "rangeInvalid": "Khoảng ngày không hợp lệ (tối đa 366 ngày, từ ngày ≤ đến ngày)",
+    "packageRevenue": "Bán liệu trình",
+    "packageRevenueHint": "{{n}} liệu trình"
   },
   "payment": {
     "column": "Tiền cọc",
@@ -507,7 +522,14 @@
     "start": "Giờ bắt đầu",
     "end": "Giờ kết thúc",
     "reason": "Lý do",
-    "serviceIds": "Dịch vụ"
+    "serviceIds": "Dịch vụ",
+    "sessions": "Số buổi",
+    "validDays": "Hiệu lực",
+    "packageId": "Gói liệu trình",
+    "usedSessions": "Số buổi đã dùng",
+    "expiresOn": "Hạn dùng",
+    "packageRemindDays": "Nhắc khách còn buổi",
+    "sortOrder": "Thứ tự"
   },
   "zod": {
     "required": "Bắt buộc",
@@ -560,5 +582,98 @@
     },
     "safeNote": "Chế độ xem trước: dịch vụ, giá và giờ trống là dữ liệu thật; đặt, đổi, huỷ lịch và đăng nhập Zalo chỉ giả lập trong trình duyệt, không tạo lịch hay khách hàng thật.",
     "zaloNote": "Đây là bản web của Mini App. Các tính năng chỉ có trong Zalo (lấy số điện thoại, theo dõi OA, chat, thanh toán trong Zalo) không chạy ở đây; hãy kiểm tra lần cuối trên điện thoại bằng Zalo."
+  },
+  "packages": {
+    "title": "Liệu trình",
+    "explain": "Liệu trình là gói nhiều buổi của một dịch vụ, khách trả tiền trước. Mỗi lịch hẹn hoàn thành trừ một buổi; khách đến không đặt lịch thì trừ tay trong chi tiết liệu trình. Lịch dùng liệu trình không cần đặt cọc.",
+    "emptyCatalogHelp": "Chưa có gói nào trong bảng giá. Bấm \"Thêm gói\" để tạo gói đầu tiên (ví dụ: 10 buổi massage body), sau đó mới bán được cho khách.",
+    "tabs": {
+      "sold": "Đã bán",
+      "catalog": "Bảng giá gói"
+    },
+    "new": "Thêm gói",
+    "edit": "Sửa gói",
+    "sell": "Bán liệu trình",
+    "sellTitle": "Bán liệu trình",
+    "package": "Liệu trình",
+    "course": "Liệu trình",
+    "service": "Dịch vụ",
+    "nameVi": "Tên gói (VI)",
+    "nameEn": "Tên gói (EN)",
+    "nameEnHelp": "Bỏ trống thì dùng tên tiếng Việt",
+    "namePh": "Vd: Liệu trình 10 buổi massage body",
+    "sessions": "Số buổi",
+    "sessionUnit": "buổi",
+    "price": "Giá gói",
+    "perSession": "Giá mỗi buổi",
+    "priceSummary": "Giá lẻ {{list}} · còn {{each}}/buổi",
+    "saving": "khách tiết kiệm {{amount}} ({{pct}}%)",
+    "validDays": "Hiệu lực",
+    "validDaysHelp": "Số ngày dùng được kể từ ngày mua. 0 = không giới hạn",
+    "noExpiry": "Không giới hạn",
+    "sortOrder": "Thứ tự hiển thị",
+    "active": "Đang bán",
+    "activeLabel": "Đang bán (tắt đi thì không bán mới được, gói đã bán vẫn dùng bình thường)",
+    "soldCount": "Đã bán",
+    "noCatalog": "Chưa có gói nào đang bán. Thêm gói ở trang Liệu trình › Bảng giá gói.",
+    "paid": "Khách đã trả",
+    "paidHelp": "Sửa nếu có giảm giá riêng",
+    "expiresOn": "Hạn dùng",
+    "expiresOnHelp": "Để trống = không giới hạn",
+    "usedBefore": "Số buổi đã dùng trước đó",
+    "usedBeforeHelp": "Chỉ điền khi nhập liệu trình cũ từ sổ",
+    "usedBeforeMax": "Tối đa {{n}} buổi",
+    "soldTo": "Đã bán {{name}} cho {{customer}}",
+    "searchPlaceholder": "Tên khách / SĐT / tên gói",
+    "filter": {
+      "open": "Còn hiệu lực",
+      "closed": "Hết hạn / đã huỷ"
+    },
+    "used": "Đã dùng",
+    "bookedCol": "Đã đặt lịch",
+    "bookedBadge": "{{n}} đã đặt",
+    "available": "Còn trống",
+    "availableCount": "còn {{n}} buổi",
+    "progress": "{{used}}/{{total}} buổi",
+    "purchasedAt": "Ngày mua",
+    "remindedAt": "Đã nhắc lúc",
+    "state": {
+      "ACTIVE": "Đang dùng",
+      "USED_UP": "Đã hết buổi",
+      "EXPIRED": "Hết hạn",
+      "CANCELLED": "Đã huỷ"
+    },
+    "sessionsLog": "Nhật ký buổi",
+    "noSessions": "Chưa dùng buổi nào",
+    "usedAt": "Thời điểm",
+    "how": "Cách trừ",
+    "byBooking": "Lịch",
+    "manual": "Trừ tay",
+    "sessionNote": {
+      "OPENING": "Số dư đầu kỳ",
+      "NO_SHOW": "Khách không đến"
+    },
+    "deduct": "Trừ một buổi",
+    "deductNotePh": "Ghi chú (không bắt buộc)",
+    "deducted": "Đã trừ một buổi",
+    "noneAvailable": "Không còn buổi trống",
+    "restore": "Hoàn lại buổi",
+    "restoreConfirm": "Hoàn lại buổi này cho khách?",
+    "restored": "Đã hoàn lại buổi",
+    "cancelCourse": "Huỷ liệu trình",
+    "cancelConfirm": "Huỷ liệu trình này? {{n}} buổi còn lại sẽ mất hiệu lực và {{amount}} được trừ khỏi tổng chi tiêu của khách. Việc hoàn tiền cho khách làm ngoài hệ thống.",
+    "cancelledCourse": "Đã huỷ liệu trình",
+    "restoreCourse": "Khôi phục liệu trình",
+    "restoredCourse": "Đã khôi phục liệu trình",
+    "customerCourses": "Liệu trình",
+    "customerNone": "Khách chưa mua liệu trình nào",
+    "payWith": "Thanh toán bằng liệu trình",
+    "payWithHelp": "Buổi được trừ khi lịch hoàn thành",
+    "payNormally": "Không dùng liệu trình (tính tiền như thường)",
+    "prepaid": "Đã trả trước",
+    "attach": "Trừ vào \"{{name}}\" (còn {{n}} buổi)",
+    "detach": "Gỡ khỏi liệu trình",
+    "attached": "Đã chuyển lịch sang dùng liệu trình",
+    "detached": "Đã gỡ lịch khỏi liệu trình"
   }
 }

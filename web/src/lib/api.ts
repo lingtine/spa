@@ -1,8 +1,10 @@
 import { prisma } from "./prisma";
 import { NextResponse } from "next/server";
+import { runtimeEnv } from "./secrets";
 
 function allowedOrigins() {
-  return (process.env.CORS_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  // runtimeEnv: under `next dev` a value from .dev.vars is only on the Cloudflare context.
+  return (runtimeEnv("CORS_ORIGINS") || "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
 export function corsHeaders(req: Request, methods = "GET,POST,OPTIONS") {

@@ -62,6 +62,9 @@ export type Booking = {
   addonMin: number;
   addonPrice: number;
   addons?: BookingAddon[];
+  /** Liệu trình trả cho lịch này (dịch vụ chính đã trả trước). */
+  customerPackageId: string | null;
+  customerPackage?: Pick<CustomerPackage, 'id' | 'nameVi' | 'nameEn' | 'totalSessions'> | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -110,6 +113,7 @@ export type ManualBookingInput = {
   note?: string;
   staffId?: string;
   addonIds?: string[];
+  customerPackageId?: string;
 };
 
 export type StaffShift = { id?: string; weekday: number; start: string; end: string };
@@ -164,6 +168,9 @@ export type Settings = {
   depositExpireMin: number;
   privacyPolicy: string;
   termsOfUse: string;
+  /** Nhắc khách còn buổi mà chưa đặt lịch, sau số ngày này kể từ buổi gần nhất (0 = tắt). */
+  packageRemindDays: number;
+  packageNoShowUsesSession: boolean;
 };
 
 export type Customer = {
@@ -183,7 +190,88 @@ export type Customer = {
 
 export type Review = { id: string; rating: number; comment: string | null; createdAt: string };
 
-export type CustomerDetail = Customer & { bookings: (Booking & { review: Review | null })[] };
+export type CustomerDetail = Customer & {
+  bookings: (Booking & { review: Review | null })[];
+  packages: CustomerPackage[];
+};
+
+// Liệu trình (gói buổi trả trước) ---------------------------------------
+
+type PackageService = Pick<Service, 'id' | 'nameVi' | 'nameEn' | 'price'>;
+
+/** Gói trong bảng giá. */
+export type Package = {
+  id: string;
+  nameVi: string;
+  nameEn: string;
+  serviceId: string;
+  service: PackageService;
+  sessions: number;
+  price: number;
+  /** Số ngày hiệu lực kể từ ngày mua (0 = không giới hạn). */
+  validDays: number;
+  active: boolean;
+  sortOrder: number;
+  soldCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PackageInput = Pick<
+  Package,
+  'nameVi' | 'nameEn' | 'serviceId' | 'sessions' | 'price' | 'validDays' | 'active' | 'sortOrder'
+>;
+
+export type PackageState = 'ACTIVE' | 'USED_UP' | 'EXPIRED' | 'CANCELLED';
+
+/** Liệu trình khách đã mua, kèm số buổi tính sẵn. */
+export type CustomerPackage = {
+  id: string;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name' | 'phone'>;
+  packageId: string | null;
+  serviceId: string;
+  service: PackageService & { slug: string; durationMin: number };
+  nameVi: string;
+  nameEn: string;
+  totalSessions: number;
+  /** Số tiền khách đã trả. */
+  price: number;
+  /** Ngày cuối cùng còn dùng được (YYYY-MM-DD); null = không giới hạn. */
+  expiresOn: string | null;
+  cancelledAt: string | null;
+  note: string | null;
+  remindedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  used: number;
+  /** Lịch đang mở sẽ trừ buổi khi hoàn thành. */
+  booked: number;
+  remaining: number;
+  /** Còn đặt / trừ được. */
+  available: number;
+  state: PackageState;
+};
+
+export type PackageSession = {
+  id: string;
+  bookingId: string | null;
+  note: string | null;
+  createdAt: string;
+  booking: Pick<Booking, 'code' | 'date' | 'startTime' | 'status'> | null;
+};
+
+export type CustomerPackageDetail = CustomerPackage & { sessions: PackageSession[] };
+
+export type SellPackageInput = {
+  packageId: string;
+  phone: string;
+  customerName: string;
+  price?: number;
+  usedSessions?: number;
+  expiresOn?: string | null;
+  note?: string;
+};
 
 export type ReportData = {
   from: string;
@@ -213,6 +301,8 @@ export type ReportData = {
     availableMinutes: number;
     utilization: number | null;
   }[];
+  /** Liệu trình bán trong kỳ (lịch dùng liệu trình tính 0đ ở `revenue`). */
+  packages: { sold: number; revenue: number };
   reviews: {
     id: string;
     rating: number;
@@ -240,10 +330,13 @@ export type DayOff = { id: string; date: string; reason: string | null };
 
 export type NotificationLog = {
   id: string;
-  bookingId: string;
-  booking: Booking;
+  /** null với tin không gắn một lịch (nhắc liệu trình). */
+  bookingId: string | null;
+  booking: Booking | null;
+  customerId: string | null;
+  customer?: Pick<Customer, 'id' | 'name' | 'phone'> | null;
   channel: string;
-  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE' | 'REVIEW';
+  type: 'CREATED' | 'CONFIRM' | 'REMIND' | 'CANCEL' | 'RESCHEDULE' | 'REVIEW' | 'PACKAGE_REMIND';
   status: NotificationStatus;
   templateId: string | null;
   payload: string;

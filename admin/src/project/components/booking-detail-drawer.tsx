@@ -1,6 +1,6 @@
-import type { Booking } from '../api/types';
+import type { Booking, CustomerPackage } from '../api/types';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Box from '@mui/material/Box';
@@ -18,6 +18,7 @@ import { useRequest } from 'src/hooks';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
+import { useSnackbar } from 'src/components/snackbar';
 
 import { spaApi } from '../api/spa';
 import { BookingActions } from './booking-actions';
@@ -30,6 +31,7 @@ import {
   formatDateTime,
   useServiceName,
   NOTIFICATION_COLOR,
+  useApiErrorMessage,
 } from '../utils';
 
 // ----------------------------------------------------------------------
@@ -55,6 +57,39 @@ export function BookingDetailDrawer({ bookingId, onClose, onChanged }: Props) {
   const changed = (updated: Booking) => {
     onChanged(updated);
     reload();
+  };
+
+  // Lịch đang mở chưa dùng liệu trình: tìm liệu trình còn buổi của khách cho dịch vụ này.
+  const { enqueueSnackbar } = useSnackbar();
+  const errorMessage = useApiErrorMessage();
+  const [courses, setCourses] = useState<CustomerPackage[]>([]);
+  const [courseBusy, setCourseBusy] = useState(false);
+  const open = !!b && (b.status === 'PENDING' || b.status === 'CONFIRMED');
+  useEffect(() => {
+    setCourses([]);
+    if (!b || !open || b.customerPackageId) return undefined;
+    let alive = true;
+    spaApi.customerPackages
+      .list({ phone: b.phone, serviceId: b.serviceId, usable: '1' })
+      .then((r) => alive && setCourses(r.items.filter((p) => !p.expiresOn || p.expiresOn >= b.date)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b?.id, b?.customerPackageId, open]);
+
+  const setCourse = async (id: string | null) => {
+    if (!b) return;
+    setCourseBusy(true);
+    try {
+      changed(await spaApi.bookings.setPackage(b.id, id));
+      enqueueSnackbar(t(id ? 'packages.attached' : 'packages.detached'), { variant: 'success' });
+    } catch (e) {
+      enqueueSnackbar(errorMessage(e), { variant: 'error' });
+    } finally {
+      setCourseBusy(false);
+    }
   };
 
   const row = (label: string, value: React.ReactNode) => (
@@ -183,9 +218,43 @@ export function BookingDetailDrawer({ bookingId, onClose, onChanged }: Props) {
                     ))}
                   </Stack>
                 )}
-                {row(t('bookings.total'), formatVND(b.service.price + b.addonPrice))}
+                {row(
+                  t('bookings.total'),
+                  formatVND((b.customerPackage ? 0 : b.service.price) + b.addonPrice)
+                )}
               </>
             )}
+            {b.customerPackage &&
+              row(
+                t('packages.course'),
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <span>{b.customerPackage.nameVi}</span>
+                  <Label color="success">{t('packages.prepaid')}</Label>
+                  {open && (
+                    <Button size="small" color="inherit" disabled={courseBusy} onClick={() => setCourse(null)}>
+                      {t('packages.detach')}
+                    </Button>
+                  )}
+                </Stack>
+              )}
+            {!b.customerPackage &&
+              courses.length > 0 &&
+              row(
+                t('packages.course'),
+                <Stack spacing={0.5} alignItems="flex-start">
+                  {courses.map((p) => (
+                    <Button
+                      key={p.id}
+                      size="small"
+                      variant="soft"
+                      disabled={courseBusy}
+                      onClick={() => setCourse(p.id)}
+                    >
+                      {t('packages.attach', { name: p.nameVi, n: p.available })}
+                    </Button>
+                  ))}
+                </Stack>
+              )}
             {row(t('bookings.staff'), b.staff?.name ?? t('calendar.unassigned'))}
             {row(t('bookings.date'), formatDate(b.date))}
             {row(t('bookings.time'), `${b.startTime}–${b.endTime}`)}

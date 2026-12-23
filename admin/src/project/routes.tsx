@@ -11,6 +11,7 @@ const ServicesPage = lazy(() => import('./pages/services'));
 const CalendarPage = lazy(() => import('./pages/calendar'));
 const StaffPage = lazy(() => import('./pages/staff'));
 const CustomersPage = lazy(() => import('./pages/customers'));
+const PackagesPage = lazy(() => import('./pages/packages'));
 const ReportsPage = lazy(() => import('./pages/reports'));
 const ResourcesPage = lazy(() => import('./pages/resources'));
 const NotificationsPage = lazy(() => import('./pages/notifications'));
@@ -24,6 +25,7 @@ export const projectDashboardRoutes: RouteObject[] = [
   { path: 'services', element: <ServicesPage /> },
   { path: 'staff', element: <StaffPage /> },
   { path: 'customers', element: <CustomersPage /> },
+  { path: 'packages', element: <PackagesPage /> },
   { path: 'reports', element: <ReportsPage /> },
   { path: 'resources', element: <ResourcesPage /> },
   { path: 'notifications', element: <NotificationsPage /> },

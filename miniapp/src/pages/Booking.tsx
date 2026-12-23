@@ -10,9 +10,9 @@ import { ErrorCard, HotlineButton, Skeleton } from "../components/States";
 import { loginWithZalo, openPayment, ZaloLoginError } from "../zalo";
 
 /** Wizard state survives step changes, remounts and hardware back (per app session). */
-type Draft = { serviceId: string | null; addonIds: string[]; date: string; staffId: string | null; start: string | null; name: string; phone: string; note: string; notice: string | null; phoneManual: boolean };
+type Draft = { serviceId: string | null; addonIds: string[]; date: string; staffId: string | null; start: string | null; name: string; phone: string; note: string; notice: string | null; phoneManual: boolean; /** Pay with a treatment course when one fits (the customer can switch it off). */ useCourse: boolean };
 const KEY = "booking_draft";
-const emptyDraft = (): Draft => ({ serviceId: null, addonIds: [], date: spaToday().date, staffId: null, start: null, name: "", phone: "", note: "", notice: null, phoneManual: false });
+const emptyDraft = (): Draft => ({ serviceId: null, addonIds: [], date: spaToday().date, staffId: null, start: null, name: "", phone: "", note: "", notice: null, phoneManual: false, useCourse: true });
 function loadDraft(): Draft {
   try { return { ...emptyDraft(), ...(JSON.parse(sessionStorage.getItem(KEY) || "{}") as Partial<Draft>) }; } catch { return emptyDraft(); }
 }
@@ -20,7 +20,7 @@ const SLOT_ERRORS = ["SLOT_TAKEN", "PAST", "TOO_FAR", "DAY_OFF"];
 const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
 
 export default function Booking() {
-  const { tr, lang, services, servicesState, reloadServices, settings, profile, setProfile } = useStore();
+  const { tr, lang, services, servicesState, reloadServices, settings, profile, setProfile, courses, reloadCourses } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const { openSnackbar } = useSnackbar();
@@ -74,8 +74,14 @@ export default function Booking() {
   const totalPrice = (service?.price ?? 0) + sum(addons, (a) => a.price);
   const toggleAddon = (id: string) => setDraft({ addonIds: draft.addonIds.includes(id) ? draft.addonIds.filter((x) => x !== id) : [...draft.addonIds, id], start: null });
 
+  // A course of this service with a free session, still valid on the chosen day, pays for the visit.
+  const course = (service && profile && courses.find((c) => c.serviceId === service.id && c.state === "ACTIVE" && c.available > 0 && (!c.expiresOn || c.expiresOn >= draft.date))) || null;
+  const paying = course && draft.useCourse ? course : null;
+  const dueTotal = (paying ? 0 : service?.price ?? 0) + sum(addons, (a) => a.price);
+
   const deposit = settings?.deposit;
-  const depositAmount = service && deposit?.mode === "ALL" ? depositValueFor({ depositType: deposit.type, depositValue: deposit.value }, totalPrice) : 0;
+  // Prepaid visits need no deposit.
+  const depositAmount = service && !paying && deposit?.mode === "ALL" ? depositValueFor({ depositType: deposit.type, depositValue: deposit.value }, totalPrice) : 0;
 
   async function useZalo() {
     setBusy(true);
@@ -101,7 +107,7 @@ export default function Booking() {
     setBusy(true);
     try {
       if (!profile) { try { setProfile((await loginWithZalo(false)).profile); } catch { /* continue without session */ } }
-      const r = await api.createBooking({ serviceId: service.id, ...(draft.staffId ? { staffId: draft.staffId } : {}), ...(addons.length ? { addonIds: addons.map((a) => a.id) } : {}), date: draft.date, startTime: draft.start, customerName: name, phone, note: draft.note, locale: lang, source: "MINIAPP" });
+      const r = await api.createBooking({ serviceId: service.id, ...(draft.staffId ? { staffId: draft.staffId } : {}), ...(addons.length ? { addonIds: addons.map((a) => a.id) } : {}), date: draft.date, startTime: draft.start, customerName: name, phone, note: draft.note, locale: lang, source: "MINIAPP", ...(paying ? { customerPackageId: paying.id } : {}) });
       if (r.status === 201 && r.data.booking) {
         const b = r.data.booking;
         doneRef.current = true;
@@ -110,6 +116,7 @@ export default function Booking() {
         if (r.data.payUrl) await openPayment(r.data.payUrl);
         navigate(`/success/${b.code}`, { replace: true, state: { booking: b, paying: !!r.data.payUrl } });
         setDraftState(cleared);
+        if (paying) reloadCourses();
         return;
       }
       const code = r.data.error;
@@ -117,6 +124,8 @@ export default function Booking() {
       openSnackbar({ type: "error", text });
       // Clearing the slot sends step 3 back to step 2 (guard above), where the notice is shown.
       if (code && SLOT_ERRORS.includes(code)) { setDraft({ start: null, notice: text }); return; }
+      // The course no longer fits (other phone number, last session just booked…): offer to book as usual.
+      if (code === "PACKAGE_INVALID" || code === "PACKAGE_EMPTY") { setDraft({ useCourse: false }); reloadCourses(); setFormErr({ text: tr.errCourse }); return; }
       if (code === "ADDON_INVALID") { setDraft({ addonIds: [], start: null, notice: tr.errAddon }); return; }
       if (code === "BLOCKED" || r.status === 403) { setFormErr({ text: tr.blocked, hotline: true }); return; }
       if (r.status === 422 && r.data.issues) {
@@ -182,15 +191,21 @@ export default function Booking() {
         <>
           <div className="card">
             <div style={{ fontWeight: 600 }}>{tr.summary}</div>
-            <div className="row" style={{ marginTop: 6 }}><span>{service.name}</span><span className="price">{vnd(service.price)}</span></div>
+            <div className="row" style={{ marginTop: 6 }}><span>{service.name}</span><span className="price">{paying ? <><s className="muted" style={{ fontWeight: 400, marginRight: 6 }}>{vnd(service.price)}</s>{vnd(0)}</> : vnd(service.price)}</span></div>
             {addons.map((a) => <div key={a.id} className="row muted" style={{ marginTop: 2 }}><span>+ {a.name}</span><span>{vnd(a.price)}</span></div>)}
-            {addons.length > 0 && <div className="row" style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #eeebe4" }}><b>{tr.grandTotal} · {service.durationMin + addonMin} {tr.min}</b><span className="price">{vnd(totalPrice)}</span></div>}
+            {addons.length > 0 && <div className="row" style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid #eeebe4" }}><b>{tr.grandTotal} · {service.durationMin + addonMin} {tr.min}</b><span className="price">{vnd(dueTotal)}</span></div>}
             <div className="muted">{dateLabel(draft.date, lang)} · {draft.start}{staffList.length > 0 ? ` · ${staffList.find((s) => s.id === draft.staffId)?.name ?? tr.anyStaff}` : ""}</div>
             {depositAmount > 0 && deposit && (
               <div className="deposit-row">{fmt(tr.depositRow, { amount: vnd(depositAmount), min: deposit.expireMin })}</div>
             )}
-            {deposit?.mode === "NO_SHOW" && <div className="muted" style={{ marginTop: 6 }}>{tr.depositMaybe}</div>}
+            {deposit?.mode === "NO_SHOW" && !paying && <div className="muted" style={{ marginTop: 6 }}>{tr.depositMaybe}</div>}
           </div>
+          {course && (
+            <button type="button" role="checkbox" aria-checked={!!paying} className={`addon ${paying ? "on" : ""}`} style={{ marginTop: 10 }} onClick={() => setDraft({ useCourse: !draft.useCourse })}>
+              <span className="addon-check" aria-hidden="true">{paying ? "✓" : ""}</span>
+              <span className="addon-body"><b>{tr.courseUse}</b><span className="muted">{lang === "en" ? course.nameEn : course.nameVi} · {fmt(tr.courseAvailable, { n: course.available })}</span></span>
+            </button>
+          )}
           <h2 className="h2">{tr.yourInfo}</h2>
           {showZaloCard && (
             <div className="card" style={{ background: "var(--jade-soft)", borderColor: "var(--jade)" }}>
@@ -216,7 +231,7 @@ export default function Booking() {
           )}
           <div className="sticky">
             <Button fullWidth loading={busy} onClick={submit}>
-              {depositAmount > 0 ? fmt(tr.confirmDeposit, { amount: vnd(depositAmount) }) : `${tr.confirm} · ${vnd(totalPrice)}`}
+              {depositAmount > 0 ? fmt(tr.confirmDeposit, { amount: vnd(depositAmount) }) : paying && dueTotal === 0 ? `${tr.confirm} · ${tr.coursePrepaid}` : `${tr.confirm} · ${vnd(dueTotal)}`}
             </Button>
           </div>
         </>

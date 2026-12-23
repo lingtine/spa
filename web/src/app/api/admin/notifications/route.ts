@@ -17,7 +17,7 @@ export const GET = adminRoute(async (req) => {
   const { status, page, pageSize } = query.parse(params);
   const where = status ? { status } : {};
   const [items, total] = await Promise.all([
-    prisma.notification.findMany({ where, include: { booking: { include: { service: true } } }, orderBy: { createdAt: "desc" }, skip: page * pageSize, take: pageSize }),
+    prisma.notification.findMany({ where, include: { booking: { include: { service: true } }, customer: { select: { id: true, name: true, phone: true } } }, orderBy: { createdAt: "desc" }, skip: page * pageSize, take: pageSize }),
     prisma.notification.count({ where }),
   ]);
   return adminJson(req, { items, total, znsMode: znsMode() });

@@ -315,6 +315,8 @@
     "addonsTitle": "Add extras",
     "addonsHint": "Optional. Your therapist does them in the same visit; time and price are added to the booking.",
     "addonsLabel": "Add-ons",
+    "courseLabel": "Treatment course",
+    "coursePrepaid": "Prepaid",
     "total": "Total",
     "totalDuration": "Total time"
   },

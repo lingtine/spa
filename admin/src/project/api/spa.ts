@@ -27,6 +27,11 @@ import type {
   BookingDetail,
   BookingCounts,
   Availability,
+  Package,
+  PackageInput,
+  CustomerPackage,
+  CustomerPackageDetail,
+  SellPackageInput,
 } from './types';
 
 // ----------------------------------------------------------------------
@@ -58,6 +63,11 @@ export const spaApi = {
     settleDeposit: (id: string, paymentStatus: Extract<PaymentStatus, 'REFUNDED' | 'FORFEITED'>) =>
       axios
         .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { paymentStatus })
+        .then((r) => r.data.booking),
+    /** Trừ lịch vào liệu trình của khách, hoặc gỡ khỏi liệu trình (null). */
+    setPackage: (id: string, customerPackageId: string | null) =>
+      axios
+        .patch<{ booking: Booking }>(endpoints.bookings.byId(id), { customerPackageId })
         .then((r) => r.data.booking),
     reschedule: (id: string, date: string, startTime: string, staffId?: string) =>
       axios
@@ -119,6 +129,53 @@ export const spaApi = {
       axios
         .patch<{ customer: Customer }>(endpoints.customers.byId(id), input)
         .then((r) => r.data.customer),
+  },
+
+  packages: {
+    list: () => axios.get<{ items: Package[] }>(endpoints.packages.list).then((r) => r.data.items),
+    create: (input: PackageInput) =>
+      axios.post<{ package: Package }>(endpoints.packages.list, input).then((r) => r.data.package),
+    update: (id: string, input: Partial<PackageInput>) =>
+      axios
+        .patch<{ package: Package }>(endpoints.packages.byId(id), input)
+        .then((r) => r.data.package),
+  },
+
+  customerPackages: {
+    list: (params: {
+      customerId?: string;
+      phone?: string;
+      serviceId?: string;
+      status?: 'open' | 'closed' | '';
+      /** '1' = chỉ liệu trình còn buổi đặt được. */
+      usable?: '1';
+      q?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      axios.get<Paged<CustomerPackage>>(endpoints.customerPackages.list, { params }).then((r) => r.data),
+    get: (id: string) =>
+      axios
+        .get<{ customerPackage: CustomerPackageDetail }>(endpoints.customerPackages.byId(id))
+        .then((r) => r.data.customerPackage),
+    sell: (input: SellPackageInput) =>
+      axios
+        .post<{ customerPackage: CustomerPackageDetail }>(endpoints.customerPackages.list, input)
+        .then((r) => r.data.customerPackage),
+    update: (id: string, input: { expiresOn?: string | null; note?: string | null; cancelled?: boolean }) =>
+      axios
+        .patch<{ customerPackage: CustomerPackageDetail }>(endpoints.customerPackages.byId(id), input)
+        .then((r) => r.data.customerPackage),
+    /** Trừ tay một buổi (khách đến không đặt lịch). */
+    deduct: (id: string, note?: string) =>
+      axios
+        .post<{ customerPackage: CustomerPackageDetail }>(endpoints.customerPackages.sessions(id), { note })
+        .then((r) => r.data.customerPackage),
+    /** Hoàn lại một buổi đã trừ. */
+    restore: (sessionId: string) =>
+      axios
+        .delete<{ customerPackage: CustomerPackageDetail }>(endpoints.customerPackages.sessionById(sessionId))
+        .then((r) => r.data.customerPackage),
   },
 
   reports: (from: string, to: string) =>
