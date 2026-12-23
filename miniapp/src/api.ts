@@ -5,7 +5,11 @@ export type Addon = { id: string; name: string; price: number; durationMin: numb
 export type Service = { id: string; slug: string; name: string; description: string; category: string; price: number; durationMin: number; imageUrl?: string | null; addons?: Addon[] };
 export type Slot = { start: string; end: string; available: boolean; remaining: number; staffIds?: string[] };
 export type Staff = { id: string; name: string; avatarUrl: string | null; bio: string | null };
-export type Booking = { code: string; serviceId: string; rescheduleCount: number; depositAmount: number; paymentStatus: string; expiresAt: string | null; staff: { id: string; name: string } | null; date: string; startTime: string; endTime: string; status: string; customerName: string; phone: string; note: string | null; service: { nameVi: string; nameEn: string; price: number; durationMin: number; slug: string }; addons?: { nameVi: string; nameEn: string; price: number; durationMin: number }[]; totalPrice?: number };
+export type Booking = { code: string; serviceId: string; rescheduleCount: number; depositAmount: number; paymentStatus: string; expiresAt: string | null; staff: { id: string; name: string } | null; date: string; startTime: string; endTime: string; status: string; customerName: string; phone: string; note: string | null; service: { nameVi: string; nameEn: string; price: number; durationMin: number; slug: string }; addons?: { nameVi: string; nameEn: string; price: number; durationMin: number }[]; totalPrice?: number;
+  /** Treatment course paying for the visit (the service itself is prepaid). */
+  package?: { id: string; nameVi: string; nameEn: string; totalSessions: number } | null };
+/** A treatment course the customer bought: sessions used / booked / still free. */
+export type Course = { id: string; nameVi: string; nameEn: string; serviceId: string; service: { slug: string; nameVi: string; nameEn: string; durationMin: number }; totalSessions: number; used: number; booked: number; remaining: number; available: number; expiresOn: string | null; state: "ACTIVE" | "USED_UP" | "EXPIRED" | "CANCELLED"; purchasedAt: string };
 export type WeekHours = { weekday: number; closed: boolean; openTime: string; closeTime: string; breakStart: string | null; breakEnd: string | null };
 export type DepositMode = "NONE" | "ALL" | "NO_SHOW";
 export type Settings = {
@@ -54,6 +58,8 @@ export const api = {
   pay: (code: string) => req<{ payUrl?: string }>(`/api/bookings/${code}/pay`, { method: "POST" }),
   createBooking: (body: Record<string, unknown>) => req<{ booking: Booking; payUrl?: string | null }>(`/api/bookings`, { method: "POST", body: JSON.stringify(body) }),
   myBookings: () => req<{ bookings: Booking[] }>(`/api/zalo/my-bookings`),
+  /** phoneVerified false: this session has no phone number from Zalo, so no course can be shown. */
+  courses: () => req<{ packages: Course[]; phoneVerified?: boolean }>(`/api/zalo/packages`),
   lookup: (code: string, phone: string) => req<{ booking: Booking }>(`/api/bookings/lookup?code=${encodeURIComponent(code.trim().toUpperCase())}&phone=${encodeURIComponent(phone)}`),
   reschedule: (code: string, phone: string, date: string, startTime: string, staffId?: string | null) =>
     req<{ booking: Booking }>(`/api/bookings/${code}/reschedule`, { method: "POST", body: JSON.stringify({ phone, date, startTime, ...(staffId ? { staffId } : {}) }) }),

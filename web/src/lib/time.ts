@@ -27,7 +27,9 @@ export const WEEKDAYS: Record<string, string[]> = {
 };
 
 export function formatDateLong(date: string, locale: string): string {
-  const d = new Date(`${date}T00:00:00+07:00`);
+  // A calendar date has no time zone: read it as UTC midnight so the weekday never shifts
+  // (midnight +07:00 is still the previous day in UTC).
+  const d = new Date(`${date}T00:00:00Z`);
   const wd = WEEKDAYS[locale] ?? WEEKDAYS.vi;
   const [y, m, dd] = date.split("-");
   return locale === "en" ? `${wd[d.getUTCDay()]}, ${dd}/${m}/${y}` : `${wd[d.getUTCDay()]}, ${dd}/${m}/${y}`;

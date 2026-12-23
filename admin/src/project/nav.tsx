@@ -57,6 +57,11 @@ export function useProjectNavData(): NavData {
             icon: navIcon('ic-user'),
           },
           {
+            title: t('nav.packages'),
+            path: paths.dashboard.packages,
+            icon: navIcon('ic-course'),
+          },
+          {
             title: t('nav.reports'),
             path: paths.dashboard.reports,
             icon: navIcon('ic-analytics'),

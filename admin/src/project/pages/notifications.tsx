@@ -44,6 +44,15 @@ import {
 
 // ----------------------------------------------------------------------
 
+/** Tên liệu trình trong payload của tin nhắc liệu trình. */
+function packageNameOf(payload: string) {
+  try {
+    return (JSON.parse(payload)?.template_data?.package_name as string) || '—';
+  } catch {
+    return '—';
+  }
+}
+
 const STATUSES: NotificationStatus[] = ['SENT', 'MOCK', 'FAILED'];
 
 const parse = (s: string | null): unknown => {
@@ -241,12 +250,14 @@ export default function NotificationsPage() {
             headerName: t('bookings.customer'),
             flex: 1,
             minWidth: 170,
-            valueGetter: (_v, r) => r.booking?.customerName,
+            valueGetter: (_v, r) => r.booking?.customerName ?? r.customer?.name,
             renderCell: ({ row }) => (
               <Stack sx={{ lineHeight: 1.4 }}>
-                <Typography variant="body2">{row.booking?.customerName}</Typography>
+                <Typography variant="body2">
+                  {row.booking?.customerName ?? row.customer?.name}
+                </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {row.booking?.phone}
+                  {row.booking?.phone ?? row.customer?.phone}
                 </Typography>
               </Stack>
             ),
@@ -257,14 +268,18 @@ export default function NotificationsPage() {
             flex: 1,
             minWidth: 200,
             valueGetter: (_v, r) => r.booking?.code,
-            renderCell: ({ row }) => (
-              <Stack sx={{ lineHeight: 1.4 }}>
-                <Typography variant="body2">{serviceName(row.booking?.service)}</Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {formatDate(row.booking?.date)} {row.booking?.startTime} · {row.booking?.code}
-                </Typography>
-              </Stack>
-            ),
+            renderCell: ({ row }) =>
+              row.booking ? (
+                <Stack sx={{ lineHeight: 1.4 }}>
+                  <Typography variant="body2">{serviceName(row.booking.service)}</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {formatDate(row.booking.date)} {row.booking.startTime} · {row.booking.code}
+                  </Typography>
+                </Stack>
+              ) : (
+                // Tin không gắn lịch (nhắc liệu trình): tên liệu trình nằm trong nội dung đã gửi.
+                <Typography variant="body2">{packageNameOf(row.payload)}</Typography>
+              ),
           },
           {
             field: 'status',

@@ -54,6 +54,8 @@ export async function previewResponse(path: string, init: RequestInit, services:
   }
   if (path.startsWith("/api/zalo/auth")) return ok({ session: "preview", profile: previewProfile() });
   if (path.startsWith("/api/zalo/my-bookings")) return ok({ bookings: load() });
+  // The preview customer is not a real one: no courses.
+  if (path.startsWith("/api/zalo/packages")) return ok({ packages: [], phoneVerified: true });
 
   if (method === "POST" && path === "/api/bookings") {
     const svc = (await services()).find((s) => s.id === body.serviceId);

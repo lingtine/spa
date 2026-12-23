@@ -32,6 +32,7 @@
     "ZALO_ZNS_TEMPLATE_CREATED": "",
     "ZALO_ZNS_TEMPLATE_RESCHEDULE": "",
     "ZALO_ZNS_TEMPLATE_REVIEW": "",
+    "ZALO_ZNS_TEMPLATE_PACKAGE_REMIND": "",
     "ZALO_APP_ID": "",
     "CORS_ORIGINS": "https://h5.zdn.vn,zbrowser://h5.zdn.vn,https://spa.lingtine.workers.dev,https://sen-spa-miniapp.lingtine.workers.dev"
   },

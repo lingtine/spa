@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, type Profile, type Service, type Settings } from "./api";
+import { api, getSession, type Course, type Profile, type Service, type Settings } from "./api";
 import { t, type Lang } from "./i18n";
 import { zaloLanguage } from "./zalo";
 
@@ -10,6 +10,10 @@ type Store = {
   services: Service[]; servicesState: LoadState; reloadServices: () => void;
   settings: Settings | null; settingsState: LoadState; reloadSettings: () => void;
   profile: Profile | null; setProfile: (p: Profile | null) => void;
+  /** Treatment courses of the signed-in user (empty when signed out). */
+  courses: Course[]; coursesState: LoadState; reloadCourses: () => void;
+  /** false = signed in without a Zalo-verified phone: courses stay hidden until the user shares it. */
+  phoneVerified: boolean;
 };
 const Ctx = createContext<Store | null>(null);
 
@@ -23,6 +27,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [settingsState, setSettingsState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [coursesState, setCoursesState] = useState<LoadState>("ok");
+  const [phoneVerified, setPhoneVerified] = useState(true);
   const setLang = (l: Lang) => { localStorage.setItem("lang", l); setLangState(l); };
 
   const reloadServices = useCallback(() => {
@@ -39,10 +46,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => { if (!forcedLang && !localStorage.getItem("lang")) zaloLanguage().then(setLangState); reloadSettings(); }, [reloadSettings]);
+  const reloadCourses = useCallback(() => {
+    if (!getSession()) { setCourses([]); setCoursesState("ok"); return; }
+    setCoursesState("loading");
+    api.courses().then((r) => {
+      if (r.ok && Array.isArray(r.data.packages)) { setCourses(r.data.packages); setPhoneVerified(r.data.phoneVerified !== false); setCoursesState("ok"); }
+      // An expired session is simply "no courses", not an error screen.
+      else if (r.status === 401) { setCourses([]); setCoursesState("ok"); }
+      else setCoursesState("error");
+    });
+  }, []);
   useEffect(reloadServices, [reloadServices]);
+  // Signing in (or a saved session at start) reveals the user's courses.
+  useEffect(reloadCourses, [reloadCourses, profile?.zaloUserId]);
   const value = useMemo(
-    () => ({ lang, setLang, tr: t(lang), services, servicesState, reloadServices, settings, settingsState, reloadSettings, profile, setProfile }),
-    [lang, services, servicesState, reloadServices, settings, settingsState, reloadSettings, profile],
+    () => ({ lang, setLang, tr: t(lang), services, servicesState, reloadServices, settings, settingsState, reloadSettings, profile, setProfile, courses, coursesState, reloadCourses, phoneVerified }),
+    [lang, services, servicesState, reloadServices, settings, settingsState, reloadSettings, profile, courses, coursesState, reloadCourses, phoneVerified],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

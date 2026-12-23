@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { changeStatus, rescheduleBooking, settleDeposit } from "@/lib/booking";
+import { changeStatus, rescheduleBooking, setBookingPackage, settleDeposit } from "@/lib/booking";
 import { adminJson, adminPreflight, adminRoute, HttpError, readJson } from "@/lib/admin-api";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ const schema = z.union([
     reason: z.string().trim().max(200).optional(),
   }),
   z.object({ paymentStatus: z.enum(["REFUNDED", "FORFEITED"]) }),
+  /** Pay the visit from a treatment course, or take it off the course (null). */
+  z.object({ customerPackageId: z.string().min(1).nullable() }),
   z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), startTime: z.string().regex(/^\d{2}:\d{2}$/), staffId: z.string().min(1).optional() }),
 ]);
 
@@ -27,6 +29,7 @@ export const GET = adminRoute<{ params: Promise<{ id: string }> }>(async (req, {
       service: true,
       staff: true,
       addons: true,
+      customerPackage: { select: { id: true, nameVi: true, nameEn: true, totalSessions: true } },
       customer: true,
       review: true,
       notifications: { orderBy: { createdAt: "desc" }, take: 50 },
@@ -40,6 +43,7 @@ export const GET = adminRoute<{ params: Promise<{ id: string }> }>(async (req, {
  * { status, notify?, reason? }: đổi trạng thái theo luồng cho phép (PENDING→CONFIRMED/CANCELLED, CONFIRMED→COMPLETED/NO_SHOW/CANCELLED).
  * { date, startTime, staffId? }: đổi lịch (admin không bị giới hạn hạn chót / số lần).
  * { paymentStatus }: chốt tiền cọc đang chờ hoàn (REFUNDED / FORFEITED).
+ * { customerPackageId }: trừ lịch vào liệu trình của khách, hoặc gỡ khỏi liệu trình (null).
  */
 export const PATCH = adminRoute<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
   const { id } = await params;
@@ -52,6 +56,8 @@ export const PATCH = adminRoute<{ params: Promise<{ id: string }> }>(async (req,
         })
       : "paymentStatus" in body
         ? await settleDeposit(id, body.paymentStatus)
-        : await rescheduleBooking(id, body, { admin: true });
+        : "customerPackageId" in body
+          ? await setBookingPackage(id, body.customerPackageId)
+          : await rescheduleBooking(id, body, { admin: true });
   return adminJson(req, { booking });
 });

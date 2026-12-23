@@ -43,6 +43,8 @@ export const settingsSchema = z.object({
   depositExpireMin: z.coerce.number().int().min(5).max(1440).optional(),
   privacyPolicy: z.string().max(20_000).optional(),
   termsOfUse: z.string().max(20_000).optional(),
+  packageRemindDays: z.coerce.number().int().min(0).max(365).optional(),
+  packageNoShowUsesSession: z.boolean().optional(),
 });
 
 export const customerSchema = z.object({

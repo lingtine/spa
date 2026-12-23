@@ -25,11 +25,21 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { useRequest } from 'src/hooks';
 
+import { Label } from 'src/components/label';
+import { Iconify } from 'src/components/iconify';
 import { useSnackbar } from 'src/components/snackbar';
 
 import { spaApi } from '../api/spa';
-import { formatVND, formatDate, useServiceName, useApiErrorMessage } from '../utils';
+import {
+  formatVND,
+  formatDate,
+  useServiceName,
+  useApiErrorMessage,
+  PACKAGE_STATE_COLOR,
+} from '../utils';
 import { BookingStatusLabel } from './booking-status-label';
+import { SellPackageDialog } from './sell-package-dialog';
+import { CustomerPackageDialog } from './customer-package-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -53,6 +63,13 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
   const [note, setNote] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [selling, setSelling] = useState(false);
+  const [packageId, setPackageId] = useState<string | null>(null);
+  // Bảng giá chỉ tải khi mở form bán.
+  const catalog = useRequest(
+    () => (selling ? spaApi.packages.list() : Promise.resolve(undefined)),
+    [selling]
+  );
 
   useEffect(() => {
     if (data) {
@@ -156,6 +173,52 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
                 />
               </Grid>
             </Grid>
+            <Stack direction="row" alignItems="center" sx={{ mt: 3, mb: 1 }}>
+              <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+                {t('packages.customerCourses')}
+              </Typography>
+              <Button
+                size="small"
+                startIcon={<Iconify icon="solar:cart-plus-bold" />}
+                onClick={() => setSelling(true)}
+              >
+                {t('packages.sell')}
+              </Button>
+            </Stack>
+            {data.packages.length === 0 ? (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {t('packages.customerNone')}
+              </Typography>
+            ) : (
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small">
+                  <TableBody>
+                    {data.packages.map((p) => (
+                      <TableRow
+                        key={p.id}
+                        hover
+                        sx={{ cursor: 'pointer' }}
+                        onClick={() => setPackageId(p.id)}
+                      >
+                        <TableCell>{p.nameVi}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {t('packages.progress', { used: p.used, total: p.totalSessions })}
+                          {p.booked > 0 && ` · ${t('packages.bookedBadge', { n: p.booked })}`}
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {p.expiresOn ? formatDate(p.expiresOn) : t('packages.noExpiry')}
+                        </TableCell>
+                        <TableCell>
+                          <Label color={PACKAGE_STATE_COLOR[p.state]}>
+                            {t(`packages.state.${p.state}`)}
+                          </Label>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+            )}
             <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
               {t('customers.history')}
             </Typography>
@@ -202,6 +265,18 @@ export function CustomerDialog({ customerId, onClose, onSaved }: Props) {
           {t('common.save')}
         </Button>
       </DialogActions>
+      <SellPackageDialog
+        open={selling}
+        packages={catalog.data ?? []}
+        customer={data ? { name: data.name, phone: data.phone } : null}
+        onClose={() => setSelling(false)}
+        onSold={reload}
+      />
+      <CustomerPackageDialog
+        customerPackageId={packageId}
+        onClose={() => setPackageId(null)}
+        onChanged={reload}
+      />
     </Dialog>
   );
 }

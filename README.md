@@ -45,9 +45,10 @@ npm run preview                   # build OpenNext + chạy đúng runtime Worke
 | POST | `/api/bookings/:code/cancel` `{phone}` | Khách tự hủy (409 `TOO_LATE` nếu sát giờ) |
 | POST | `/api/zalo/auth` `{accessToken, phoneToken}` | Đổi token Mini App → session + profile |
 | GET | `/api/zalo/my-bookings` (Bearer session) | Lịch của user Zalo |
-| POST | `/api/cron/reminders` (header `x-cron-secret`) | Job định kỳ: hủy lịch giữ chỗ quá hạn, nhắc lịch, dọn rate limit |
+| GET | `/api/zalo/packages` (Bearer session) | Liệu trình của khách có SĐT được Zalo xác thực (`phoneVerified: false` nếu phiên chưa có SĐT từ Zalo) |
+| POST | `/api/cron/reminders` (header `x-cron-secret`) | Job định kỳ: hủy lịch giữ chỗ quá hạn, nhắc lịch, nhắc liệu trình còn buổi, dọn rate limit |
 
-CORS: đặt `CORS_ORIGINS` trong `.env` (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
+CORS: đặt `CORS_ORIGINS` trong `.dev.vars` (local) hoặc `vars`/secret của Worker (Mini App chạy local là `http://localhost:3001`, trong Zalo là `https://h5.zdn.vn`).
 
 ### Admin (`admin/`)
 
@@ -58,12 +59,15 @@ Admin SPA dựng từ lõi dicar, là trang quản trị duy nhất (mini admin 
 | POST | `/api/admin/auth/login` `{username,password}` | Trả `accessToken` (JWT 7 ngày, ký bằng `SESSION_SECRET`) |
 | GET | `/api/admin/auth/me` | Người dùng hiện tại |
 | GET | `/api/admin/dashboard` | Chỉ số hôm nay, lịch hôm nay, 7 ngày gần nhất |
-| GET/POST | `/api/admin/bookings?date|from&to&staffId&status&q` · PATCH `/api/admin/bookings/:id` | Danh sách / lịch · tạo lịch tay · PATCH `{status}`, `{date,startTime,staffId?}` (đổi lịch) hoặc `{paymentStatus: REFUNDED|FORFEITED}` |
+| GET/POST | `/api/admin/bookings?date|from&to&staffId&status&q` · PATCH `/api/admin/bookings/:id` | Danh sách / lịch · tạo lịch tay · PATCH `{status}`, `{date,startTime,staffId?}` (đổi lịch), `{paymentStatus: REFUNDED|FORFEITED}` hoặc `{customerPackageId}` (trừ vào / gỡ khỏi liệu trình) |
 | GET/PUT | `/api/admin/business-hours` | Giờ mở cửa 7 ngày, nghỉ trưa |
 | GET/POST | `/api/admin/staff` · PATCH `…/:id` · POST `…/:id/time-off` · DELETE `/api/admin/staff-time-off/:id` | KTV, ca làm, dịch vụ làm được, ngày nghỉ |
 | GET/POST | `/api/admin/resources` · PATCH/DELETE `…/:id` | Loại phòng/giường và số lượng |
 | GET | `/api/admin/customers?q&filter` · GET/PATCH `…/:id` | Hồ sơ khách (lịch sử, ghi chú, chặn) |
-| GET | `/api/admin/reports?from&to` | Doanh thu, lấp đầy, no-show, hủy, đánh giá theo ngày/dịch vụ/KTV |
+| GET/POST | `/api/admin/packages` · PATCH `…/:id` | Bảng giá liệu trình (gói buổi trả trước của một dịch vụ) |
+| GET/POST | `/api/admin/customer-packages?customerId|phone&serviceId&status&usable&q` · GET/PATCH `…/:id` | Liệu trình đã bán kèm số buổi đã dùng / đã đặt / còn trống · bán tại quầy · sửa hạn, ghi chú, huỷ |
+| POST | `/api/admin/customer-packages/:id/sessions` · DELETE `/api/admin/package-sessions/:id` | Trừ tay một buổi · hoàn lại một buổi |
+| GET | `/api/admin/reports?from&to` | Doanh thu, lấp đầy, no-show, hủy, đánh giá theo ngày/dịch vụ/KTV; `packages` = liệu trình bán trong kỳ |
 | GET/POST | `/api/admin/services` · PATCH `/api/admin/services/:id` | Dịch vụ |
 | GET/PUT | `/api/admin/settings` | Cài đặt |
 | GET/POST | `/api/admin/day-offs` · DELETE `/api/admin/day-offs/:id` | Ngày nghỉ |
@@ -149,6 +153,7 @@ Mặc định `ZALO_ZNS_MODE=mock`: không gọi Zalo, chỉ ghi bảng `Notific
 | Đã nhận lịch (chờ xác nhận) | `ZALO_ZNS_TEMPLATE_CREATED` | như trên |
 | Đổi lịch | `ZALO_ZNS_TEMPLATE_RESCHEDULE` | như trên |
 | Xin đánh giá | `ZALO_ZNS_TEMPLATE_REVIEW` | như trên + `review_url` |
+| Nhắc liệu trình còn buổi | `ZALO_ZNS_TEMPLATE_PACKAGE_REMIND` | `customer_name, package_name, remaining_sessions, total_sessions, expiry_date, package_price, booking_url, spa_name, hotline` |
 
 Template nào để trống ID thì sự kiện đó chỉ ghi log, không gửi.
 
@@ -159,6 +164,16 @@ Gợi ý nội dung template:
 - **Hủy**: "Lịch {service_name} ngày {booking_date} lúc {booking_time} (mã {booking_code}) đã được hủy. Đặt lại qua Mini App hoặc gọi {hotline}."
 
 Luồng: tạo lịch chờ xác nhận → CREATED (bật *Tự xác nhận* thì gửi CONFIRM ngay); đổi lịch → RESCHEDULE; hoàn thành → REVIEW; admin **Xác nhận** → CONFIRM; cron → REMIND (một lần, ghi `reminderSentAt`); khách/admin **Hủy** → CANCEL. Mọi lần gửi đều có log, lỗi có nút gửi lại.
+
+### Liệu trình (gói buổi trả trước)
+
+Admin → *Liệu trình*: tab **Bảng giá gói** tạo gói (dịch vụ, số buổi, giá, số ngày hiệu lực), tab **Đã bán** theo dõi từng liệu trình của khách. Bán tại quầy bằng nút *Bán liệu trình* (hoặc trong hồ sơ khách); tiền bán cộng vào tổng chi tiêu của khách và hiện ở Báo cáo → *Bán liệu trình*.
+
+- Một buổi **đã dùng** khi lịch dùng liệu trình chuyển *Hoàn thành*, hoặc khi lễ tân bấm *Trừ một buổi* (khách đến không đặt lịch). Lịch đang mở giữ một buổi ở trạng thái **đã đặt**; huỷ lịch thì buổi được nhả.
+- Lịch dùng liệu trình tính 0đ cho dịch vụ chính (dịch vụ thêm vẫn tính tiền) và không phải đặt cọc. Bật *Khách không đến vẫn bị trừ một buổi* ở Cài đặt → Quy tắc đặt lịch nếu spa áp dụng.
+- Đặt bằng liệu trình: admin chọn ở form *Tạo lịch* (tự gợi ý khi SĐT có liệu trình còn buổi) hoặc bấm *Trừ vào liệu trình* trong chi tiết một lịch có sẵn. Mini App tự gợi ý ở bước xác nhận và có trang *Cá nhân → Liệu trình của tôi*.
+- Quyền dùng liệu trình trên Mini App dựa vào **SĐT do Zalo xác thực** (nằm trong phiên đăng nhập), không dựa vào SĐT gõ tay. Website chỉ có SĐT gõ tay nên đặt như thường, lễ tân trừ vào liệu trình sau.
+- Nhắc quay lại: Cài đặt → Thông báo → *Nhắc khách còn buổi liệu trình sau N ngày*. Cron gửi ZNS `PACKAGE_REMIND` cho khách còn buổi, chưa có lịch sắp tới, đã N ngày kể từ buổi gần nhất; mỗi đợt một lần, chỉ gửi 9h–20h. Đây là tin chăm sóc khách hàng, đăng ký template loại tương ứng trên Zalo.
 
 ### Đặt cọc (VNPay)
 
@@ -192,3 +207,4 @@ Khi chạy ngoài Zalo (dev), Mini App gửi `devUserId` tới `/api/zalo/auth`;
 - Admin → "Chạy nhắc lịch ngay" với booking đã xác nhận trong 24h → REMIND, chạy lần hai không gửi lại.
 - Đặt quá sức chứa cùng khung giờ → 409 `SLOT_TAKEN`.
 - Mini App → đặt lịch → trong admin hiện nguồn **Mini App**, "Lịch của tôi" hiện booking và hủy được.
+- Admin → Liệu trình → bán một gói cho một SĐT → *Tạo lịch* với SĐT đó tự chọn liệu trình → hoàn thành lịch → liệu trình tăng một buổi đã dùng.

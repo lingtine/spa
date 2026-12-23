@@ -39,6 +39,17 @@ for (const s of services) {
 }
 
 if (process.argv.includes("--with-samples")) {
+  // Treatment courses (prepaid sessions) for the local price list; sold to customers in the admin.
+  const courses = [
+    { id: "pkg_massage_10", slug: "massage-body-thu-gian", nameVi: "Liệu trình 10 buổi massage body", nameEn: "10-session body massage course", sessions: 10, discount: 0.15, validDays: 180 },
+    { id: "pkg_facial_5", slug: "cham-soc-da-chuyen-sau", nameVi: "Liệu trình 5 buổi chăm sóc da chuyên sâu", nameEn: "5-session advanced facial course", sessions: 5, discount: 0.1, validDays: 120 },
+  ];
+  courses.forEach((c, i) => {
+    const svc = services.find((s) => s.slug === c.slug)!;
+    const price = Math.round((svc.price * c.sessions * (1 - c.discount)) / 10000) * 10000;
+    out.push(`INSERT OR IGNORE INTO "Package" ("id","nameVi","nameEn","serviceId","sessions","price","validDays","active","sortOrder","createdAt","updatedAt") VALUES (${[c.id, c.nameVi, c.nameEn, ids[c.slug].id, c.sessions, price, c.validDays, true, i + 1, now, now].map(q).join(",")});`);
+  });
+
   const today = new Date();
   const samples = [
     { slug: "massage-body-da-nong", day: 0, start: "14:30", status: "CONFIRMED", name: "Thu Hà", phone: "0909123456", note: "Xin KTV nữ", source: "WEB" },

@@ -209,6 +209,7 @@ export default function LookupForm({ locale, settings, initialCode = "", payment
               {booking.staff && <Info label={t("staff")} value={booking.staff.name} icon="☺" />}
               {booking.depositAmount > 0 && <Info label={t("deposit")} value={`${formatVND(booking.depositAmount)} · ${t(`payment.${booking.paymentStatus}` as "payment.NONE")}`} icon="₫" />}
               {booking.addons.length > 0 && <Info label={t("addonsLabel")} value={booking.addons.map((a) => `${locale === "en" ? a.nameEn : a.nameVi} (${formatVND(a.price)})`).join(", ")} icon="+" />}
+              {booking.package && <Info label={t("courseLabel")} value={`${locale === "en" ? booking.package.nameEn : booking.package.nameVi} · ${t("coursePrepaid")}`} icon="★" wide />}
               <Info label={t("estimate")} value={formatVND(booking.totalPrice)} icon="Σ" strong wide={(2 + (booking.staff ? 1 : 0) + (booking.depositAmount > 0 ? 1 : 0) + (booking.addons.length > 0 ? 1 : 0)) % 2 === 0} />
             </dl>
 

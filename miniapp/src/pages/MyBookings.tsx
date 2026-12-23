@@ -124,6 +124,7 @@ export default function MyBookings() {
             <b>{lang === "en" ? b.service.nameEn : b.service.nameVi}</b>
             <div className="muted">{dateLabel(b.date, lang)} · {b.startTime}–{b.endTime}{b.staff ? ` · ${b.staff.name}` : ""}</div>
             {(b.addons ?? []).length > 0 && <div className="bk-addons">+ {(b.addons ?? []).map((a) => (lang === "en" ? a.nameEn : a.nameVi)).join(", ")}</div>}
+            {b.package && <div className="bk-addons">{tr.coursePrepaid} · {lang === "en" ? b.package.nameEn : b.package.nameVi}</div>}
             <div className="bk-code">{b.code}</div>
           </div>
           <span className={`status ${b.status}`}>{tr.status[b.status] || b.status}</span>

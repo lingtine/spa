@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Page, Header, Button, Icon, useNavigate, useSnackbar } from "zmp-ui";
 import { api, getSession, spaToday } from "../api";
 import { useStore } from "../store";
+import { fmt } from "../i18n";
 import LangSwitch from "../components/LangSwitch";
 import { Skeleton } from "../components/States";
 import { callHotline, chatWithOA, followSpaOA, loginWithZalo, openMaps, ZaloLoginError } from "../zalo";
@@ -9,7 +10,8 @@ import { callHotline, chatWithOA, followSpaOA, loginWithZalo, openMaps, ZaloLogi
 const VERSION = "1.1.0";
 
 export default function Profile() {
-  const { tr, settings, profile, setProfile } = useStore();
+  const { tr, settings, profile, setProfile, courses, phoneVerified } = useStore();
+  const sessionsLeft = courses.filter((c) => c.state === "ACTIVE").reduce((n, c) => n + c.remaining, 0);
   const { openSnackbar } = useSnackbar();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -67,6 +69,15 @@ export default function Profile() {
               </span>
             ))}
           </button>
+          {(courses.length > 0 || !phoneVerified) && (
+            <button type="button" className="card menu menu-card" style={{ marginTop: 10 }} onClick={() => navigate("/courses")}>
+              <span className="menu-row">
+                <span className="info-ic"><Icon icon="zi-star" size={18} /></span>
+                <span className="menu-text"><b>{tr.courses}</b><span className="muted">{!phoneVerified ? tr.coursesNeedPhoneShort : sessionsLeft > 0 ? fmt(tr.coursesLeft, { n: sessionsLeft }) : tr.coursesNoneLeft}</span></span>
+                <Icon icon="zi-chevron-right" size={18} className="svc-go" />
+              </span>
+            </button>
+          )}
         </>
       )}
 

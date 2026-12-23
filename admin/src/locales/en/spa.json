@@ -12,7 +12,8 @@
     "customers": "Customers",
     "reports": "Reports",
     "pendingBadge": "{{n}} bookings awaiting confirmation",
-    "miniappPreview": "Mini App preview"
+    "miniappPreview": "Mini App preview",
+    "packages": "Treatment courses"
   },
   "status": {
     "PENDING": "Pending",
@@ -69,7 +70,15 @@
     "OUTSIDE_HOURS": "Outside opening hours (or ends after closing)",
     "BREAK": "Overlaps the lunch break",
     "STAFF_BUSY": "No free therapist for this service at that time",
-    "FULL": "All rooms/beds are taken at that time"
+    "FULL": "All rooms/beds are taken at that time",
+    "PACKAGE_INVALID": "This course cannot pay for this booking (another customer or another service)",
+    "PACKAGE_EMPTY": "The course has no sessions left or has expired",
+    "PACKAGE_NOT_FOUND": "Course not found",
+    "PACKAGE_CANCELLED": "The course was cancelled",
+    "PACKAGE_EXPIRED": "The course has expired",
+    "PACKAGE_NO_SESSIONS": "The course has no free sessions left",
+    "PACKAGE_HAS_OPEN_BOOKINGS": "Open bookings still use this course. Cancel or detach them first",
+    "PACKAGE_INACTIVE": "This course is no longer sold"
   },
   "overview": {
     "title": "Overview",
@@ -288,7 +297,10 @@
     "policiesTitle": "Policies shown in the Mini App",
     "policiesHelp": "Customers read these under Profile in the Mini App. Plain text; leave a blank line between paragraphs.",
     "privacyPolicy": "Privacy policy",
-    "termsOfUse": "Terms of use"
+    "termsOfUse": "Terms of use",
+    "packageRemindDays": "Remind customers with sessions left after",
+    "packageRemindDaysHelp": "Days since their last session without a new booking. 0 = no reminder. One reminder per quiet period, sent between 9:00 and 20:00.",
+    "packageNoShowUsesSession": "A no-show on a course booking still uses up one session"
   },
   "notifications": {
     "title": "ZNS notifications",
@@ -308,7 +320,8 @@
       "CANCEL": "Cancel",
       "CREATED": "Received",
       "RESCHEDULE": "Rescheduled",
-      "REVIEW": "Review request"
+      "REVIEW": "Review request",
+      "PACKAGE_REMIND": "Course reminder"
     },
     "statuses": {
       "SENT": "Sent",
@@ -447,7 +460,9 @@
     "noStaff": "No therapists yet",
     "reviews": "Recent reviews",
     "noReviews": "No reviews yet",
-    "rangeInvalid": "Invalid date range (at most 366 days, from ≤ to)"
+    "rangeInvalid": "Invalid date range (at most 366 days, from ≤ to)",
+    "packageRevenue": "Course sales",
+    "packageRevenueHint": "{{n}} courses"
   },
   "payment": {
     "column": "Deposit",
@@ -507,7 +522,14 @@
     "start": "Start",
     "end": "End",
     "reason": "Reason",
-    "serviceIds": "Services"
+    "serviceIds": "Services",
+    "sessions": "Sessions",
+    "validDays": "Validity",
+    "packageId": "Course",
+    "usedSessions": "Sessions already used",
+    "expiresOn": "Expiry date",
+    "packageRemindDays": "Course reminder",
+    "sortOrder": "Order"
   },
   "zod": {
     "required": "Required",
@@ -560,5 +582,98 @@
     },
     "safeNote": "Preview mode: services, prices and free times are real; booking, rescheduling, cancelling and Zalo sign-in are simulated in the browser and create no real bookings or customers.",
     "zaloNote": "This is the web build of the Mini App. Zalo-only features (phone number, follow OA, chat, in-Zalo payment) do not run here; do a final check on a phone in Zalo."
+  },
+  "packages": {
+    "title": "Treatment courses",
+    "explain": "A course is several sessions of one service, paid up front. Each completed booking uses one session; for walk-ins without a booking, deduct a session by hand in the course details. Bookings on a course need no deposit.",
+    "emptyCatalogHelp": "The price list is empty. Click \"New course\" to create the first one (for example: 10 body massage sessions) before selling it to customers.",
+    "tabs": {
+      "sold": "Sold",
+      "catalog": "Price list"
+    },
+    "new": "New course",
+    "edit": "Edit course",
+    "sell": "Sell a course",
+    "sellTitle": "Sell a course",
+    "package": "Course",
+    "course": "Course",
+    "service": "Service",
+    "nameVi": "Name (VI)",
+    "nameEn": "Name (EN)",
+    "nameEnHelp": "Leave blank to use the Vietnamese name",
+    "namePh": "E.g. 10-session body massage course",
+    "sessions": "Sessions",
+    "sessionUnit": "sessions",
+    "price": "Course price",
+    "perSession": "Per session",
+    "priceSummary": "List price {{list}} · {{each}} per session",
+    "saving": "customer saves {{amount}} ({{pct}}%)",
+    "validDays": "Validity",
+    "validDaysHelp": "Days the sessions stay valid after purchase. 0 = no expiry",
+    "noExpiry": "No expiry",
+    "sortOrder": "Display order",
+    "active": "On sale",
+    "activeLabel": "On sale (when off it cannot be sold; courses already sold keep working)",
+    "soldCount": "Sold",
+    "noCatalog": "No course is on sale. Add one under Treatment courses › Price list.",
+    "paid": "Amount paid",
+    "paidHelp": "Change it for a one-off discount",
+    "expiresOn": "Expiry date",
+    "expiresOnHelp": "Blank = no expiry",
+    "usedBefore": "Sessions used before",
+    "usedBeforeHelp": "Only when entering an existing paper course",
+    "usedBeforeMax": "At most {{n}} sessions",
+    "soldTo": "Sold {{name}} to {{customer}}",
+    "searchPlaceholder": "Customer / phone / course name",
+    "filter": {
+      "open": "Valid",
+      "closed": "Expired / cancelled"
+    },
+    "used": "Used",
+    "bookedCol": "Booked",
+    "bookedBadge": "{{n}} booked",
+    "available": "Free",
+    "availableCount": "{{n}} sessions left",
+    "progress": "{{used}}/{{total}} sessions",
+    "purchasedAt": "Purchased",
+    "remindedAt": "Reminded at",
+    "state": {
+      "ACTIVE": "Active",
+      "USED_UP": "Used up",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled"
+    },
+    "sessionsLog": "Session log",
+    "noSessions": "No session used yet",
+    "usedAt": "When",
+    "how": "How",
+    "byBooking": "Booking",
+    "manual": "By hand",
+    "sessionNote": {
+      "OPENING": "Opening balance",
+      "NO_SHOW": "No-show"
+    },
+    "deduct": "Deduct a session",
+    "deductNotePh": "Note (optional)",
+    "deducted": "Session deducted",
+    "noneAvailable": "No free session left",
+    "restore": "Give the session back",
+    "restoreConfirm": "Give this session back to the customer?",
+    "restored": "Session given back",
+    "cancelCourse": "Cancel course",
+    "cancelConfirm": "Cancel this course? The {{n}} remaining sessions become void and {{amount}} is taken off the customer's total spending. Refund the customer outside the system.",
+    "cancelledCourse": "Course cancelled",
+    "restoreCourse": "Restore course",
+    "restoredCourse": "Course restored",
+    "customerCourses": "Treatment courses",
+    "customerNone": "No course bought yet",
+    "payWith": "Pay with a course",
+    "payWithHelp": "The session is deducted when the booking is completed",
+    "payNormally": "No course (charge as usual)",
+    "prepaid": "Prepaid",
+    "attach": "Use \"{{name}}\" ({{n}} left)",
+    "detach": "Take off the course",
+    "attached": "Booking now uses the course",
+    "detached": "Booking taken off the course"
   }
 }

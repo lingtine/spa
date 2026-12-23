@@ -9,31 +9,33 @@ datasource db {
 }
 
 model Service {
-  id             String         @id @default(cuid())
-  slug           String         @unique
-  nameVi         String
-  nameEn         String
-  descVi         String
-  descEn         String
-  category       String
-  price          Int
-  durationMin    Int
-  imageUrl       String?
-  active         Boolean        @default(true)
-  sortOrder      Int            @default(0)
+  id               String            @id @default(cuid())
+  slug             String            @unique
+  nameVi           String
+  nameEn           String
+  descVi           String
+  descEn           String
+  category         String
+  price            Int
+  durationMin      Int
+  imageUrl         String?
+  active           Boolean           @default(true)
+  sortOrder        Int               @default(0)
   /// Room/bed type this service occupies. Null = spa-wide Setting.capacity.
-  resourceTypeId String?
-  resourceType   ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
-  staff          StaffService[]
-  bookings       Booking[]
+  resourceTypeId   String?
+  resourceType     ResourceType?     @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
+  staff            StaffService[]
+  bookings         Booking[]
   /// Add-on (extra) service: booked only on top of a main service, by the same therapist.
-  isAddon        Boolean        @default(false)
+  isAddon          Boolean           @default(false)
   /// Main service: the add-ons customers may add to it. Add-on: the main services it applies to.
-  addons         ServiceAddon[] @relation("ServiceAddonMain")
-  addonFor       ServiceAddon[] @relation("ServiceAddonAddon")
-  bookingAddons  BookingAddon[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  addons           ServiceAddon[]    @relation("ServiceAddonMain")
+  addonFor         ServiceAddon[]    @relation("ServiceAddonAddon")
+  bookingAddons    BookingAddon[]
+  packages         Package[]
+  customerPackages CustomerPackage[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 }
 
 /// Rule: add-on `addonId` may be booked together with main service `serviceId`.
@@ -63,45 +65,49 @@ model BookingAddon {
 }
 
 model Booking {
-  id              String         @id @default(cuid())
-  code            String         @unique
-  serviceId       String
-  service         Service        @relation(fields: [serviceId], references: [id])
-  date            String
-  startTime       String
-  endTime         String
-  status          String         @default("PENDING")
-  customerName    String
-  phone           String
-  email           String?
-  note            String?
-  locale          String         @default("vi")
-  source          String         @default("WEB")
-  zaloUserId      String?
-  staffId         String?
-  staff           Staff?         @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  resourceTypeId  String?
-  resourceType    ResourceType?  @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
-  customerId      String?
-  customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  review          Review?
-  reminderSentAt  DateTime?
+  id                String           @id @default(cuid())
+  code              String           @unique
+  serviceId         String
+  service           Service          @relation(fields: [serviceId], references: [id])
+  date              String
+  startTime         String
+  endTime           String
+  status            String           @default("PENDING")
+  customerName      String
+  phone             String
+  email             String?
+  note              String?
+  locale            String           @default("vi")
+  source            String           @default("WEB")
+  zaloUserId        String?
+  staffId           String?
+  staff             Staff?           @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  resourceTypeId    String?
+  resourceType      ResourceType?    @relation(fields: [resourceTypeId], references: [id], onDelete: SetNull)
+  customerId        String?
+  customer          Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  review            Review?
+  reminderSentAt    DateTime?
   /// PENDING booking stops holding its slot after this time (cron then cancels it).
-  expiresAt       DateTime?
-  cancelReason    String?
-  rescheduleCount Int            @default(0)
+  expiresAt         DateTime?
+  cancelReason      String?
+  rescheduleCount   Int              @default(0)
   /// Totals of the add-ons below: the slot is service.durationMin + addonMin long.
-  addonMin        Int            @default(0)
-  addonPrice      Int            @default(0)
-  addons          BookingAddon[]
+  addonMin          Int              @default(0)
+  addonPrice        Int              @default(0)
+  addons            BookingAddon[]
   /// Deposit asked for this booking (VND, 0 = none).
-  depositAmount   Int            @default(0)
+  depositAmount     Int              @default(0)
   /// NONE | PENDING | PAID | REFUND_PENDING | REFUNDED | FORFEITED
-  paymentStatus   String         @default("NONE")
-  payments        Payment[]
-  notifications   Notification[]
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  paymentStatus     String           @default("NONE")
+  payments          Payment[]
+  notifications     Notification[]
+  /// Treatment course this visit is taken from: the service itself is prepaid (add-ons are not).
+  customerPackageId String?
+  customerPackage   CustomerPackage? @relation(fields: [customerPackageId], references: [id], onDelete: SetNull)
+  packageSession    PackageSession?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   @@index([date, status])
   @@index([phone])
@@ -111,37 +117,41 @@ model Booking {
 }
 
 model Setting {
-  id                   Int     @id @default(1)
-  openTime             String  @default("09:00")
-  closeTime            String  @default("21:00")
-  slotMinutes          Int     @default(30)
-  capacity             Int     @default(3)
-  bookingLeadMin       Int     @default(60)
-  reminderHoursBefore  Int     @default(24)
-  cancelLeadMin        Int     @default(120)
-  spaName              String  @default("Sen Spa")
-  hotline              String  @default("0909 123 456")
-  address              String  @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
+  id                       Int     @id @default(1)
+  openTime                 String  @default("09:00")
+  closeTime                String  @default("21:00")
+  slotMinutes              Int     @default(30)
+  capacity                 Int     @default(3)
+  bookingLeadMin           Int     @default(60)
+  reminderHoursBefore      Int     @default(24)
+  cancelLeadMin            Int     @default(120)
+  spaName                  String  @default("Sen Spa")
+  hotline                  String  @default("0909 123 456")
+  address                  String  @default("12 Nguyễn Huệ, Quận 1, TP.HCM")
   /// Cleanup minutes blocked after each booking.
-  bufferMin            Int     @default(0)
+  bufferMin                Int     @default(0)
   /// How many days ahead customers may book.
-  maxAdvanceDays       Int     @default(60)
+  maxAdvanceDays           Int     @default(60)
   /// Customer bookings skip PENDING and go straight to CONFIRMED.
-  autoConfirm          Boolean @default(false)
+  autoConfirm              Boolean @default(false)
   /// Unconfirmed PENDING bookings release their slot after this many minutes (0 = never).
-  pendingExpireMin     Int     @default(0)
+  pendingExpireMin         Int     @default(0)
   /// Customers with this many no-shows cannot book online (0 = off).
-  noShowBlockThreshold Int     @default(0)
+  noShowBlockThreshold     Int     @default(0)
   /// NONE | ALL (every online booking) | NO_SHOW (customers with a past no-show)
-  depositMode          String  @default("NONE")
+  depositMode              String  @default("NONE")
   /// FIXED (VND) | PERCENT (of service price)
-  depositType          String  @default("PERCENT")
-  depositValue         Int     @default(30)
+  depositType              String  @default("PERCENT")
+  depositValue             Int     @default(30)
   /// Unpaid deposit holds release the slot after this many minutes.
-  depositExpireMin     Int     @default(15)
+  depositExpireMin         Int     @default(15)
   /// Shown in the Mini App (Profile > Privacy policy / Terms of use). Plain text, blank lines split paragraphs.
-  privacyPolicy        String  @default("")
-  termsOfUse           String  @default("")
+  privacyPolicy            String  @default("")
+  termsOfUse               String  @default("")
+  /// Remind customers who still have course sessions but no upcoming visit, this many days after their last one (0 = off).
+  packageRemindDays        Int     @default(0)
+  /// A no-show on a course booking uses up one session.
+  packageNoShowUsesSession Boolean @default(false)
 }
 
 /// Opening hours per weekday (0 = Sunday … 6 = Saturday).
@@ -168,18 +178,22 @@ model DayOff {
 }
 
 model Notification {
-  id         String   @id @default(cuid())
-  bookingId  String
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  channel    String   @default("ZNS")
+  id         String    @id @default(cuid())
+  /// Null for messages about a customer rather than one booking (course reminders).
+  bookingId  String?
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  channel    String    @default("ZNS")
   type       String
   status     String
   templateId String?
   payload    String
   response   String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([bookingId])
+  @@index([customerId])
   @@index([status, createdAt])
 }
 
@@ -247,22 +261,24 @@ model ResourceType {
 
 /// One row per phone number; counters are kept up to date by booking status changes.
 model Customer {
-  id          String    @id @default(cuid())
-  phone       String    @unique
-  name        String
-  email       String?
-  zaloUserId  String?
+  id            String            @id @default(cuid())
+  phone         String            @unique
+  name          String
+  email         String?
+  zaloUserId    String?
   /// Self-service profile from the Mini App: YYYY-MM-DD, FEMALE | MALE | OTHER.
-  birthday    String?
-  gender      String?
-  note        String?
-  visitCount  Int       @default(0)
-  noShowCount Int       @default(0)
-  totalSpent  Int       @default(0)
-  blocked     Boolean   @default(false)
-  bookings    Booking[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  birthday      String?
+  gender        String?
+  note          String?
+  visitCount    Int               @default(0)
+  noShowCount   Int               @default(0)
+  totalSpent    Int               @default(0)
+  blocked       Boolean           @default(false)
+  bookings      Booking[]
+  packages      CustomerPackage[]
+  notifications Notification[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 }
 
 model Review {
@@ -293,4 +309,67 @@ model Payment {
   updatedAt   DateTime @updatedAt
 
   @@index([bookingId])
+}
+
+/// Treatment course ("liệu trình") sold at the counter: a fixed number of sessions of one service, paid up front.
+model Package {
+  id        String            @id @default(cuid())
+  nameVi    String
+  nameEn    String
+  serviceId String
+  service   Service           @relation(fields: [serviceId], references: [id])
+  sessions  Int
+  price     Int
+  /// Days the sessions stay valid after purchase (0 = no expiry).
+  validDays Int               @default(0)
+  active    Boolean           @default(true)
+  sortOrder Int               @default(0)
+  purchases CustomerPackage[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([serviceId])
+}
+
+/// A course a customer bought: name, sessions and price as they were when sold.
+model CustomerPackage {
+  id            String           @id @default(cuid())
+  customerId    String
+  customer      Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  packageId     String?
+  package       Package?         @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  serviceId     String
+  service       Service          @relation(fields: [serviceId], references: [id])
+  nameVi        String
+  nameEn        String
+  totalSessions Int
+  /// Amount the customer paid (VND).
+  price         Int
+  /// Last spa-local date (YYYY-MM-DD) a session may be taken; null = no expiry.
+  expiresOn     String?
+  /// Set when the course is cancelled (refunded): the remaining sessions are void.
+  cancelledAt   DateTime?
+  note          String?
+  /// Last "come back" reminder; one is sent per quiet period.
+  remindedAt    DateTime?
+  sessions      PackageSession[]
+  bookings      Booking[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([customerId])
+  @@index([serviceId])
+}
+
+/// One session used from a course: by a completed booking, or deducted by hand at the counter.
+model PackageSession {
+  id                String          @id @default(cuid())
+  customerPackageId String
+  customerPackage   CustomerPackage @relation(fields: [customerPackageId], references: [id], onDelete: Cascade)
+  bookingId         String?         @unique
+  booking           Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  note              String?
+  createdAt         DateTime        @default(now())
+
+  @@index([customerPackageId])
 }
